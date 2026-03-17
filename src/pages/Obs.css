@@ -1,0 +1,112 @@
+/* OBS overlay: match-ui layout (HTML+CSS thuần theo ví dụ) */
+.match-ui {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  background: #1e1e1e;
+  padding: 12px 20px;
+  border-radius: 14px;
+}
+
+/* ===== LEFT STATS ===== */
+
+.match-stats {
+  display: flex;
+  flex-direction: column;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.stat {
+  font-size: 26px;
+  -webkit-text-stroke: 1px #000;
+}
+
+.match-stats .win {
+  background: linear-gradient(180deg, #ffd400, #ff8c00);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.match-stats .lose {
+  background: linear-gradient(180deg, #ff9a00, #ff3d00);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.match-stats .multi {
+  font-size: 18px;
+  color: #ff4d4d;
+  -webkit-text-fill-color: #ff4d4d;
+}
+
+/* ===== AVATAR LIST ===== */
+
+.avatar-list {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.avatar-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.avatar-item__char {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.avatar-item__wengine {
+  margin-top: 6px;
+  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.avatar-item__wengine-img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.avatar-item__wengine .count {
+  margin-top: 0;
+  font-size: 18px;
+}
+
+.avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  padding: 3px;
+  background: linear-gradient(135deg, #ffffff, #aaa);
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.6);
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar-item .count {
+  margin-top: -8px;
+  font-size: 22px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+.avatar.selected {
+  box-shadow: 0 0 12px #ffcc00, 0 0 20px #ff9900;
+  transform: scale(1.08);
+}

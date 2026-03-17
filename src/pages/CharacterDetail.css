@@ -1,0 +1,124 @@
+.page-character {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-character__container {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.page-character__header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #333;
+  background: #1a1a1a;
+}
+
+.page-character__back {
+  padding: 12px 24px;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 8px;
+  border: 1px solid #444;
+  background: #2a2a2a;
+  color: #eee;
+  cursor: pointer;
+  text-decoration: none;
+  font-family: inherit;
+}
+
+.page-character__back:hover {
+  background: #333;
+}
+
+.page-character__main {
+  flex: 1;
+  padding: 32px 0;
+}
+
+.page-character__card {
+  padding: 32px;
+  border-radius: 16px;
+  border: 1px solid #333;
+  background: #252525;
+  text-align: center;
+}
+
+.page-character__icon {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-bottom: 16px;
+}
+
+.page-character__name {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 24px;
+}
+
+.page-character__score-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.page-character__score-value {
+  font-size: 2rem;
+  font-weight: 800;
+  min-width: 48px;
+}
+
+.page-character__score-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.page-character__btn-counter {
+  width: 48px;
+  height: 48px;
+  font-size: 1.5rem;
+  font-weight: bold;
+  border: 1px solid #444;
+  border-radius: 8px;
+  background: #333;
+  color: #fff;
+  cursor: pointer;
+}
+
+.page-character__btn-counter:hover {
+  background: #444;
+}
+
+.page-character__wengine {
+  padding-top: 16px;
+  border-top: 1px solid #333;
+  font-size: 14px;
+  color: #888;
+  text-align: right;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.page-character__wengine strong {
+  color: #aaa;
+}
+
+.page-character__wengine-img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  border-radius: 8px;
+}
