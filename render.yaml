@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: character-counter
+    env: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
