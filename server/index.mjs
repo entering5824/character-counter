@@ -1,4 +1,6 @@
 import "dotenv/config";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import express from "express";
 import cors from "cors";
 import { MongoClient } from "mongodb";
@@ -11,6 +13,10 @@ const COUNT_COLLECTION = process.env.COUNT_COLLECTION || "count";
 const USERS_COLLECTION = process.env.USERS_COLLECTION || "user";
 const ADMIN_USERNAME = "hxrmtgenter";
 const ADMIN_PASSWORD = "REDACTED";
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const DIST_DIR = path.resolve(__dirname, "../dist");
+const INDEX_HTML = path.join(DIST_DIR, "index.html");
 
 if (!MONGODB_URI) {
   console.error("Missing MONGODB_URI environment variable.");
@@ -191,6 +197,12 @@ app.patch("/api/count", async (req, res) => {
     { upsert: true },
   );
   res.json({ ok: true });
+});
+
+// Serve built frontend in production environments (e.g. Render).
+app.use(express.static(DIST_DIR));
+app.get(/^(?!\/api).*/, (_req, res) => {
+  res.sendFile(INDEX_HTML);
 });
 
 app.listen(PORT, () => {
