@@ -2,70 +2,139 @@ import { useEffect, useState } from "react";
 import {
   STORAGE_SELECTED,
   STORAGE_SCORES,
-  STORAGE_W_ENGINES,
+  STORAGE_UNIQUE_W_ENGINES,
   DEFAULT_SELECTED,
   getDefaultScores,
+  setCharacterWEnginesMapping,
 } from "./constants.js";
+import { computeDerivedGlobal } from "./scoreUtils.js";
+import { fetchState, patchCount, patchMain } from "./stateApi.js";
 
 export function useSelectedCharacters() {
-  const [selected, setSelected] = useState([]);
-
-  useEffect(() => {
+  const [isSelectedHydrated, setIsSelectedHydrated] = useState(false);
+  const [selected, setSelected] = useState(() => {
     const raw = localStorage.getItem(STORAGE_SELECTED);
-    if (raw) {
-      try {
-        const arr = JSON.parse(raw);
-        setSelected(Array.isArray(arr) ? arr : DEFAULT_SELECTED);
-      } catch {
-        setSelected(DEFAULT_SELECTED);
-      }
-    } else {
-      setSelected(DEFAULT_SELECTED);
+    if (!raw) return DEFAULT_SELECTED;
+
+    try {
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : DEFAULT_SELECTED;
+    } catch {
+      return DEFAULT_SELECTED;
     }
-  }, []);
+  });
 
   useEffect(() => {
     localStorage.setItem(STORAGE_SELECTED, JSON.stringify(selected));
   }, [selected]);
 
+  useEffect(() => {
+    let mounted = true;
+    fetchState()
+      .then((state) => {
+        if (!mounted) return;
+        const fromApi = state?.main?.selected;
+        if (Array.isArray(fromApi)) {
+          setSelected(fromApi);
+          localStorage.setItem(STORAGE_SELECTED, JSON.stringify(fromApi));
+        }
+        setCharacterWEnginesMapping(state?.main?.characterWEngines ?? {});
+      })
+      .catch(() => {
+        // Keep local fallback if API is unavailable.
+      })
+      .finally(() => {
+        if (mounted) setIsSelectedHydrated(true);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isSelectedHydrated) return;
+    patchMain({ selected }).catch(() => {
+      // Keep local fallback if API is unavailable.
+    });
+  }, [selected, isSelectedHydrated]);
+
   return [selected, setSelected];
 }
 
 export function useScores() {
-  const [scores, setScores] = useState(getDefaultScores);
-
-  useEffect(() => {
+  const [isScoresHydrated, setIsScoresHydrated] = useState(false);
+  const [scores, setScores] = useState(() => {
     const raw = localStorage.getItem(STORAGE_SCORES);
-    if (raw) {
-      try {
-        setScores((prev) => ({ ...getDefaultScores(), ...prev, ...JSON.parse(raw) }));
-      } catch {}
+    if (!raw) return getDefaultScores();
+
+    try {
+      const parsed = JSON.parse(raw);
+      return { ...getDefaultScores(), ...parsed };
+    } catch {
+      return getDefaultScores();
     }
-  }, []);
+  });
 
   useEffect(() => {
     localStorage.setItem(STORAGE_SCORES, JSON.stringify(scores));
   }, [scores]);
 
-  return [scores, setScores];
-}
-
-/** { [characterName]: wEngineId } */
-export function useCharacterWEngines() {
-  const [wEngines, setWEngines] = useState({});
-
   useEffect(() => {
-    const raw = localStorage.getItem(STORAGE_W_ENGINES);
-    if (raw) {
-      try {
-        setWEngines(JSON.parse(raw));
-      } catch {}
-    }
+    let mounted = true;
+    fetchState()
+      .then((state) => {
+        if (!mounted) return;
+        const fromApi = state?.main?.scores;
+        if (fromApi && typeof fromApi === "object") {
+          const next = { ...getDefaultScores(), ...fromApi };
+          const derived = computeDerivedGlobal(next);
+          const normalized = { ...next, ...derived };
+          setScores(normalized);
+          localStorage.setItem(STORAGE_SCORES, JSON.stringify(normalized));
+        }
+        setCharacterWEnginesMapping(state?.main?.characterWEngines ?? {});
+      })
+      .catch(() => {
+        // Keep local fallback if API is unavailable.
+      })
+      .finally(() => {
+        if (mounted) setIsScoresHydrated(true);
+      });
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_W_ENGINES, JSON.stringify(wEngines));
-  }, [wEngines]);
+    if (!isScoresHydrated) return;
+    patchMain({ scores }).catch(() => {
+      // Keep local fallback if API is unavailable.
+    });
 
-  return [wEngines, setWEngines];
+    patchCount({
+      win: Number(scores.win ?? 0),
+      lose: Number(scores.lose ?? 0),
+      x2: Number(scores.noDoi ?? 0),
+      x3: Number(scores.noBa ?? 0),
+    }).catch(() => {
+      // Keep local fallback if API is unavailable.
+    });
+  }, [scores, isScoresHydrated]);
+
+  return [scores, setScores];
+}
+
+export function useUniqueWEngines() {
+  const [unique, setUnique] = useState(() => {
+    const raw = localStorage.getItem(STORAGE_UNIQUE_W_ENGINES);
+    if (raw === "true") return true;
+    if (raw === "false") return false;
+    return false;
+  });
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_UNIQUE_W_ENGINES, JSON.stringify(unique));
+  }, [unique]);
+
+  return [unique, setUnique];
 }

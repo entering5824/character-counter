@@ -1,6 +1,7 @@
 export const STORAGE_SELECTED = "selectedCharacters";
 export const STORAGE_SCORES = "scores";
-export const STORAGE_W_ENGINES = "characterWEngines";
+export const STORAGE_UNIQUE_W_ENGINES = "uniqueWEngines";
+
 
 export const SPECIAL_ITEMS = [
   { key: "win", label: "WIN" },
@@ -9,20 +10,20 @@ export const SPECIAL_ITEMS = [
   { key: "noBa", label: "NỔ BA" },
 ];
 
-export const ICON_FILES = [
-  "Alice.webp", "Anby.webp", "Anton.webp", "Astra.webp", "Banyue.webp",
-  "Ben.webp", "Billy.webp", "Burnice.webp", "Caesar.webp", "Corin.webp",
-  "Dialyn.webp", "Ellen.webp", "Evelyn.webp", "Grace.webp", "Harumasa.webp",
-  "Hugo.webp", "Jane.webp", "Ju Fufu.webp", "Koleda.webp", "Lighter.webp",
-  "Lucia.webp", "Lucy.webp", "Lycaon.webp", "Manato.webp", "Miyabi.webp",
-  "Nekomata.webp", "Nicole.webp", "Orphie & Magus.webp", "Pan Xinhu.webp",
-  "Piper.webp", "Pulchra.webp", "Qingyi.webp", "Rina.webp", "Seed.webp",
-  "Seth.webp", "Soldier 0 - Anby.webp", "Soldier 11.webp", "Soukaku.webp",
-  "Trigger.webp", "Vivian.webp", "Yanagi.webp", "Ye Shunguang.webp",
-  "Yidhari.webp", "Yixuan.webp", "Yuzuha.webp", "Zhao.webp", "Zhu Yuan.webp",
-];
+import ASSETS from "./assets.generated.json";
+
+export const ICON_FILES = ASSETS.iconFiles ?? [];
 
 export const DEFAULT_SELECTED = ["Grace", "Koleda", "Lycaon", "Nekomata", "Rina", "Soldier 11"];
+let characterWEnginesMapping = {};
+
+export function setCharacterWEnginesMapping(mapping) {
+  if (!mapping || typeof mapping !== "object") {
+    characterWEnginesMapping = {};
+    return;
+  }
+  characterWEnginesMapping = { ...mapping };
+}
 
 export function getNameFromFile(filename) {
   const lastDot = filename.lastIndexOf(".");
@@ -35,49 +36,20 @@ export const AVAILABLE_CHARACTERS = ICON_FILES.map((file) => {
 });
 
 export function getDefaultScores() {
-  const o = { win: 0, lose: 0, noDoi: 0, noBa: 0 };
+  const o = {
+    win: 0,
+    lose: 0,
+    noDoi: 0,
+    noBa: 0,
+    standardHistory: [],
+    limitedHistory: [],
+  };
   DEFAULT_SELECTED.forEach((name) => { o[name] = 0; });
   return o;
 }
 
 /** File W-Engine trong public/w-engine/ — tên = tên file (bỏ đuôi), có ảnh */
-export const W_ENGINE_FILES = [
-  "Deep_Sea_Visitor.webp",
-  "Steel_Cushion.webp",
-  "sunna_card.webp",
-  "The_Restrained.webp",
-  "weapon_Metanukimorphosis.webp",
-  "weapon_Practiced_Perfection.webp",
-  "Weapon_Roaring_Fur-nace.webp",
-  "Weapon_S_1371.webp",
-  "zzz_Bellicose_Blaze.webp",
-  "zzz_Blazing_Laurel.webp",
-  "zzz_Cloudcleave_Radiance.webp",
-  "zzz_Cordis_Germina.webp",
-  "zzz_Dreamlit_Hearth.webp",
-  "zzz_Elegent_Vanity.webp",
-  "zzz_flamemaker_shaker.webp",
-  "zzz_Flight_of_Fancy.webp",
-  "zzz_Fusion_Compiler.webp",
-  "zzz_Hailstorm_Shrine.webp",
-  "zzz_Half-Sugar_Bunny.webp",
-  "zzz_Heartstring_Nocturne.webp",
-  "zzz_Ice_Jade_Teapot.webp",
-  "zzz_Kraken-s_Cradle.webp",
-  "zzz_Myriad.webp",
-  "zzz_Riot_Suppressor_Mark_VI.webp",
-  "zzz_Severed_Innocence.webp",
-  "ZZZ_Spectral_Gaze.webp",
-  "zzz_stinger.webp",
-  "zzz_The_Brimstone.webp",
-  "zzz_Thoughtbop.webp",
-  "zzz_Timeweaver.webp",
-  "zzz_tusks_of_fury.webp",
-  "zzz_Weeping_Cradle.webp",
-  "zzz_Wrathful_Vajra.webp",
-  "zzz_yesterday_calls.webp",
-  "zzz_Zanshin_Herb_Case.webp",
-];
+export const W_ENGINE_FILES = ASSETS.wEngineFiles ?? [];
 
 /** id/label từ tên file (không extension); label thay _ bằng space */
 function getWEngineLabelFromFile(filename) {
@@ -100,4 +72,56 @@ export const W_ENGINES = [
 export function getWEngineById(id) {
   if (!id) return null;
   return W_ENGINES.find((w) => w.id === id) ?? null;
+}
+
+/**
+ * Giá trị mapping từ MongoDB có thể là "id" (tên file bỏ extension)
+ * hoặc "label" (đã thay `_` -> space).
+ * Hàm này resolve về đúng `id` để code làm việc nhất quán.
+ */
+export function getWEngineIdFromSettingValue(value) {
+  if (!value) return "";
+
+  // 1) Try direct id match
+  if (getWEngineById(value)) return value;
+
+  // 2) Try label match (common case: `_` -> space)
+  const normalized = String(value).replace(/_/g, " ").trim();
+  const byLabel = W_ENGINES.find((w) => w.label && w.label === normalized);
+  if (byLabel?.id) return byLabel.id;
+
+  // 3) Fallback case-insensitive label match
+  const byLabelCi = W_ENGINES.find((w) => w.label && w.label.toLowerCase() === normalized.toLowerCase());
+  if (byLabelCi?.id) return byLabelCi.id;
+
+  return "";
+}
+
+export function getDefaultWEngineIdForCharacter(characterName) {
+  const mapping = characterWEnginesMapping;
+  if (Object.prototype.hasOwnProperty.call(mapping, characterName)) {
+    const predefinedValue = mapping[characterName];
+    // Explicit empty string => no W-Engine
+    if (predefinedValue === "") return "";
+
+    const resolvedId = getWEngineIdFromSettingValue(predefinedValue);
+    if (resolvedId) return resolvedId;
+  }
+  // No fallback auto-assignment: only trust mapping from MongoDB.
+  return "";
+}
+
+/**
+ * Lấy W-Engine ID đã có trong mapping runtime (MongoDB) cho nhân vật.
+ * Nếu nhân vật không có mapping (hoặc mapping rỗng/không hợp lệ) -> "".
+ */
+export function getPredefinedWEngineIdForCharacter(characterName) {
+  const predefinedValue = characterWEnginesMapping?.[characterName];
+  const resolvedId = getWEngineIdFromSettingValue(predefinedValue);
+  if (resolvedId) return resolvedId;
+  return "";
+}
+
+export function getDefaultWEngineForCharacter(characterName) {
+  return getWEngineById(getDefaultWEngineIdForCharacter(characterName));
 }
