@@ -35,6 +35,16 @@ export const AVAILABLE_CHARACTERS = ICON_FILES.map((file) => {
   return { name, image: `/icon/${encodeURIComponent(file)}` };
 });
 
+/** Viền/glow OBS limited: A = tím, S = vàng. Mặc định S nếu không khai báo. */
+const OBS_CHARACTER_RANK = {
+  Piper: "A",
+  Lucia: "A",
+};
+
+export function getObsCharacterRank(characterName) {
+  return OBS_CHARACTER_RANK[characterName] === "A" ? "A" : "S";
+}
+
 export function getDefaultScores() {
   const o = {
     win: 0,
