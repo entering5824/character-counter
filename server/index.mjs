@@ -3,11 +3,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import cors from "cors";
-import { MongoClient } from "mongodb";
+import { getDB } from "./db.mjs";
 
-const MONGODB_URI = process.env.MONGODB_URI;
 const PORT = Number(process.env.PORT || 8787);
-const DB_NAME = process.env.MONGODB_DB || "character_counter";
 const MAIN_COLLECTION = process.env.MAIN_COLLECTION || "main";
 const COUNT_COLLECTION = process.env.COUNT_COLLECTION || "count";
 const USERS_COLLECTION = process.env.USERS_COLLECTION || "user";
@@ -17,23 +15,24 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DIST_DIR = path.resolve(__dirname, "../dist");
 const INDEX_HTML = path.join(DIST_DIR, "index.html");
-
-if (!MONGODB_URI) {
-  console.error("Missing MONGODB_URI environment variable.");
-  process.exit(1);
-}
-
-const client = new MongoClient(MONGODB_URI);
-await client.connect();
-
-const db = client.db(DB_NAME);
+const db = await getDB(); // Preload DB connection on startup to reduce cold start latency.
 const mainCol = db.collection(MAIN_COLLECTION);
 const countCol = db.collection(COUNT_COLLECTION);
 const usersCol = db.collection(USERS_COLLECTION);
 
+await Promise.all([
+  mainCol.createIndex({ owner: 1, poolId: 1 }),
+  countCol.createIndex({ owner: 1, poolId: 1 }),
+  usersCol.createIndex({ username: 1 }, { unique: true }),
+]);
+
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+app.get("/health", (_req, res) => {
+  res.status(200).json({ ok: true });
+});
 
 function sanitizeCountInput(payload) {
   const next = {};
