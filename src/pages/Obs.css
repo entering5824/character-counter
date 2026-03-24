@@ -74,6 +74,17 @@
   font-weight: 900;
 }
 
+.match-stats .stat--credit {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.42);
+  letter-spacing: 0.04em;
+  margin-top: -6px;
+  line-height: 1.2;
+  -webkit-text-stroke: 0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+
 /* ===== AVATAR GROUP (limited middle + standard right) ===== */
 
 .avatar-group {
@@ -501,6 +512,11 @@
 }
 
 /* Compact mode */
+html[data-obs-compact="1"] .match-stats .stat--credit {
+  font-size: 9px;
+  margin-top: -4px;
+}
+
 html[data-obs-compact="1"] {
   --obs-stat-size: 28px;
   --obs-multi-size: 18px;
