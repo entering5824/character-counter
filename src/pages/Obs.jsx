@@ -65,7 +65,7 @@ export default function Obs() {
 
   useEffect(() => {
     readFromApi();
-    const interval = setInterval(readFromApi, 400);
+    const interval = setInterval(readFromApi, 2500);
     return () => clearInterval(interval);
   }, []);
 

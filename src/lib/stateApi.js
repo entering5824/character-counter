@@ -1,5 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_BASE || "";
 const AUTH_STORAGE_KEY = "authUser";
+const REQUEST_TIMEOUT_MS = 30000;
+const RETRYABLE_STATUS = new Set([502, 503, 504]);
 
 function getScopeHeaders() {
   const headers = {};
@@ -18,22 +20,54 @@ function getScopeHeaders() {
   return headers;
 }
 
-async function request(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...getScopeHeaders(),
-      ...(options.headers || {}),
-    },
-    ...options,
-  });
+async function sleep(ms) {
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
 
-  if (!res.ok) {
-    throw new Error(`API request failed: ${res.status}`);
+async function request(path, options = {}) {
+  const method = (options.method || "GET").toUpperCase();
+  const maxAttempts = method === "GET" ? 2 : 1;
+  let lastError = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+    try {
+      const res = await fetch(`${API_BASE}${path}`, {
+        headers: {
+          "Content-Type": "application/json",
+          ...getScopeHeaders(),
+          ...(options.headers || {}),
+        },
+        ...options,
+        signal: controller.signal,
+      });
+
+      if (!res.ok) {
+        if (attempt < maxAttempts && RETRYABLE_STATUS.has(res.status)) {
+          await sleep(500);
+          continue;
+        }
+        throw new Error(`API request failed: ${res.status}`);
+      }
+
+      if (res.status === 204) return null;
+      return res.json();
+    } catch (error) {
+      lastError = error;
+      if (attempt >= maxAttempts) break;
+      await sleep(500);
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 
-  if (res.status === 204) return null;
-  return res.json();
+  throw lastError || new Error("API request failed");
+}
+
+export async function pingHealth() {
+  return request("/health");
 }
 
 export async function fetchState() {
