@@ -275,7 +275,7 @@ export default function Obs() {
           <div className="stat lose">LOSE: {scores.lose ?? 0}</div>
           <div className="stat multi">X2: {scores.noDoi ?? 0}</div>
           <div className="stat multi">X3: {scores.noBa ?? 0}</div>
-          <div className="stat stat--credit">made by Entering be bé</div>
+          <div style={{color: "black", fontSize: "10px"}}>By Entering</div>
         </div>
       ) : null}
 
