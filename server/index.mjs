@@ -11,6 +11,8 @@ const COUNT_COLLECTION = process.env.COUNT_COLLECTION || "count";
 const USERS_COLLECTION = process.env.USERS_COLLECTION || "user";
 const ADMIN_USERNAME = "hxrmtgenter";
 const ADMIN_PASSWORD = "REDACTED";
+const ADMIN_POOL_ID = "default";
+const ADMIN_SCOPE = Object.freeze({ owner: ADMIN_USERNAME, poolId: ADMIN_POOL_ID });
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DIST_DIR = path.resolve(__dirname, "../dist");
@@ -67,7 +69,19 @@ function getScopeFromRequest(req) {
   };
 }
 
+function isAdminOwner(owner) {
+  return String(owner ?? "").toLowerCase() === ADMIN_USERNAME.toLowerCase();
+}
+
+async function getAdminMainDoc() {
+  return mainCol.findOne(ADMIN_SCOPE);
+}
+
 async function getMappingTemplate() {
+  const adminDoc = await getAdminMainDoc();
+  if (adminDoc?.characterWEngines && typeof adminDoc.characterWEngines === "object") {
+    return adminDoc.characterWEngines;
+  }
   const doc = await mainCol.findOne({ characterWEngines: { $type: "object" } });
   return doc?.characterWEngines && typeof doc.characterWEngines === "object"
     ? doc.characterWEngines
@@ -145,17 +159,32 @@ app.post("/api/auth/login", async (req, res) => {
 
 app.get("/api/state", async (req, res) => {
   const scope = getScopeFromRequest(req);
-  const [mainDoc, countDoc] = await Promise.all([
+  const isAdmin = isAdminOwner(scope.owner);
+
+  const [mainDoc, countDoc, adminMainDoc] = await Promise.all([
     getMainDocByScope(scope),
     countCol.findOne(scope),
+    isAdmin ? Promise.resolve(null) : getAdminMainDoc(),
   ]);
-  const mappingTemplate = mainDoc?.characterWEngines ? {} : await getMappingTemplate();
+
+  // Streamers always inherit "selected" and "characterWEngines" from admin's
+  // canonical doc so they see the same characters and W-Engines as admin.
+  const sharedSource = isAdmin ? mainDoc : adminMainDoc;
+  const sharedSelected = Array.isArray(sharedSource?.selected)
+    ? sharedSource.selected
+    : (Array.isArray(mainDoc?.selected) ? mainDoc.selected : undefined);
+  const sharedMapping =
+    sharedSource?.characterWEngines && typeof sharedSource.characterWEngines === "object"
+      ? sharedSource.characterWEngines
+      : (mainDoc?.characterWEngines && typeof mainDoc.characterWEngines === "object"
+        ? mainDoc.characterWEngines
+        : await getMappingTemplate());
 
   res.json({
     main: {
-      selected: Array.isArray(mainDoc?.selected) ? mainDoc.selected : undefined,
+      selected: sharedSelected,
       scores: mainDoc?.scores ?? undefined,
-      characterWEngines: mainDoc?.characterWEngines ?? mappingTemplate,
+      characterWEngines: sharedMapping,
     },
     count: {
       win: Number(countDoc?.win ?? 0),
@@ -169,14 +198,20 @@ app.get("/api/state", async (req, res) => {
 
 app.patch("/api/main", async (req, res) => {
   const scope = getScopeFromRequest(req);
+  const isAdmin = isAdminOwner(scope.owner);
   const patch = {};
-  if (Array.isArray(req.body?.selected)) patch.selected = req.body.selected;
-  if (req.body?.scores && typeof req.body.scores === "object") patch.scores = req.body.scores;
-  if (req.body?.characterWEngines && typeof req.body.characterWEngines === "object") {
+
+  // Only admin can change shared "selected" and "characterWEngines"; for
+  // streamers these fields are silently ignored so they always mirror admin.
+  if (isAdmin && Array.isArray(req.body?.selected)) patch.selected = req.body.selected;
+  if (isAdmin && req.body?.characterWEngines && typeof req.body.characterWEngines === "object") {
     patch.characterWEngines = req.body.characterWEngines;
   }
+  if (req.body?.scores && typeof req.body.scores === "object") patch.scores = req.body.scores;
 
-  await updateMainByScope(scope, patch);
+  if (Object.keys(patch).length > 0) {
+    await updateMainByScope(scope, patch);
+  }
 
   res.json({ ok: true });
 });
