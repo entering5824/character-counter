@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "generate:assets": "node scripts/generate-assets.mjs",
+    "generate:links": "node scripts/generate-links.mjs",
     "predev": "node scripts/generate-assets.mjs",
     "dev": "concurrently \"npm:dev:web\" \"npm:dev:api\"",
     "dev:web": "vite",
