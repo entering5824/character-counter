@@ -9,6 +9,7 @@ const PORT = Number(process.env.PORT || 8787);
 const MAIN_COLLECTION = process.env.MAIN_COLLECTION || "main";
 const COUNT_COLLECTION = process.env.COUNT_COLLECTION || "count";
 const USERS_COLLECTION = process.env.USERS_COLLECTION || "user";
+const LINK_COLLECTION = process.env.LINK_COLLECTION || "link";
 const ADMIN_USERNAME = "hxrmtgenter";
 const ADMIN_PASSWORD = "mtgtrankhai123";
 const ADMIN_POOL_ID = "default";
@@ -21,11 +22,13 @@ const db = await getDB(); // Preload DB connection on startup to reduce cold sta
 const mainCol = db.collection(MAIN_COLLECTION);
 const countCol = db.collection(COUNT_COLLECTION);
 const usersCol = db.collection(USERS_COLLECTION);
+const linkCol = db.collection(LINK_COLLECTION);
 
 await Promise.all([
   mainCol.createIndex({ owner: 1, poolId: 1 }),
   countCol.createIndex({ owner: 1, poolId: 1 }),
   usersCol.createIndex({ username: 1 }, { unique: true }),
+  linkCol.createIndex({ character: 1 }, { unique: true }),
 ]);
 
 const app = express();
@@ -77,15 +80,16 @@ async function getAdminMainDoc() {
   return mainCol.findOne(ADMIN_SCOPE);
 }
 
-async function getMappingTemplate() {
-  const adminDoc = await getAdminMainDoc();
-  if (adminDoc?.characterWEngines && typeof adminDoc.characterWEngines === "object") {
-    return adminDoc.characterWEngines;
+// Reads character→W-Engine pairing from the `link` collection.
+// Each document in `link` has the shape: { character: string, wEngine: string }.
+async function getLinkMapping() {
+  const docs = await linkCol.find({}, { projection: { character: 1, wEngine: 1 } }).toArray();
+  const mapping = {};
+  for (const doc of docs) {
+    if (typeof doc?.character !== "string" || !doc.character) continue;
+    mapping[doc.character] = typeof doc.wEngine === "string" ? doc.wEngine : "";
   }
-  const doc = await mainCol.findOne({ characterWEngines: { $type: "object" } });
-  return doc?.characterWEngines && typeof doc.characterWEngines === "object"
-    ? doc.characterWEngines
-    : {};
+  return mapping;
 }
 
 async function getMainDocByScope(scope) {
@@ -95,14 +99,12 @@ async function getMainDocByScope(scope) {
 }
 
 async function updateMainByScope(scope, patch) {
-  const templateMapping = await getMappingTemplate();
   await mainCol.updateOne(
     scope,
     {
       $set: patch,
       $setOnInsert: {
         ...scope,
-        ...(Object.keys(templateMapping).length ? { characterWEngines: templateMapping } : {}),
         createdAt: new Date().toISOString(),
       },
     },
@@ -161,30 +163,26 @@ app.get("/api/state", async (req, res) => {
   const scope = getScopeFromRequest(req);
   const isAdmin = isAdminOwner(scope.owner);
 
-  const [mainDoc, countDoc, adminMainDoc] = await Promise.all([
+  const [mainDoc, countDoc, adminMainDoc, linkMapping] = await Promise.all([
     getMainDocByScope(scope),
     countCol.findOne(scope),
     isAdmin ? Promise.resolve(null) : getAdminMainDoc(),
+    getLinkMapping(),
   ]);
 
-  // Streamers always inherit "selected" and "characterWEngines" from admin's
-  // canonical doc so they see the same characters and W-Engines as admin.
+  // Streamers always inherit "selected" from admin's canonical doc so they
+  // see the same character lineup as admin. The character→W-Engine mapping
+  // now comes from the dedicated `link` collection (shared globally).
   const sharedSource = isAdmin ? mainDoc : adminMainDoc;
   const sharedSelected = Array.isArray(sharedSource?.selected)
     ? sharedSource.selected
     : (Array.isArray(mainDoc?.selected) ? mainDoc.selected : undefined);
-  const sharedMapping =
-    sharedSource?.characterWEngines && typeof sharedSource.characterWEngines === "object"
-      ? sharedSource.characterWEngines
-      : (mainDoc?.characterWEngines && typeof mainDoc.characterWEngines === "object"
-        ? mainDoc.characterWEngines
-        : await getMappingTemplate());
 
   res.json({
     main: {
       selected: sharedSelected,
       scores: mainDoc?.scores ?? undefined,
-      characterWEngines: sharedMapping,
+      characterWEngines: linkMapping,
     },
     count: {
       win: Number(countDoc?.win ?? 0),
@@ -201,12 +199,10 @@ app.patch("/api/main", async (req, res) => {
   const isAdmin = isAdminOwner(scope.owner);
   const patch = {};
 
-  // Only admin can change shared "selected" and "characterWEngines"; for
-  // streamers these fields are silently ignored so they always mirror admin.
+  // Only admin can change shared "selected"; streamer patches for `selected`
+  // are silently ignored so they always mirror admin. Character→W-Engine
+  // mapping is now managed through the `link` collection directly in Atlas.
   if (isAdmin && Array.isArray(req.body?.selected)) patch.selected = req.body.selected;
-  if (isAdmin && req.body?.characterWEngines && typeof req.body.characterWEngines === "object") {
-    patch.characterWEngines = req.body.characterWEngines;
-  }
   if (req.body?.scores && typeof req.body.scores === "object") patch.scores = req.body.scores;
 
   if (Object.keys(patch).length > 0) {
