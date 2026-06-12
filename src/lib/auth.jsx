@@ -43,8 +43,8 @@ export function AuthProvider({ children }) {
       setPoolIdState(nextPoolId);
       return nextUser;
     },
-    async register(username, password) {
-      await registerApi({ username, password });
+    async register(username, password, streamerProof) {
+      await registerApi({ username, password, streamerProof });
     },
     logout() {
       localStorage.removeItem(AUTH_STORAGE_KEY);

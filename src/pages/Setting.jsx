@@ -92,7 +92,7 @@ export default function Setting() {
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="rounded-xl border border-zinc-800 bg-black/20 px-4 py-2 text-sm font-extrabold text-white/80 hover:bg-white/5"
+          className="whitespace-nowrap rounded-lg bg-violet-600 px-7 py-3 text-sm font-extrabold text-white shadow-[0_10px_24px_rgba(124,58,237,0.22)] transition hover:bg-violet-700"
         >
           Reload
         </button>
