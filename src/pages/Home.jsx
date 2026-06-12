@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useSelectedCharacters, useScores } from "../lib/hooks.js";
 import { AVAILABLE_CHARACTERS, DEFAULT_SELECTED, getDefaultWEngineForCharacter } from "../lib/constants.js";
-import { applyScoreDelta, computeDerivedGlobal } from "../lib/scoreUtils.js";
+import { applyScoreDelta } from "../lib/scoreUtils.js";
 import { useAuth } from "../lib/useAuth.js";
 import Counter from "../components/Counter.jsx";
 import PageLayout from "../components/PageLayout.jsx";
@@ -11,14 +11,21 @@ import SectionTitle from "../components/SectionTitle.jsx";
 import IconBadge from "../components/IconBadge.jsx";
 
 export default function Home() {
-  const { user, isAdmin, poolId, setPoolId, logout } = useAuth();
+  const { user, isAdmin, poolId, setPoolId } = useAuth();
   const [selected] = useSelectedCharacters();
   const [scores, setScores] = useScores();
   const [poolDraft, setPoolDraft] = useState(poolId);
 
-  const selectedChars = AVAILABLE_CHARACTERS.filter((c) => selected.includes(c.name));
-  const standardChars = DEFAULT_SELECTED.map((name) => selectedChars.find((c) => c.name === name)).filter(Boolean);
-  const limitedChars = selectedChars.filter((c) => !DEFAULT_SELECTED.includes(c.name));
+  const { selectedChars, standardChars, limitedChars } = useMemo(() => {
+    const selectedSet = new Set(selected);
+    const chars = AVAILABLE_CHARACTERS.filter((c) => selectedSet.has(c.name));
+    const byName = new Map(chars.map((c) => [c.name, c]));
+    return {
+      selectedChars: chars,
+      standardChars: DEFAULT_SELECTED.map((name) => byName.get(name)).filter(Boolean),
+      limitedChars: chars.filter((c) => !DEFAULT_SELECTED.includes(c.name)),
+    };
+  }, [selected]);
 
   const updateScore = (key, delta) => {
     setScores((prev) => applyScoreDelta(prev, key, delta));
@@ -55,12 +62,35 @@ export default function Home() {
 
   const weKey = (id) => `we:${id}`;
 
-  const { win: wins, lose: loses } = computeDerivedGlobal(scores);
-  const matches = wins + loses;
-  const winRate = matches ? Math.round((wins / matches) * 100) : 0;
-  const totalCharacterCount = selectedChars.reduce((sum, c) => sum + (scores[c.name] ?? 0), 0);
-  const totalLimitedCount = limitedChars.reduce((sum, c) => sum + (scores[c.name] ?? 0), 0);
-  const totalStandardCount = standardChars.reduce((sum, c) => sum + (scores[c?.name] ?? 0), 0);
+  const {
+    wins,
+    loses,
+    matches,
+    winRate,
+    totalCharacterCount,
+    totalLimitedCount,
+    totalStandardCount,
+  } = useMemo(() => {
+    const limitedCharacterCount = limitedChars.reduce((sum, c) => sum + Number(scores[c.name] ?? 0), 0);
+    const limitedWEngineCount = limitedChars.reduce((sum, c) => {
+      const wEngine = getDefaultWEngineForCharacter(c.name);
+      return sum + Number(wEngine?.id ? scores[`we:${wEngine.id}`] ?? 0 : 0);
+    }, 0);
+    const standardCount = standardChars.reduce((sum, c) => sum + Number(scores[c.name] ?? 0), 0);
+    const derivedWins = limitedCharacterCount + limitedWEngineCount;
+    const derivedLoses = standardCount;
+    const derivedMatches = derivedWins + derivedLoses;
+
+    return {
+      wins: derivedWins,
+      loses: derivedLoses,
+      matches: derivedMatches,
+      winRate: derivedMatches ? Math.round((derivedWins / derivedMatches) * 100) : 0,
+      totalCharacterCount: limitedCharacterCount + standardCount,
+      totalLimitedCount: limitedCharacterCount,
+      totalStandardCount: standardCount,
+    };
+  }, [limitedChars, scores, standardChars]);
   return (
     <PageLayout
       title="Character Counter"
@@ -68,34 +98,26 @@ export default function Home() {
       backTo="/"
       backLabel="Home"
       actions={(
-        <nav className="flex gap-2">
+        <>
+          <Link to="/" className="whitespace-nowrap text-sm font-extrabold text-zinc-800 transition hover:text-violet-600">
+            Home
+          </Link>
           {isAdmin ? (
-            <Link
-              to="/setting"
-              className="rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2 text-sm font-bold text-white/90 hover:border-sky-400/50 hover:bg-zinc-700"
-            >
+            <Link to="/setting" className="whitespace-nowrap text-sm font-extrabold text-zinc-800 transition hover:text-violet-600">
               Setting
             </Link>
           ) : null}
           <Link
             to="/obs"
-            className="rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2 text-sm font-bold text-white/90 hover:border-sky-400/50 hover:bg-zinc-700"
+            className="whitespace-nowrap rounded-lg bg-violet-600 px-7 py-3 text-sm font-extrabold text-white shadow-[0_10px_24px_rgba(124,58,237,0.22)] transition hover:bg-violet-700"
           >
             OBS
           </Link>
-          <button
-            type="button"
-            onClick={logout}
-            className="rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2 text-sm font-bold text-white/90 hover:border-rose-400/50 hover:bg-zinc-700"
-            title={user?.username ?? ""}
-          >
-            Logout
-          </button>
-        </nav>
+        </>
       )}
     >
       <div className="grid w-full grid-cols-[380px_minmax(0,1fr)] gap-5 max-[900px]:grid-cols-1 max-[900px]:gap-4">
-                <aside className="sticky top-3 self-start rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 max-h-[calc(100vh-24px)] overflow-y-auto overflow-x-hidden max-[900px]:static max-[900px]:max-h-none max-[900px]:overflow-visible">
+                <aside className="sticky top-3 self-start rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 max-[900px]:static">
           <div className="mb-3 grid gap-2 rounded-xl border border-zinc-800 bg-black/20 p-3">
             <div className="text-[11px] font-black uppercase tracking-[0.12em] text-white/50">
               Scope: {user?.username ?? "unknown"} / {poolId}

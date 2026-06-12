@@ -4,10 +4,9 @@ import {
   STORAGE_SCORES,
   STORAGE_UNIQUE_W_ENGINES,
   DEFAULT_SELECTED,
-  getDefaultScores,
   setCharacterWEnginesMapping,
 } from "./constants.js";
-import { computeDerivedGlobal } from "./scoreUtils.js";
+import { normalizeScores, normalizeSelected } from "./scoreUtils.js";
 import { fetchState, patchCount, patchMain } from "./stateApi.js";
 
 export function useSelectedCharacters() {
@@ -18,7 +17,7 @@ export function useSelectedCharacters() {
 
     try {
       const arr = JSON.parse(raw);
-      return Array.isArray(arr) ? arr : DEFAULT_SELECTED;
+      return normalizeSelected(arr);
     } catch {
       return DEFAULT_SELECTED;
     }
@@ -35,8 +34,9 @@ export function useSelectedCharacters() {
         if (!mounted) return;
         const fromApi = state?.main?.selected;
         if (Array.isArray(fromApi)) {
-          setSelected(fromApi);
-          localStorage.setItem(STORAGE_SELECTED, JSON.stringify(fromApi));
+          const normalized = normalizeSelected(fromApi);
+          setSelected(normalized);
+          localStorage.setItem(STORAGE_SELECTED, JSON.stringify(normalized));
         }
         setCharacterWEnginesMapping(state?.main?.characterWEngines ?? {});
       })
@@ -65,13 +65,13 @@ export function useScores() {
   const [isScoresHydrated, setIsScoresHydrated] = useState(false);
   const [scores, setScores] = useState(() => {
     const raw = localStorage.getItem(STORAGE_SCORES);
-    if (!raw) return getDefaultScores();
+    if (!raw) return normalizeScores({});
 
     try {
       const parsed = JSON.parse(raw);
-      return { ...getDefaultScores(), ...parsed };
+      return normalizeScores(parsed);
     } catch {
-      return getDefaultScores();
+      return normalizeScores({});
     }
   });
 
@@ -86,9 +86,7 @@ export function useScores() {
         if (!mounted) return;
         const fromApi = state?.main?.scores;
         if (fromApi && typeof fromApi === "object") {
-          const next = { ...getDefaultScores(), ...fromApi };
-          const derived = computeDerivedGlobal(next);
-          const normalized = { ...next, ...derived };
+          const normalized = normalizeScores(fromApi);
           setScores(normalized);
           localStorage.setItem(STORAGE_SCORES, JSON.stringify(normalized));
         }

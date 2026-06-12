@@ -115,9 +115,10 @@ async function updateMainByScope(scope, patch) {
 app.post("/api/auth/register", async (req, res) => {
   const username = sanitizeCredential(req.body?.username);
   const password = sanitizeCredential(req.body?.password);
+  const streamerProof = sanitizeCredential(req.body?.streamerProof);
 
-  if (!username || !password) {
-    return res.status(400).json({ error: "username and password are required" });
+  if (!username || !password || !streamerProof) {
+    return res.status(400).json({ error: "username, password, and streamer proof are required" });
   }
 
   if (username.toLowerCase() === ADMIN_USERNAME.toLowerCase()) {
@@ -132,6 +133,7 @@ app.post("/api/auth/register", async (req, res) => {
   await usersCol.insertOne({
     username,
     password,
+    streamerProof,
     role: "streamer",
     createdAt: new Date().toISOString(),
   });

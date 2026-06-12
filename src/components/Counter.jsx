@@ -71,10 +71,10 @@ export default function Counter({
   return (
     <div
       className={[
-        "grid w-full min-w-0 overflow-hidden grid-cols-[34px_minmax(0,1fr)_34px] items-center gap-2 rounded-xl border border-zinc-700/70 bg-black/15 px-2 py-1.5",
+        "grid w-full min-w-0 overflow-hidden grid-cols-[34px_minmax(0,1fr)_34px] items-center gap-2 rounded-xl border border-zinc-700/70 bg-zinc-950/35 px-2 py-1.5",
         "transition-[transform,background-color,border-color,box-shadow] duration-150",
         flash === "inc"
-          ? "border-sky-400/70 bg-sky-500/15 shadow-[0_0_12px_rgba(56,189,248,0.18)]"
+          ? "border-violet-400/70 bg-violet-500/15 shadow-[0_0_14px_rgba(124,58,237,0.2)]"
           : "",
         flash === "dec"
           ? "border-rose-400/70 bg-rose-500/15 shadow-[0_0_12px_rgba(244,63,94,0.18)]"
@@ -86,9 +86,9 @@ export default function Counter({
         type="button"
         className={[
           "inline-flex h-[34px] w-[34px] items-center justify-center rounded-xl",
-          "border border-zinc-600 bg-zinc-800 text-white font-black text-lg leading-none",
+          "border border-zinc-700 bg-zinc-800/90 text-white font-black text-lg leading-none",
           "transition-[transform,background-color,border-color] duration-100 select-none",
-          "hover:bg-zinc-700 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed",
+          "hover:border-violet-400/70 hover:bg-zinc-700 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed",
         ].join(" ")}
         disabled={decDisabled}
         onClick={(e) => applyDelta(-(e.shiftKey ? stepFast : step))}
@@ -123,7 +123,7 @@ export default function Counter({
               cancelEdit();
             }
           }}
-          className="no-spinner min-w-0 text-center font-black tabular-nums text-[22px] leading-none text-zinc-100 bg-black/20 outline-none"
+          className="no-spinner min-w-0 bg-transparent text-center font-black tabular-nums text-[22px] leading-none text-zinc-100 outline-none"
           aria-label={ariaLabel}
         />
       ) : (
@@ -152,9 +152,9 @@ export default function Counter({
         type="button"
         className={[
           "inline-flex h-[34px] w-[34px] items-center justify-center rounded-xl",
-          "border border-zinc-600 bg-zinc-800 text-white font-black text-lg leading-none",
+          "border border-zinc-700 bg-zinc-800/90 text-white font-black text-lg leading-none",
           "transition-[transform,background-color,border-color] duration-100 select-none",
-          "hover:bg-zinc-700 active:scale-95",
+          "hover:border-violet-400/70 hover:bg-zinc-700 active:scale-95",
         ].join(" ")}
         onClick={(e) => applyDelta(e.shiftKey ? stepFast : step)}
         onPointerDown={(e) => {
