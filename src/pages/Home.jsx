@@ -31,36 +31,30 @@ export default function Home() {
     setScores((prev) => applyScoreDelta(prev, key, delta));
   };
 
+  const weKey = (id) => `we:${id}`;
+
+  const getWEngineKeys = () => {
+    const selectedWEngineKeys = limitedChars
+      .map((c) => getDefaultWEngineForCharacter(c.name))
+      .filter((wEngine) => wEngine?.id)
+      .map((wEngine) => weKey(wEngine.id));
+    const existingWEngineKeys = Object.keys(scores).filter((key) => key.startsWith("we:"));
+    return Array.from(new Set([...selectedWEngineKeys, ...existingWEngineKeys]));
+  };
+
   const resetKeys = (keys) => {
     if (!window.confirm("Reset các bộ đếm đã chọn về 0?")) return;
 
     setScores((prev) => {
       const next = { ...prev };
 
-      const limitedNames = new Set(
-        AVAILABLE_CHARACTERS.filter((c) => !DEFAULT_SELECTED.includes(c.name)).map((c) => c.name),
-      );
-
       for (const k of keys) {
         next[k] = 0;
       }
 
-      // Reset all W-Engine counters so win can always be derived from characters.
-      for (const k of Object.keys(next)) {
-        if (k.startsWith("we:")) next[k] = 0;
-      }
-
-      const loseValue = DEFAULT_SELECTED.reduce((sum, name) => sum + (Number(next[name] ?? 0)), 0);
-      const limitedValue = Array.from(limitedNames).reduce((sum, name) => sum + (Number(next[name] ?? 0)), 0);
-
-      next.lose = loseValue;
-      next.win = limitedValue;
-
       return next;
     });
   };
-
-  const weKey = (id) => `we:${id}`;
 
   const {
     wins,
@@ -72,20 +66,16 @@ export default function Home() {
     totalStandardCount,
   } = useMemo(() => {
     const limitedCharacterCount = limitedChars.reduce((sum, c) => sum + Number(scores[c.name] ?? 0), 0);
-    const limitedWEngineCount = limitedChars.reduce((sum, c) => {
-      const wEngine = getDefaultWEngineForCharacter(c.name);
-      return sum + Number(wEngine?.id ? scores[`we:${wEngine.id}`] ?? 0 : 0);
-    }, 0);
     const standardCount = standardChars.reduce((sum, c) => sum + Number(scores[c.name] ?? 0), 0);
-    const derivedWins = limitedCharacterCount + limitedWEngineCount;
-    const derivedLoses = standardCount;
-    const derivedMatches = derivedWins + derivedLoses;
+    const manualWins = Number(scores.win ?? 0);
+    const manualLoses = Number(scores.lose ?? 0);
+    const manualMatches = manualWins + manualLoses;
 
     return {
-      wins: derivedWins,
-      loses: derivedLoses,
-      matches: derivedMatches,
-      winRate: derivedMatches ? Math.round((derivedWins / derivedMatches) * 100) : 0,
+      wins: manualWins,
+      loses: manualLoses,
+      matches: manualMatches,
+      winRate: manualMatches ? Math.round((manualWins / manualMatches) * 100) : 0,
       totalCharacterCount: limitedCharacterCount + standardCount,
       totalLimitedCount: limitedCharacterCount,
       totalStandardCount: standardCount,
@@ -155,27 +145,20 @@ export default function Home() {
                 { key: "lose", label: "LOSE", value: loses },
                 { key: "noDoi", label: "X2", value: scores.noDoi ?? 0, secondary: true },
                 { key: "noBa", label: "X3", value: scores.noBa ?? 0, secondary: true },
-              ].map((it) => {
-                const isDisplayOnly = it.key === "win" || it.key === "lose";
-                return (
-                  <div
-                    key={it.key}
-                    className={[
-                      "rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4",
-                      it.secondary ? "opacity-90" : "",
-                    ].join(" ")}
-                  >
-                    <div className="mb-2 text-[11px] font-black uppercase tracking-[0.12em] text-white/70">{it.label}</div>
-                    <div className="text-white/90">
-                      {isDisplayOnly ? (
-                        <div className="text-[22px] font-black tabular-nums">{it.value}</div>
-                      ) : (
-                        <Counter value={it.value} onChange={(d) => updateScore(it.key, d)} ariaLabel={it.label} />
-                      )}
-                    </div>
+              ].map((it) => (
+                <div
+                  key={it.key}
+                  className={[
+                    "rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4",
+                    it.secondary ? "opacity-90" : "",
+                  ].join(" ")}
+                >
+                  <div className="mb-2 text-[11px] font-black uppercase tracking-[0.12em] text-white/70">{it.label}</div>
+                  <div className="text-white/90">
+                    <Counter value={it.value} onChange={(d) => updateScore(it.key, d)} ariaLabel={it.label} />
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
 
             <div className="grid gap-4 border-t border-zinc-800 pt-4">
@@ -208,6 +191,7 @@ export default function Home() {
                   "noDoi",
                   "noBa",
                   ...AVAILABLE_CHARACTERS.map((c) => c.name),
+                  ...getWEngineKeys(),
                 ])}
               >
                 Reset all
@@ -224,7 +208,10 @@ export default function Home() {
                 <button
                   type="button"
                   className="rounded-xl border border-zinc-800 bg-black/20 px-3 py-2 text-xs font-extrabold text-white/80 hover:bg-white/5"
-                  onClick={() => resetKeys(AVAILABLE_CHARACTERS.filter((c) => !DEFAULT_SELECTED.includes(c.name)).map((c) => c.name))}
+                  onClick={() => resetKeys([
+                    ...AVAILABLE_CHARACTERS.filter((c) => !DEFAULT_SELECTED.includes(c.name)).map((c) => c.name),
+                    ...getWEngineKeys(),
+                  ])}
                   disabled={limitedChars.length === 0}
                 >
                   Reset limited
