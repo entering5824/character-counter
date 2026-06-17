@@ -51,10 +51,6 @@ export function normalizeScores(value) {
     (key) => isLimitedCharacter(key) || isWEngineKey(key),
   );
 
-  const derived = computeDerivedGlobal(next);
-  next.win = derived.win;
-  next.lose = derived.lose;
-
   return next;
 }
 
@@ -102,19 +98,11 @@ export function computeDerivedGlobal(scores) {
 }
 
 /**
- * Apply a score delta with auto-sync rules.
+ * Apply a score delta.
  *
- * Rules:
- * - Incrementing a Standard character auto-increments LOSE.
- * - Decrementing a Standard character auto-decrements LOSE.
- * - Incrementing a Limited character or W-Engine auto-increments WIN.
- * - Decrementing a Limited character or W-Engine auto-decrements WIN.
- * - Decrementing LOSE triggers a "smart undo": it will decrement the most recently
- *   incremented Standard character (if any) while also decrementing LOSE.
- * - Decrementing WIN triggers a "smart undo": it will decrement the most recently
- *   incremented Limited character/W-Engine (if any) while also decrementing WIN.
- *
- * Global win/lose are always kept in sync with the summed computed values.
+ * Character and W-Engine counters are tracked separately from global win/lose.
+ * WIN and LOSE are manual counters, so changing character counters no longer
+ * changes those global values.
  */
 export function applyScoreDelta(scores, key, delta) {
   if (!delta) return scores;
@@ -132,11 +120,6 @@ export function applyScoreDelta(scores, key, delta) {
     for (let i = 0; i < count; i += 1) {
       next.standardHistory.push(char);
     }
-  };
-
-  const popHistory = () => {
-    if (!next.standardHistory.length) return null;
-    return next.standardHistory.pop() ?? null;
   };
 
   const removeFromHistory = (char, count = 1) => {
@@ -166,25 +149,8 @@ export function applyScoreDelta(scores, key, delta) {
     }
   };
 
-  if (key === "lose") {
-    if (delta < 0) {
-      const last = popHistory();
-      if (last) change(last, -1);
-    }
-    // ignore positive delta (derived from character increments)
-  } else if (key === "win") {
-    if (delta < 0) {
-      while (next.limitedHistory.length) {
-        const last = next.limitedHistory.pop();
-        if (!last) continue;
-        const currentValue = Number(next[last] ?? 0);
-        if (currentValue > 0) {
-          change(last, -1);
-          break;
-        }
-      }
-    }
-    // ignore positive delta (derived from character increments)
+  if (key === "lose" || key === "win") {
+    change(key, delta);
   } else if (isStandardCharacter(key)) {
     applyToStandard(delta);
   } else if (isLimitedCharacter(key) || isWEngineKey(key)) {
@@ -192,10 +158,6 @@ export function applyScoreDelta(scores, key, delta) {
   } else {
     change(key, delta);
   }
-
-  const derived = computeDerivedGlobal(next);
-  next.win = derived.win;
-  next.lose = derived.lose;
 
   return next;
 }
