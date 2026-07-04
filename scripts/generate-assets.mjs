@@ -60,10 +60,12 @@ function listFiles(tree, directory) {
 }
 
 async function fetchRepositoryTree() {
+  const token = process.env.GITHUB_TOKEN || process.env.ASSET_GITHUB_TOKEN;
   const response = await fetch(treeApi, {
     headers: {
       Accept: "application/vnd.github+json",
       "User-Agent": "character-counter-asset-generator",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
   });
   if (!response.ok) throw new Error(`GitHub tree request failed: ${response.status}`);
@@ -72,6 +74,20 @@ async function fetchRepositoryTree() {
     throw new Error("GitHub returned an incomplete repository tree.");
   }
   return payload.tree;
+}
+
+async function useExistingManifest(error) {
+  try {
+    const current = JSON.parse(await fs.readFile(outputFile, "utf8"));
+    if (!current?.games || typeof current.games !== "object") throw new Error("missing games map");
+    console.warn(
+      `[generate-assets] GitHub is unavailable (${error.message}); using committed ${path.relative(projectRoot, outputFile)}.`,
+    );
+    return true;
+  } catch (manifestError) {
+    console.error(`[generate-assets] existing manifest is invalid: ${manifestError.message}`);
+    return false;
+  }
 }
 
 async function main() {
@@ -100,7 +116,8 @@ async function main() {
   console.log(`[generate-assets] wrote ${path.relative(projectRoot, outputFile)}`);
 }
 
-main().catch((error) => {
+main().catch(async (error) => {
+  if (await useExistingManifest(error)) return;
   console.error("[generate-assets] failed", error);
   process.exitCode = 1;
 });
