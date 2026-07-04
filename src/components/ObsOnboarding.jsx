@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { buildObsPath } from "../lib/obsUrl.js";
 
 const ONBOARDING_VERSION = "v1";
 
@@ -7,14 +8,14 @@ function getStorageKey(username) {
   return `obs-onboarding:${ONBOARDING_VERSION}:${username || "user"}`;
 }
 
-export default function ObsOnboarding({ gameId, gameLabel, username, canConfigure }) {
+export default function ObsOnboarding({ gameId, gameLabel, username, poolId, canConfigure }) {
   const storageKey = getStorageKey(username);
   const [isOpen, setIsOpen] = useState(() => localStorage.getItem(storageKey) !== "complete");
   const [copyStatus, setCopyStatus] = useState("");
 
   if (!isOpen) return null;
 
-  const obsPath = `/obs/${gameId}?mode=wide&scale=1&stats=1&engines=1`;
+  const obsPath = buildObsPath(gameId, { owner: username, poolId });
 
   const complete = () => {
     localStorage.setItem(storageKey, "complete");

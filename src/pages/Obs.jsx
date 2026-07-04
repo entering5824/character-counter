@@ -9,6 +9,7 @@ import {
 } from "../lib/constants.js";
 import { normalizeScores, normalizeSelected } from "../lib/scoreUtils.js";
 import { fetchState } from "../lib/stateApi.js";
+import { readObsScope } from "../lib/obsUrl.js";
 import { OBS_LAYOUT_MODES, resolveObsLayoutMode } from "../lib/obsLayout.js";
 import BorderGlow from "../components/BorderGlow.jsx";
 import ShinyText from "../components/ShinyText.jsx";
@@ -120,12 +121,12 @@ function loadDominantOpaqueColor(src) {
   return pending;
 }
 
-function useObsRemoteState(gameId, catalog) {
+function useObsRemoteState(gameId, catalog, scope) {
   const [scores, setScores] = useState(() => normalizeScores(gameId, getDefaultScores(gameId)));
   const [selected, setSelected] = useState(() => normalizeSelected(gameId, catalog.defaultSelected));
 
   const readFromApi = useCallback(() => {
-    fetchState(gameId, "obs")
+    fetchState(gameId, "obs", scope)
       .then((state) => {
         const apiScores = state?.main?.scores;
         if (apiScores && typeof apiScores === "object") {
@@ -145,7 +146,7 @@ function useObsRemoteState(gameId, catalog) {
       .catch(() => {
         // Keep current state if API is unavailable.
       });
-  }, [gameId]);
+  }, [gameId, scope]);
 
   useEffect(() => {
     readFromApi();
@@ -326,7 +327,8 @@ export default function Obs() {
 
 function ObsGame({ gameId }) {
   const catalog = createGameCatalog(gameId);
-  const { scores, selected } = useObsRemoteState(gameId, catalog);
+  const obsScope = useMemo(() => readObsScope(window.location.search), []);
+  const { scores, selected } = useObsRemoteState(gameId, catalog, obsScope);
   const { limitedChars, standardTop, standardBottom } = useObsCharacterGroups(selected, catalog);
   const rootRef = useRef(null);
 
