@@ -14,6 +14,12 @@
     "build": "vite build",
     "start": "node server/index.mjs",
     "lint": "eslint .",
+    "test:score-utils": "node scripts/test-score-utils.mjs",
+    "test:obs-layout": "node scripts/test-obs-layout.mjs",
+    "test:game-scope": "node scripts/test-game-scope.mjs",
+    "test:events": "node scripts/test-events.mjs",
+    "test:analytics": "node scripts/test-analytics.mjs",
+    "test:public-stats": "node scripts/test-public-stats.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -22,9 +28,11 @@
     "express": "^5.1.0",
     "gsap": "^3.15.0",
     "mongodb": "^6.21.0",
+    "motion": "^12.42.2",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-router-dom": "^7.13.1"
+    "react-router-dom": "^7.13.1",
+    "recharts": "^3.9.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

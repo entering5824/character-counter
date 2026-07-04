@@ -1,15 +1,19 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useParams } from "react-router-dom";
 import {
-  AVAILABLE_CHARACTERS,
-  DEFAULT_SELECTED,
+  createGameCatalog,
+  getDefaultEquipmentForCharacter,
   getDefaultScores,
-  getDefaultWEngineForCharacter,
-  getObsCharacterRank,
-  setCharacterWEnginesMapping,
+  getObsCharacterRankForGame,
+  setCharacterEquipmentMapping,
 } from "../lib/constants.js";
 import { normalizeScores, normalizeSelected } from "../lib/scoreUtils.js";
 import { fetchState } from "../lib/stateApi.js";
+import { OBS_LAYOUT_MODES, resolveObsLayoutMode } from "../lib/obsLayout.js";
+import BorderGlow from "../components/BorderGlow.jsx";
+import ShinyText from "../components/ShinyText.jsx";
 import "./Obs.css";
+import "./ObsLayout.css";
 
 const OPAQUE_ALPHA_MIN = 128;
 const DOMINANT_COLOR_SAMPLE_SIZE = 48;
@@ -18,6 +22,40 @@ const OBS_POLL_INTERVAL_MS = 2500;
 const OBS_ENGINE_OVERLAP_RATIO = 0.316227766;
 const OBS_IMAGE_SCALE = 1.188;
 const dominantColorCache = new Map();
+function useObsLayoutMode(rootRef, forcedMode) {
+  const [autoMode, setAutoMode] = useState(() => resolveObsLayoutMode(window.innerWidth, window.innerHeight));
+
+  useEffect(() => {
+    if (forcedMode) return undefined;
+
+    const root = rootRef.current;
+    if (!root) return undefined;
+
+    let frame = 0;
+    const updateMode = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const width = root.clientWidth || window.innerWidth;
+        const height = window.innerHeight;
+        const nextMode = resolveObsLayoutMode(width, height);
+        setAutoMode((current) => (current === nextMode ? current : nextMode));
+      });
+    };
+
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(updateMode);
+    observer?.observe(root);
+    window.addEventListener("resize", updateMode);
+    updateMode();
+
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", updateMode);
+    };
+  }, [forcedMode, rootRef]);
+
+  return forcedMode ?? autoMode;
+}
 
 function loadDominantOpaqueColor(src) {
   if (dominantColorCache.has(src)) return dominantColorCache.get(src);
@@ -82,29 +120,32 @@ function loadDominantOpaqueColor(src) {
   return pending;
 }
 
-function useObsRemoteState() {
-  const [scores, setScores] = useState(() => normalizeScores(getDefaultScores()));
-  const [selected, setSelected] = useState(() => normalizeSelected(DEFAULT_SELECTED));
+function useObsRemoteState(gameId, catalog) {
+  const [scores, setScores] = useState(() => normalizeScores(gameId, getDefaultScores(gameId)));
+  const [selected, setSelected] = useState(() => normalizeSelected(gameId, catalog.defaultSelected));
 
   const readFromApi = useCallback(() => {
-    fetchState()
+    fetchState(gameId, "obs")
       .then((state) => {
         const apiScores = state?.main?.scores;
         if (apiScores && typeof apiScores === "object") {
-          setScores((prev) => normalizeScores({ ...prev, ...apiScores }));
+          setScores((prev) => normalizeScores(gameId, { ...prev, ...apiScores }));
         }
 
         const apiSelected = state?.main?.selected;
         if (Array.isArray(apiSelected)) {
-          setSelected(normalizeSelected(apiSelected));
+          setSelected(normalizeSelected(gameId, apiSelected));
         }
 
-        setCharacterWEnginesMapping(state?.main?.characterWEngines ?? {});
+        setCharacterEquipmentMapping(
+          gameId,
+          state?.main?.characterEquipment ?? state?.main?.characterWEngines ?? {},
+        );
       })
       .catch(() => {
         // Keep current state if API is unavailable.
       });
-  }, []);
+  }, [gameId]);
 
   useEffect(() => {
     readFromApi();
@@ -115,20 +156,21 @@ function useObsRemoteState() {
   return { scores, selected };
 }
 
-function useObsCharacterGroups(selected) {
+function useObsCharacterGroups(selected, catalog) {
   return useMemo(() => {
     const selectedSet = new Set(selected);
-    const selectedChars = AVAILABLE_CHARACTERS.filter((c) => selectedSet.has(c.name));
-    const limitedChars = selectedChars.filter((c) => !DEFAULT_SELECTED.includes(c.name));
+    const selectedChars = catalog.availableCharacters.filter((c) => selectedSet.has(c.name));
+    const limitedChars = selectedChars.filter((c) => !catalog.defaultSelected.includes(c.name));
     const selectedByName = new Map(selectedChars.map((c) => [c.name, c]));
-    const standardChars = DEFAULT_SELECTED.map((name) => selectedByName.get(name)).filter(Boolean);
+    const standardChars = catalog.defaultSelected.map((name) => selectedByName.get(name)).filter(Boolean);
+    const splitAt = Math.ceil(standardChars.length / 2);
 
     return {
       limitedChars,
-      standardTop: standardChars.slice(0, 3),
-      standardBottom: standardChars.slice(3, 6),
+      standardTop: standardChars.slice(0, splitAt),
+      standardBottom: standardChars.slice(splitAt),
     };
-  }, [selected]);
+  }, [catalog, selected]);
 }
 
 function useDominantColors(items, getKey, getSrc, enabled = true) {
@@ -176,51 +218,81 @@ function CountBadge({ value, pulse = true }) {
   );
 }
 
+const ObsLimitPair = memo(function ObsLimitPair({
+  character,
+  equipment,
+  rank,
+  score,
+  equipmentScore,
+  accent,
+  charBorder,
+  engineAccent,
+  engineBorder,
+  rankClass,
+}) {
+  return (
+    <div className="avatar-row avatar-row--limited-pair">
+      <div className={`limited-pair ${rankClass}`} style={{ "--pair-engine-border": engineBorder }}>
+        <div className="limited-pair__slot limited-pair__character-slot">
+          {rank ? <span className="obs-rarity-mark">{rank}</span> : null}
+          <div
+            className={`avatar-shape avatar-shape--limited ${rankClass}`}
+            style={{ "--shape-accent": accent, "--shape-border": charBorder }}
+          >
+            <img src={character.image} alt={character.name} />
+          </div>
+          <div className="limited-pair__count-slot limited-pair__count-slot--char limited-pair__counter">
+            <CountBadge value={score} />
+          </div>
+        </div>
+
+        <div className="limited-pair__slot limited-pair__engine-slot">
+          <div
+            className={`wengine-shape wengine-shape--overlay ${rankClass}`}
+            style={{ "--shape-accent": engineAccent, "--shape-border": engineBorder }}
+          >
+            <img src={equipment.image} alt="" className="wengine-inline" />
+          </div>
+          <div className="limited-pair__count-slot limited-pair__count-slot--engine limited-pair__counter">
+            <CountBadge value={equipmentScore} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});
+
 const ObsAvatarRow = memo(function ObsAvatarRow({
   character,
+  equipment,
+  isLimited,
+  rank,
   score,
-  wEngineScore,
+  equipmentScore,
   accent,
   engineAccent,
   showEngines,
 }) {
-  const wEngine = getDefaultWEngineForCharacter(character.name);
-  const isLimited = !DEFAULT_SELECTED.includes(character.name);
   const charBorder = isLimited ? accent : "rgb(0 0 0)";
-  const showEngine = showEngines && Boolean(wEngine?.image) && isLimited;
+  const showEngine = showEngines && Boolean(equipment?.image) && isLimited;
   const engineBorder = isLimited && engineAccent ? engineAccent : charBorder;
   const engineAccentFill = isLimited && engineAccent ? engineAccent : accent;
-  const rank = isLimited ? getObsCharacterRank(character.name) : null;
   const rankClass = rank ? `obs-rank-${rank.toLowerCase()}` : "";
 
   if (isLimited && showEngine) {
     return (
-      <div className="avatar-row avatar-row--limited-pair">
-        <div className={`limited-pair ${rankClass}`} style={{ "--pair-engine-border": engineBorder }}>
-          <div className="limited-pair__stage">
-            <div
-              className={`avatar-shape avatar-shape--limited ${rankClass}`}
-              style={{ "--shape-accent": accent, "--shape-border": charBorder }}
-            >
-              <img src={character.image} alt={character.name} />
-            </div>
-            <div
-              className={`wengine-shape wengine-shape--overlay ${rankClass}`}
-              style={{ "--shape-accent": engineAccentFill, "--shape-border": engineBorder }}
-            >
-              <img src={wEngine.image} alt="" className="wengine-inline" />
-            </div>
-          </div>
-          <div className="limited-pair__counts">
-            <div className="limited-pair__count-slot limited-pair__count-slot--char">
-              <CountBadge value={score} />
-            </div>
-            <div className="limited-pair__count-slot limited-pair__count-slot--engine">
-              <CountBadge value={wEngineScore} />
-            </div>
-          </div>
-        </div>
-      </div>
+      <ObsLimitPair
+        character={character}
+        equipment={equipment}
+        rank={rank}
+        score={score}
+        equipmentScore={equipmentScore}
+        accent={accent}
+        charBorder={charBorder}
+        engineAccent={engineAccentFill}
+        engineBorder={engineBorder}
+        rankClass={rankClass}
+      />
     );
   }
 
@@ -247,21 +319,16 @@ function getItemImage(item) {
   return item.image;
 }
 
-function getEngineKey(character) {
-  return getDefaultWEngineForCharacter(character.name)?.id ?? "";
-}
-
-function getEngineImage(character) {
-  return getDefaultWEngineForCharacter(character.name)?.image ?? "";
-}
-
 export default function Obs() {
-  const { scores, selected } = useObsRemoteState();
-  const { limitedChars, standardTop, standardBottom } = useObsCharacterGroups(selected);
+  const { game } = useParams();
+  return <ObsGame key={game} gameId={game} />;
+}
+
+function ObsGame({ gameId }) {
+  const catalog = createGameCatalog(gameId);
+  const { scores, selected } = useObsRemoteState(gameId, catalog);
+  const { limitedChars, standardTop, standardBottom } = useObsCharacterGroups(selected, catalog);
   const rootRef = useRef(null);
-  const statsRef = useRef(null);
-  const avatarGroupRef = useRef(null);
-  const [avatarFlow, setAvatarFlow] = useState("side");
 
   const obsConfig = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
@@ -271,6 +338,8 @@ export default function Obs() {
     const stats = params.get("stats") !== "0" && params.get("stats") !== "false";
     const engines = params.get("engines") !== "0" && params.get("engines") !== "false";
     const animateRank = params.get("animate") === "1" || params.get("animate") === "true";
+    const requestedMode = params.get("mode")?.toLowerCase();
+    const normalizedMode = requestedMode === "compact-hud" ? "compact" : requestedMode;
 
     return {
       scale: Number.isFinite(scale) && scale > 0 ? Math.min(2, Math.max(0.5, scale)) : 1,
@@ -279,8 +348,10 @@ export default function Obs() {
       stats,
       engines,
       animateRank,
+      mode: OBS_LAYOUT_MODES.has(normalizedMode) ? normalizedMode : null,
     };
   }, []);
+  const layoutMode = useObsLayoutMode(rootRef, obsConfig.mode);
 
   useEffect(() => {
     document.body.classList.add("obs-overlay");
@@ -297,39 +368,14 @@ export default function Obs() {
     document.documentElement.dataset.obsAnimate = obsConfig.animateRank ? "1" : "0";
   }, [obsConfig]);
 
-  useEffect(() => {
-    const root = rootRef.current;
-    const stats = statsRef.current;
-    const avatarGroup = avatarGroupRef.current;
-    if (!root || !stats || !avatarGroup || typeof ResizeObserver === "undefined") return;
-
-    let frame = 0;
-    const updateFlow = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const statsRect = stats.getBoundingClientRect();
-        const avatarRect = avatarGroup.getBoundingClientRect();
-        const nextFlow = avatarRect.top >= statsRect.bottom - 2 ? "below" : "side";
-        setAvatarFlow((current) => (current === nextFlow ? current : nextFlow));
-      });
-    };
-
-    const observer = new ResizeObserver(updateFlow);
-    observer.observe(root);
-    observer.observe(stats);
-    observer.observe(avatarGroup);
-    window.addEventListener("resize", updateFlow);
-    updateFlow();
-
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      window.removeEventListener("resize", updateFlow);
-    };
-  }, [limitedChars.length, obsConfig.stats, standardBottom.length, standardTop.length]);
-
+  const getEquipmentKey = useCallback((character) => (
+    getDefaultEquipmentForCharacter(gameId, character.name)?.id ?? ""
+  ), [gameId]);
+  const getEquipmentImage = useCallback((character) => (
+    getDefaultEquipmentForCharacter(gameId, character.name)?.image ?? ""
+  ), [gameId]);
   const accentByName = useDominantColors(limitedChars, getItemName, getItemImage);
-  const accentByEngineId = useDominantColors(limitedChars, getEngineKey, getEngineImage, obsConfig.engines);
+  const accentByEngineId = useDominantColors(limitedChars, getEquipmentKey, getEquipmentImage, obsConfig.engines);
   const winRate = useMemo(() => {
     const wins = Number(scores.win) || 0;
     const losses = Number(scores.lose) || 0;
@@ -338,48 +384,89 @@ export default function Obs() {
   }, [scores.lose, scores.win]);
 
   const renderAvatarRow = useCallback((character) => {
-    const wEngine = getDefaultWEngineForCharacter(character.name);
-    const isLimited = !DEFAULT_SELECTED.includes(character.name);
+    const equipment = getDefaultEquipmentForCharacter(gameId, character.name);
+    const isLimited = !catalog.defaultSelected.includes(character.name);
     const accent = isLimited ? (accentByName[character.name] ?? "rgb(220 220 220)") : "rgb(235 235 235)";
-    const wEngineKey = wEngine?.id ? `we:${wEngine.id}` : null;
+    const equipmentKey = equipment?.id ? `eq:${equipment.id}` : null;
 
     return (
       <ObsAvatarRow
         key={character.name}
         character={character}
+        equipment={equipment}
+        isLimited={isLimited}
+        rank={isLimited ? getObsCharacterRankForGame(gameId, character.name) : null}
         score={scores[character.name] ?? 0}
-        wEngineScore={wEngineKey ? scores[wEngineKey] ?? 0 : 0}
+        equipmentScore={equipmentKey ? scores[equipmentKey] ?? 0 : 0}
         accent={accent}
-        engineAccent={wEngine?.id ? accentByEngineId[wEngine.id] : null}
+        engineAccent={equipment?.id ? accentByEngineId[equipment.id] : null}
         showEngines={obsConfig.engines}
       />
     );
-  }, [accentByEngineId, accentByName, obsConfig.engines, scores]);
+  }, [accentByEngineId, accentByName, catalog.defaultSelected, gameId, obsConfig.engines, scores]);
+
+  if (catalog.availableCharacters.length === 0) {
+    return (
+      <div ref={rootRef} className="obs-page">
+        <div className={`obs-widget match-ui mode-${layoutMode} has-stats`} data-layout-mode={layoutMode}>
+          <div className="match-stats">
+            <div className="stat">Chưa có dữ liệu cho {catalog.config.label}</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div ref={rootRef} className="match-ui" data-avatar-flow={avatarFlow}>
-      {obsConfig.stats ? (
-        <div ref={statsRef} className="match-stats">
-          <div className="stat win">WIN: {scores.win ?? 0}</div>
-          <div className="stat lose">LOSE: {scores.lose ?? 0}</div>
-          <div className="stat rate">RATE: {winRate}%</div>
-          <div className="stat multi">X2: {scores.noDoi ?? 0}</div>
-          <div className="stat multi">X3: {scores.noBa ?? 0}</div>
-          <div className="stat-credit">By Entering</div>
-        </div>
-      ) : null}
-
-      <div ref={avatarGroupRef} className="avatar-group">
-        <div className="limited-group" aria-label="Limited characters">
-          {limitedChars.map(renderAvatarRow)}
-        </div>
-
-        <div className="standard-group" aria-label="Standard characters">
-          <div className="avatar-rowset avatar-rowset--top">
-            {standardTop.map(renderAvatarRow)}
+    <div ref={rootRef} className="obs-page">
+      <div
+        className={`obs-widget match-ui mode-${layoutMode}${obsConfig.stats ? " has-stats" : ""}`}
+        data-layout-mode={layoutMode}
+      >
+        {obsConfig.stats ? (
+          <BorderGlow
+            className="obs-stat-glow"
+            glowColor="190 90 75"
+            backgroundColor="rgba(8, 12, 18, 0.72)"
+            borderRadius={20}
+            glowRadius={28}
+            glowIntensity={0.75}
+            animated
+            colors={["#38bdf8", "#a78bfa", "#f472b6"]}
+            fillOpacity={0.28}
+          >
+          <div className="match-stats">
+            <div className="match-stats__header">
+              <span className="match-stats__title">
+                <span className="match-stats__title-full">
+                  <ShinyText text="PULL TRACKER" speed={2} delay={0} color="#b5b5b5" shineColor="#ffffff" spread={120} direction="left" yoyo={false} pauseOnHover={false} disabled={false} />
+                </span>
+                <span className="match-stats__title-short">Pull</span>
+              </span>
+              <span className="match-stats__game">{gameId.toUpperCase()}</span>
+            </div>
+            <div className="stat win"><span className="stat__label"><span className="stat__label-full">WIN</span><span className="stat__label-short">W</span></span><span className="stat__value">{scores.win ?? 0}</span></div>
+            <div className="stat lose"><span className="stat__label"><span className="stat__label-full">LOSE</span><span className="stat__label-short">L</span></span><span className="stat__value">{scores.lose ?? 0}</span></div>
+            <div className="stat rate"><span className="stat__label"><span className="stat__label-full">RATE</span><span className="stat__label-short">R</span></span><span className="stat__value">{winRate}%</span></div>
+            <div className="stat multi"><span className="stat__label">X2</span><span className="stat__value">{scores.noDoi ?? 0}</span></div>
+            <div className="stat multi"><span className="stat__label">X3</span><span className="stat__value">{scores.noBa ?? 0}</span></div>
+            <div className="stat-credit">By Entering</div>
           </div>
-          <div className="avatar-rowset avatar-rowset--bottom">
-            {standardBottom.map(renderAvatarRow)}
+          </BorderGlow>
+        ) : null}
+
+        <div className="avatar-group">
+          <div className="limited-group obs-targets" aria-label="Limited characters">
+            {limitedChars.map(renderAvatarRow)}
+          </div>
+
+          <div className="standard-group obs-character-grid" aria-label="Standard characters">
+            <div className="avatar-rowset avatar-rowset--top">
+              {standardTop.map(renderAvatarRow)}
+            </div>
+            <div className="avatar-rowset avatar-rowset--bottom">
+              {standardBottom.map(renderAvatarRow)}
+            </div>
           </div>
         </div>
       </div>

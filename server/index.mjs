@@ -3,17 +3,26 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import cors from "cors";
-import { getDB } from "./db.mjs";
+import { EVENTS_COLLECTION, getDB } from "./db.mjs";
+import { getScopeFromRequest } from "./game-scope.mjs";
+import {
+  createEventLogger,
+  createObsViewLogger,
+  getScoreDeltas,
+  haveSameSelection,
+} from "./events.mjs";
+import { getAnalyticsSummary } from "./analytics.mjs";
+import { getPublicStats } from "./public-stats.mjs";
+import { createFixedWindowRateLimiter } from "./rate-limit.mjs";
 
 const PORT = Number(process.env.PORT || 8787);
-const MAIN_COLLECTION = process.env.MAIN_COLLECTION || "main";
-const COUNT_COLLECTION = process.env.COUNT_COLLECTION || "count";
-const USERS_COLLECTION = process.env.USERS_COLLECTION || "user";
-const LINK_COLLECTION = process.env.LINK_COLLECTION || "link";
+const MAIN_COLLECTION = process.env.MAIN_COLLECTION || "game_states";
+const COUNT_COLLECTION = process.env.COUNT_COLLECTION || "counter_summaries";
+const USERS_COLLECTION = process.env.USERS_COLLECTION || "users";
+const LINK_COLLECTION = process.env.LINK_COLLECTION || "character_equipment_links";
 const ADMIN_USERNAME = "hxrmtgenter";
 const ADMIN_PASSWORD = "mtgtrankhai123";
 const ADMIN_POOL_ID = "default";
-const ADMIN_SCOPE = Object.freeze({ owner: ADMIN_USERNAME, poolId: ADMIN_POOL_ID });
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DIST_DIR = path.resolve(__dirname, "../dist");
@@ -23,13 +32,37 @@ const mainCol = db.collection(MAIN_COLLECTION);
 const countCol = db.collection(COUNT_COLLECTION);
 const usersCol = db.collection(USERS_COLLECTION);
 const linkCol = db.collection(LINK_COLLECTION);
+const eventsCol = db.collection(EVENTS_COLLECTION);
+const logEvent = createEventLogger(eventsCol);
+const logObsView = createObsViewLogger(logEvent);
+const publicStatsRateLimit = createFixedWindowRateLimiter({ limit: 30, windowMs: 60_000 });
+
+async function dropLegacyScopeIndex(collection) {
+  const legacyIndex = (await collection.indexes()).find((index) => {
+    const keys = Object.keys(index.key);
+    return keys.length === 2 && index.key.owner === 1 && index.key.poolId === 1;
+  });
+  if (legacyIndex) await collection.dropIndex(legacyIndex.name);
+}
 
 await Promise.all([
-  mainCol.createIndex({ owner: 1, poolId: 1 }),
-  countCol.createIndex({ owner: 1, poolId: 1 }),
+  mainCol.createIndex({ owner: 1, poolId: 1, game: 1 }),
+  countCol.createIndex({ owner: 1, poolId: 1, game: 1 }),
   usersCol.createIndex({ username: 1 }, { unique: true }),
-  linkCol.createIndex({ character: 1 }, { unique: true }),
+  linkCol.createIndex({ game: 1, character: 1 }, { unique: true }),
+  eventsCol.createIndex({ owner: 1, ts: -1 }),
+  eventsCol.createIndex({ type: 1, ts: -1 }),
 ]);
+await Promise.all([dropLegacyScopeIndex(mainCol), dropLegacyScopeIndex(countCol)]);
+
+// The old unique {character: 1} index prevents the same character name from
+// existing in two games. Drop only that known legacy shape before replacing it.
+const legacyLinkIndex = (await linkCol.indexes()).find((index) => (
+  index.unique === true
+  && Object.keys(index.key).length === 1
+  && index.key.character === 1
+));
+if (legacyLinkIndex) await linkCol.dropIndex(legacyLinkIndex.name);
 
 const app = express();
 app.use(cors());
@@ -37,6 +70,10 @@ app.use(express.json());
 
 app.get("/health", (_req, res) => {
   res.status(200).json({ ok: true });
+});
+
+app.get("/api/public/stats", publicStatsRateLimit, async (_req, res) => {
+  return res.json(await getPublicStats(usersCol, eventsCol, ADMIN_USERNAME));
 });
 
 function sanitizeCountInput(payload) {
@@ -60,47 +97,64 @@ function createSession(user) {
   };
 }
 
-function sanitizeScope(value, fallback = "default") {
-  const normalized = String(value ?? "").trim();
-  return normalized || fallback;
-}
-
-function getScopeFromRequest(req) {
-  return {
-    owner: sanitizeScope(req.headers["x-owner"], "anonymous"),
-    poolId: sanitizeScope(req.headers["x-pool-id"], "default"),
-  };
-}
-
 function isAdminOwner(owner) {
   return String(owner ?? "").toLowerCase() === ADMIN_USERNAME.toLowerCase();
 }
 
-async function getAdminMainDoc() {
-  return mainCol.findOne(ADMIN_SCOPE);
+function getLegacyZzzScope(scope) {
+  if (scope.game !== "zzz") return null;
+  return {
+    owner: scope.owner,
+    poolId: scope.poolId,
+    game: { $exists: false },
+  };
 }
 
-// Reads character→W-Engine pairing from the `link` collection.
-// Each document in `link` has the shape: { character: string, wEngine: string }.
-async function getLinkMapping() {
-  const docs = await linkCol.find({}, { projection: { character: 1, wEngine: 1 } }).toArray();
+async function findScopedDoc(collection, scope) {
+  const legacyScope = getLegacyZzzScope(scope);
+  if (legacyScope) {
+    const legacyDoc = await collection.findOne(legacyScope);
+    if (legacyDoc) return legacyDoc;
+  }
+  return collection.findOne(scope);
+}
+
+async function getAdminMainDoc(game) {
+  return findScopedDoc(mainCol, {
+    owner: ADMIN_USERNAME,
+    poolId: ADMIN_POOL_ID,
+    game,
+  });
+}
+
+// Reads the game-scoped character→equipment pairing from `link`.
+// `wEngine` remains a read-only fallback for legacy link documents.
+async function getLinkMapping(game) {
+  const gameFilter = game === "zzz"
+    ? { $or: [{ game }, { game: { $exists: false } }] }
+    : { game };
+  const docs = await linkCol.find(
+    gameFilter,
+    { projection: { character: 1, equipment: 1, wEngine: 1 } },
+  ).sort({ game: 1 }).toArray();
   const mapping = {};
   for (const doc of docs) {
     if (typeof doc?.character !== "string" || !doc.character) continue;
-    mapping[doc.character] = typeof doc.wEngine === "string" ? doc.wEngine : "";
+    const equipment = typeof doc.equipment === "string" ? doc.equipment : doc.wEngine;
+    mapping[doc.character] = typeof equipment === "string" ? equipment : "";
   }
   return mapping;
 }
 
 async function getMainDocByScope(scope) {
-  const direct = await mainCol.findOne(scope);
-  if (direct) return direct;
-  return null;
+  return findScopedDoc(mainCol, scope);
 }
 
 async function updateMainByScope(scope, patch) {
+  const current = await findScopedDoc(mainCol, scope);
+  const filter = current?._id ? { _id: current._id } : scope;
   await mainCol.updateOne(
-    scope,
+    filter,
     {
       $set: patch,
       $setOnInsert: {
@@ -150,6 +204,7 @@ app.post("/api/auth/login", async (req, res) => {
   }
 
   if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
+    logEvent({ ...getScopeFromRequest(req), owner: username }, "login", { role: "admin" });
     return res.json({ user: createSession({ username, role: "admin" }) });
   }
 
@@ -158,23 +213,27 @@ app.post("/api/auth/login", async (req, res) => {
     return res.status(401).json({ error: "invalid credentials" });
   }
 
+  logEvent({ ...getScopeFromRequest(req), owner: user.username }, "login", { role: "streamer" });
   return res.json({ user: createSession({ username: user.username, role: "streamer" }) });
 });
 
 app.get("/api/state", async (req, res) => {
   const scope = getScopeFromRequest(req);
   const isAdmin = isAdminOwner(scope.owner);
+  if (String(req.headers["x-view"] ?? "").trim().toLowerCase() === "obs") {
+    logObsView(scope);
+  }
 
   const [mainDoc, countDoc, adminMainDoc, linkMapping] = await Promise.all([
     getMainDocByScope(scope),
-    countCol.findOne(scope),
-    isAdmin ? Promise.resolve(null) : getAdminMainDoc(),
-    getLinkMapping(),
+    findScopedDoc(countCol, scope),
+    isAdmin ? Promise.resolve(null) : getAdminMainDoc(scope.game),
+    getLinkMapping(scope.game),
   ]);
 
   // Streamers always inherit "selected" from admin's canonical doc so they
-  // see the same character lineup as admin. The character→W-Engine mapping
-  // now comes from the dedicated `link` collection (shared globally).
+  // see the same character lineup as admin for this game. Equipment mapping
+  // comes from the dedicated, game-scoped `link` collection.
   const sharedSource = isAdmin ? mainDoc : adminMainDoc;
   const sharedSelected = Array.isArray(sharedSource?.selected)
     ? sharedSource.selected
@@ -184,6 +243,8 @@ app.get("/api/state", async (req, res) => {
     main: {
       selected: sharedSelected,
       scores: mainDoc?.scores ?? undefined,
+      characterEquipment: linkMapping,
+      // Legacy response key for clients deployed before the equipment rename.
       characterWEngines: linkMapping,
     },
     count: {
@@ -202,13 +263,26 @@ app.patch("/api/main", async (req, res) => {
   const patch = {};
 
   // Only admin can change shared "selected"; streamer patches for `selected`
-  // are silently ignored so they always mirror admin. Character→W-Engine
+  // are silently ignored so they always mirror admin. Character→equipment
   // mapping is now managed through the `link` collection directly in Atlas.
   if (isAdmin && Array.isArray(req.body?.selected)) patch.selected = req.body.selected;
   if (req.body?.scores && typeof req.body.scores === "object") patch.scores = req.body.scores;
 
   if (Object.keys(patch).length > 0) {
+    const previousMain = await getMainDocByScope(scope);
     await updateMainByScope(scope, patch);
+
+    if (patch.scores) {
+      for (const meta of getScoreDeltas(previousMain?.scores, patch.scores)) {
+        logEvent(scope, "score_delta", meta);
+      }
+    }
+    if (patch.selected && !haveSameSelection(previousMain?.selected, patch.selected)) {
+      logEvent(scope, "settings_change", {
+        previousCount: Array.isArray(previousMain?.selected) ? previousMain.selected.length : 0,
+        nextCount: patch.selected.length,
+      });
+    }
   }
 
   res.json({ ok: true });
@@ -217,8 +291,10 @@ app.patch("/api/main", async (req, res) => {
 app.patch("/api/count", async (req, res) => {
   const scope = getScopeFromRequest(req);
   const patch = sanitizeCountInput(req.body ?? {});
+  const current = await findScopedDoc(countCol, scope);
+  const filter = current?._id ? { _id: current._id } : scope;
   await countCol.updateOne(
-    scope,
+    filter,
     {
       $set: patch,
       $setOnInsert: {
@@ -229,6 +305,33 @@ app.patch("/api/count", async (req, res) => {
     { upsert: true },
   );
   res.json({ ok: true });
+});
+
+app.get("/api/admin/events", async (req, res) => {
+  const scope = getScopeFromRequest(req);
+  if (!isAdminOwner(scope.owner)) {
+    return res.status(403).json({ error: "admin access required" });
+  }
+
+  const requestedLimit = Number.parseInt(String(req.query.limit ?? "50"), 10);
+  const requestedOffset = Number.parseInt(String(req.query.offset ?? "0"), 10);
+  const limit = Number.isFinite(requestedLimit) ? Math.min(200, Math.max(1, requestedLimit)) : 50;
+  const offset = Number.isFinite(requestedOffset) ? Math.max(0, requestedOffset) : 0;
+  const [events, total] = await Promise.all([
+    eventsCol.find({}).sort({ ts: -1 }).skip(offset).limit(limit).toArray(),
+    eventsCol.countDocuments({}),
+  ]);
+
+  return res.json({ events, limit, offset, total });
+});
+
+app.get("/api/admin/analytics/summary", async (req, res) => {
+  const scope = getScopeFromRequest(req);
+  if (!isAdminOwner(scope.owner)) {
+    return res.status(403).json({ error: "admin access required" });
+  }
+
+  return res.json(await getAnalyticsSummary(eventsCol));
 });
 
 // Serve built frontend in production environments (e.g. Render).

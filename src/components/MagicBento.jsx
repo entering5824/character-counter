@@ -10,12 +10,12 @@ const MOBILE_BREAKPOINT = 768;
 const introCards = [
   {
     title: "Theo dõi pull",
-    description: "Đếm limited, standard và W-Engine trong một màn hình gọn.",
+    description: "Đếm limited, standard và trang bị trong một màn hình gọn.",
     label: "Counters",
   },
   {
     title: "OBS overlay",
-    description: "Trang /obs trong suốt, responsive và cập nhật tự động.",
+    description: "Trang /obs/:game trong suốt, responsive và cập nhật tự động.",
     label: "Stream",
   },
   {
