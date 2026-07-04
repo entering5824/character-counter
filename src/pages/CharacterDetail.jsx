@@ -1,28 +1,37 @@
+import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useScores } from "../lib/hooks.js";
-import { AVAILABLE_CHARACTERS, getDefaultWEngineForCharacter } from "../lib/constants.js";
+import { createGameCatalog, getDefaultEquipmentForCharacter } from "../lib/constants.js";
 import { applyScoreDelta } from "../lib/scoreUtils.js";
+import { useGame } from "../lib/gameContext.jsx";
 import PageLayout from "../components/PageLayout.jsx";
 import Card from "../components/Card.jsx";
 import SectionTitle from "../components/SectionTitle.jsx";
 import Counter from "../components/Counter.jsx";
 
 export default function CharacterDetail() {
-  const { name } = useParams();
+  const { game, name } = useParams();
+  const { gameId: contextGameId, setGameId } = useGame();
+  const gameId = game;
+  const catalog = createGameCatalog(gameId);
   const decodedName = name ? decodeURIComponent(name) : "";
-  const character = AVAILABLE_CHARACTERS.find((c) => c.name === decodedName);
+  const character = catalog.availableCharacters.find((c) => c.name === decodedName);
 
-  const [scores, setScores] = useScores();
-  const wEngine = getDefaultWEngineForCharacter(decodedName);
+  const [scores, setScores] = useScores(gameId);
+  const equipment = getDefaultEquipmentForCharacter(gameId, decodedName);
   const score = scores[decodedName] ?? 0;
 
+  useEffect(() => {
+    if (contextGameId !== gameId) setGameId(gameId);
+  }, [contextGameId, gameId, setGameId]);
+
   const updateScore = (delta) => {
-    setScores((prev) => applyScoreDelta(prev, decodedName, delta));
+    setScores((prev) => applyScoreDelta(gameId, prev, decodedName, delta));
   };
 
   if (!character) {
     return (
-      <PageLayout title="Character" subtitle="Not found">
+      <PageLayout title="Character" subtitle={`Not found · ${catalog.config.label}`}>
         <div className="max-w-2xl">
           <Card className="p-6">
             <SectionTitle>Không tìm thấy nhân vật</SectionTitle>
@@ -39,7 +48,7 @@ export default function CharacterDetail() {
   }
 
   return (
-    <PageLayout title={character.name} subtitle="Character detail" backTo="/" backLabel="← Home">
+    <PageLayout title={character.name} subtitle={`Character detail · ${catalog.config.label}`} backTo="/" backLabel="← Home">
       <div className="mx-auto w-full max-w-2xl">
         <Card className="p-6">
           <div className="flex flex-col items-center gap-3 text-center">
@@ -55,14 +64,14 @@ export default function CharacterDetail() {
               </div>
             </div>
 
-            {wEngine ? (
+            {equipment ? (
               <div className="border-t border-zinc-800 pt-4">
-                <SectionTitle className="mb-2">W-Engine</SectionTitle>
+                <SectionTitle className="mb-2">{catalog.config.equipmentLabel}</SectionTitle>
                 <div className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-black/20 p-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    {wEngine.image ? (
+                    {equipment.image ? (
                       <img
-                        src={wEngine.image}
+                        src={equipment.image}
                         alt=""
                         className="h-12 w-12 rounded-xl bg-black/30 object-contain"
                         loading="lazy"
@@ -71,7 +80,7 @@ export default function CharacterDetail() {
                       <span className="h-12 w-12 rounded-xl border border-dashed border-zinc-700 bg-black/20" aria-hidden="true" />
                     )}
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-extrabold text-white/90">{wEngine.label}</div>
+                      <div className="truncate text-sm font-extrabold text-white/90">{equipment.label}</div>
                       <div className="truncate text-[11px] font-black uppercase tracking-[0.12em] text-white/45">
                         Auto from MongoDB mapping
                       </div>

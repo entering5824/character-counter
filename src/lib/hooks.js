@@ -1,138 +1,190 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
-  STORAGE_SELECTED,
   STORAGE_SCORES,
-  STORAGE_UNIQUE_W_ENGINES,
-  DEFAULT_SELECTED,
-  setCharacterWEnginesMapping,
+  STORAGE_SELECTED,
+  STORAGE_UNIQUE_EQUIPMENT,
+  LEGACY_STORAGE_UNIQUE_EQUIPMENT,
+  createGameCatalog,
+  setCharacterEquipmentMapping,
 } from "./constants.js";
+import { useGame } from "./gameContext.jsx";
+import { normalizeGameId } from "./games/registry.js";
 import { normalizeScores, normalizeSelected } from "./scoreUtils.js";
 import { fetchState, patchCount, patchMain } from "./stateApi.js";
 
-export function useSelectedCharacters() {
-  const [isSelectedHydrated, setIsSelectedHydrated] = useState(false);
-  const [selected, setSelected] = useState(() => {
-    const raw = localStorage.getItem(STORAGE_SELECTED);
-    if (!raw) return DEFAULT_SELECTED;
+const storageKey = (baseKey, gameId) => `${baseKey}:${gameId}`;
 
-    try {
-      const arr = JSON.parse(raw);
-      return normalizeSelected(arr);
-    } catch {
-      return DEFAULT_SELECTED;
+function readJsonStorage(baseKey, gameId, legacyKey, fallback) {
+  const key = storageKey(baseKey, gameId);
+  try {
+    const current = localStorage.getItem(key);
+    if (current != null) return JSON.parse(current);
+    if (gameId === "zzz" && legacyKey) {
+      const legacy = localStorage.getItem(legacyKey);
+      if (legacy != null) return JSON.parse(legacy);
     }
-  });
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_SELECTED, JSON.stringify(selected));
-  }, [selected]);
-
-  useEffect(() => {
-    let mounted = true;
-    fetchState()
-      .then((state) => {
-        if (!mounted) return;
-        const fromApi = state?.main?.selected;
-        if (Array.isArray(fromApi)) {
-          const normalized = normalizeSelected(fromApi);
-          setSelected(normalized);
-          localStorage.setItem(STORAGE_SELECTED, JSON.stringify(normalized));
-        }
-        setCharacterWEnginesMapping(state?.main?.characterWEngines ?? {});
-      })
-      .catch(() => {
-        // Keep local fallback if API is unavailable.
-      })
-      .finally(() => {
-        if (mounted) setIsSelectedHydrated(true);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!isSelectedHydrated) return;
-    patchMain({ selected }).catch(() => {
-      // Keep local fallback if API is unavailable.
-    });
-  }, [selected, isSelectedHydrated]);
-
-  return [selected, setSelected];
+  } catch {
+    // Ignore malformed or unavailable local storage.
+  }
+  return fallback;
 }
 
-export function useScores() {
-  const [isScoresHydrated, setIsScoresHydrated] = useState(false);
-  const [scores, setScores] = useState(() => {
-    const raw = localStorage.getItem(STORAGE_SCORES);
-    if (!raw) return normalizeScores({});
+function readSelected(gameId) {
+  const defaults = [...createGameCatalog(gameId).defaultSelected];
+  return normalizeSelected(gameId, readJsonStorage(STORAGE_SELECTED, gameId, STORAGE_SELECTED, defaults));
+}
 
-    try {
-      const parsed = JSON.parse(raw);
-      return normalizeScores(parsed);
-    } catch {
-      return normalizeScores({});
-    }
-  });
+function readScores(gameId) {
+  return normalizeScores(gameId, readJsonStorage(STORAGE_SCORES, gameId, STORAGE_SCORES, {}));
+}
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_SCORES, JSON.stringify(scores));
-  }, [scores]);
+export function useSelectedCharacters(requestedGameId) {
+  const { gameId: contextGameId } = useGame();
+  const gameId = normalizeGameId(requestedGameId ?? contextGameId);
+  const [state, setState] = useState(() => ({ gameId, value: readSelected(gameId) }));
+  const [hydratedGameId, setHydratedGameId] = useState(null);
 
   useEffect(() => {
-    let mounted = true;
-    fetchState()
-      .then((state) => {
-        if (!mounted) return;
-        const fromApi = state?.main?.scores;
-        if (fromApi && typeof fromApi === "object") {
-          const normalized = normalizeScores(fromApi);
-          setScores(normalized);
-          localStorage.setItem(STORAGE_SCORES, JSON.stringify(normalized));
-        }
-        setCharacterWEnginesMapping(state?.main?.characterWEngines ?? {});
+    let active = true;
+    const localValue = readSelected(gameId);
+
+    fetchState(gameId)
+      .then((apiState) => {
+        if (!active) return;
+        const fromApi = apiState?.main?.selected;
+        const value = Array.isArray(fromApi) ? normalizeSelected(gameId, fromApi) : localValue;
+        setState({ gameId, value });
+        localStorage.setItem(storageKey(STORAGE_SELECTED, gameId), JSON.stringify(value));
+        setCharacterEquipmentMapping(
+          gameId,
+          apiState?.main?.characterEquipment ?? apiState?.main?.characterWEngines ?? {},
+        );
       })
       .catch(() => {
-        // Keep local fallback if API is unavailable.
+        if (active) setState({ gameId, value: localValue });
       })
       .finally(() => {
-        if (mounted) setIsScoresHydrated(true);
+        if (active) setHydratedGameId(gameId);
       });
+
     return () => {
-      mounted = false;
+      active = false;
     };
-  }, []);
+  }, [gameId]);
 
   useEffect(() => {
-    if (!isScoresHydrated) return;
-    patchMain({ scores }).catch(() => {
+    if (state.gameId !== gameId) return;
+    localStorage.setItem(storageKey(STORAGE_SELECTED, gameId), JSON.stringify(state.value));
+  }, [gameId, state]);
+
+  useEffect(() => {
+    if (hydratedGameId !== gameId || state.gameId !== gameId) return;
+    patchMain({ selected: state.value }, gameId).catch(() => {
       // Keep local fallback if API is unavailable.
     });
+  }, [gameId, hydratedGameId, state]);
 
+  const setSelected = useCallback((nextValue) => {
+    setState((current) => {
+      const currentValue = current.gameId === gameId ? current.value : readSelected(gameId);
+      const value = typeof nextValue === "function" ? nextValue(currentValue) : nextValue;
+      return { gameId, value };
+    });
+  }, [gameId]);
+
+  return [state.gameId === gameId ? state.value : readSelected(gameId), setSelected];
+}
+
+export function useScores(requestedGameId) {
+  const { gameId: contextGameId } = useGame();
+  const gameId = normalizeGameId(requestedGameId ?? contextGameId);
+  const [state, setState] = useState(() => ({ gameId, value: readScores(gameId) }));
+  const [hydratedGameId, setHydratedGameId] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    const localValue = readScores(gameId);
+
+    fetchState(gameId)
+      .then((apiState) => {
+        if (!active) return;
+        const fromApi = apiState?.main?.scores;
+        const value = fromApi && typeof fromApi === "object"
+          ? normalizeScores(gameId, fromApi)
+          : localValue;
+        setState({ gameId, value });
+        localStorage.setItem(storageKey(STORAGE_SCORES, gameId), JSON.stringify(value));
+        setCharacterEquipmentMapping(
+          gameId,
+          apiState?.main?.characterEquipment ?? apiState?.main?.characterWEngines ?? {},
+        );
+      })
+      .catch(() => {
+        if (active) setState({ gameId, value: localValue });
+      })
+      .finally(() => {
+        if (active) setHydratedGameId(gameId);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [gameId]);
+
+  useEffect(() => {
+    if (state.gameId !== gameId) return;
+    localStorage.setItem(storageKey(STORAGE_SCORES, gameId), JSON.stringify(state.value));
+  }, [gameId, state]);
+
+  useEffect(() => {
+    if (hydratedGameId !== gameId || state.gameId !== gameId) return;
+    patchMain({ scores: state.value }, gameId).catch(() => {
+      // Keep local fallback if API is unavailable.
+    });
     patchCount({
-      win: Number(scores.win ?? 0),
-      lose: Number(scores.lose ?? 0),
-      x2: Number(scores.noDoi ?? 0),
-      x3: Number(scores.noBa ?? 0),
-    }).catch(() => {
+      win: Number(state.value.win ?? 0),
+      lose: Number(state.value.lose ?? 0),
+      x2: Number(state.value.noDoi ?? 0),
+      x3: Number(state.value.noBa ?? 0),
+    }, gameId).catch(() => {
       // Keep local fallback if API is unavailable.
     });
-  }, [scores, isScoresHydrated]);
+  }, [gameId, hydratedGameId, state]);
 
-  return [scores, setScores];
+  const setScores = useCallback((nextValue) => {
+    setState((current) => {
+      const currentValue = current.gameId === gameId ? current.value : readScores(gameId);
+      const value = typeof nextValue === "function" ? nextValue(currentValue) : nextValue;
+      return { gameId, value };
+    });
+  }, [gameId]);
+
+  return [state.gameId === gameId ? state.value : readScores(gameId), setScores];
 }
 
-export function useUniqueWEngines() {
-  const [unique, setUnique] = useState(() => {
-    const raw = localStorage.getItem(STORAGE_UNIQUE_W_ENGINES);
-    if (raw === "true") return true;
-    if (raw === "false") return false;
-    return false;
-  });
+export function useUniqueEquipment(requestedGameId) {
+  const { gameId: contextGameId } = useGame();
+  const gameId = normalizeGameId(requestedGameId ?? contextGameId);
+  const key = storageKey(STORAGE_UNIQUE_EQUIPMENT, gameId);
+  const [state, setState] = useState(() => ({
+    gameId,
+    value: Boolean(readJsonStorage(STORAGE_UNIQUE_EQUIPMENT, gameId, LEGACY_STORAGE_UNIQUE_EQUIPMENT, false)),
+  }));
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_UNIQUE_W_ENGINES, JSON.stringify(unique));
-  }, [unique]);
+    if (state.gameId === gameId) localStorage.setItem(key, JSON.stringify(state.value));
+  }, [gameId, key, state]);
 
-  return [unique, setUnique];
+  const setUnique = useCallback((nextValue) => {
+    setState((current) => {
+      const currentValue = current.gameId === gameId ? current.value : false;
+      const value = typeof nextValue === "function" ? nextValue(currentValue) : nextValue;
+      return { gameId, value: Boolean(value) };
+    });
+  }, [gameId]);
+
+  const currentValue = state.gameId === gameId
+    ? state.value
+    : Boolean(readJsonStorage(STORAGE_UNIQUE_EQUIPMENT, gameId, LEGACY_STORAGE_UNIQUE_EQUIPMENT, false));
+  return [currentValue, setUnique];
 }

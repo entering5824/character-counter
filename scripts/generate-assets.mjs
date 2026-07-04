@@ -1,70 +1,106 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { GAME_IDS } from "../src/lib/games/registry.js";
 
 const projectRoot = path.resolve(process.cwd());
+const outputFile = path.join(projectRoot, "src", "lib", "assets.generated.json");
+const repository = process.env.ASSET_GITHUB_REPOSITORY || "entering5824/VeriAsStat";
+const ref = process.env.ASSET_GITHUB_REF || "main";
+const treeApi = `https://api.github.com/repos/${repository}/git/trees/${encodeURIComponent(ref)}?recursive=1`;
+const imagePattern = /\.(webp|png|jpe?g|gif|svg)$/i;
+const extensionPriority = [".webp", ".png", ".jpg", ".jpeg", ".gif", ".svg"];
 
-const PUBLIC_DIR = path.join(projectRoot, "public");
-const ICON_DIR = path.join(PUBLIC_DIR, "icon");
-const WENGINE_DIR = path.join(PUBLIC_DIR, "w-engine");
+const sourcePaths = Object.freeze({
+  zzz: {
+    icon: "public/images/zzz/characters/icon",
+    equipment: "public/images/zzz/w-engine",
+  },
+  gi: {
+    icon: "public/images/gi/characters/icon",
+    equipment: "public/images/gi/weapons/weapons",
+  },
+  hsr: {
+    icon: "public/images/hsr/characters/icon",
+    equipment: null,
+  },
+  ww: {
+    icon: null,
+    equipment: null,
+  },
+});
 
-const OUTPUT_DIR = path.join(projectRoot, "src", "lib");
-const OUTPUT_FILE = path.join(OUTPUT_DIR, "assets.generated.json");
+function listFiles(tree, directory) {
+  if (!directory) return [];
+  const prefix = `${directory}/`;
+  const candidates = tree
+    .filter((entry) => entry.type === "blob" && entry.path.startsWith(prefix))
+    .map((entry) => entry.path.slice(prefix.length))
+    .filter((name) => !name.includes("/") && imagePattern.test(name))
+    .filter((name) => {
+      const basename = path.basename(name, path.extname(name));
+      return !/^\d+$/.test(basename) && basename.toLowerCase() !== "characters";
+    });
 
-const EXT_PRIORITY = [".webp", ".png", ".jpg", ".jpeg", ".gif", ".svg"];
-const IMAGE_EXTS = new Set(EXT_PRIORITY);
-
-async function listImages(dir) {
-  try {
-    const entries = await fs.readdir(dir, { withFileTypes: true });
-    const files = entries
-      .filter((e) => e.isFile())
-      .map((e) => e.name)
-      .filter((name) => IMAGE_EXTS.has(path.extname(name).toLowerCase()));
-
-    // Deduplicate by basename (prefer webp > png > jpg...)
-    const bestByBase = new Map();
-    for (const name of files) {
-      const ext = path.extname(name).toLowerCase();
-      const base = path.basename(name, ext);
-      const prev = bestByBase.get(base);
-      if (!prev) {
-        bestByBase.set(base, name);
-        continue;
-      }
-      const prevExt = path.extname(prev).toLowerCase();
-      const prevRank = EXT_PRIORITY.indexOf(prevExt);
-      const nextRank = EXT_PRIORITY.indexOf(ext);
-      if (nextRank !== -1 && (prevRank === -1 || nextRank < prevRank)) {
-        bestByBase.set(base, name);
-      }
+  const preferredByBasename = new Map();
+  for (const name of candidates) {
+    const extension = path.extname(name).toLowerCase();
+    const basename = path.basename(name, extension).toLowerCase();
+    const current = preferredByBasename.get(basename);
+    if (!current) {
+      preferredByBasename.set(basename, name);
+      continue;
     }
 
-    return Array.from(bestByBase.values()).sort((a, b) => a.localeCompare(b, "en"));
-  } catch {
-    return [];
+    const currentRank = extensionPriority.indexOf(path.extname(current).toLowerCase());
+    const nextRank = extensionPriority.indexOf(extension);
+    if (nextRank < currentRank) preferredByBasename.set(basename, name);
   }
+
+  return [...preferredByBasename.values()].sort((a, b) => a.localeCompare(b, "en"));
+}
+
+async function fetchRepositoryTree() {
+  const response = await fetch(treeApi, {
+    headers: {
+      Accept: "application/vnd.github+json",
+      "User-Agent": "character-counter-asset-generator",
+    },
+  });
+  if (!response.ok) throw new Error(`GitHub tree request failed: ${response.status}`);
+  const payload = await response.json();
+  if (!Array.isArray(payload.tree) || payload.truncated) {
+    throw new Error("GitHub returned an incomplete repository tree.");
+  }
+  return payload.tree;
 }
 
 async function main() {
-  const iconFiles = await listImages(ICON_DIR);
-  const wEngineFiles = await listImages(WENGINE_DIR);
+  const tree = await fetchRepositoryTree();
+  const assetsByGame = {
+    repository,
+    ref,
+    games: {},
+  };
 
-  await fs.mkdir(OUTPUT_DIR, { recursive: true });
-  await fs.writeFile(
-    OUTPUT_FILE,
-    JSON.stringify({ iconFiles, wEngineFiles }, null, 2) + "\n",
-    "utf8",
-  );
+  for (const gameId of GAME_IDS) {
+    const paths = sourcePaths[gameId];
+    const iconFiles = listFiles(tree, paths.icon);
+    const equipmentFiles = listFiles(tree, paths.equipment);
+    assetsByGame.games[gameId] = {
+      iconBasePath: paths.icon,
+      equipmentBasePath: paths.equipment,
+      iconFiles,
+      equipmentFiles,
+    };
+    console.log(`[generate-assets] ${gameId}: icons=${iconFiles.length} equipment=${equipmentFiles.length}`);
+  }
 
-  // eslint-disable-next-line no-console
-  console.log(
-    `[generate-assets] icons=${iconFiles.length} w-engines=${wEngineFiles.length} -> ${path.relative(projectRoot, OUTPUT_FILE)}`,
-  );
+  await fs.writeFile(outputFile, `${JSON.stringify(assetsByGame, null, 2)}\n`, "utf8");
+  console.log(`[generate-assets] source=https://github.com/${repository}/tree/${ref}`);
+  console.log(`[generate-assets] wrote ${path.relative(projectRoot, outputFile)}`);
 }
 
-main().catch((err) => {
-  // eslint-disable-next-line no-console
-  console.error("[generate-assets] failed", err);
+main().catch((error) => {
+  console.error("[generate-assets] failed", error);
   process.exitCode = 1;
 });
-

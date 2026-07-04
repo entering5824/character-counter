@@ -2,7 +2,8 @@ import dns from "node:dns";
 import { MongoClient } from "mongodb";
 
 const MONGODB_URI = process.env.MONGODB_URI;
-const DB_NAME = process.env.MONGODB_DB || "character_counter";
+const DB_NAME = process.env.MONGODB_DB || "gacha_counter_madeByEntering";
+export const EVENTS_COLLECTION = process.env.EVENTS_COLLECTION || "analytics_events";
 
 // Some local DNS resolvers refuse SRV queries (causing "querySrv ECONNREFUSED"
 // when connecting to mongodb+srv://...). Force the Node DNS resolver to use

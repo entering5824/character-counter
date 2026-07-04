@@ -1,7 +1,10 @@
+import ASSET_MANIFEST from "./assets.generated.json" with { type: "json" };
+import { DEFAULT_GAME_ID, getGameConfig, normalizeGameId } from "./games/registry.js";
+
 export const STORAGE_SELECTED = "selectedCharacters";
 export const STORAGE_SCORES = "scores";
-export const STORAGE_UNIQUE_W_ENGINES = "uniqueWEngines";
-
+export const STORAGE_UNIQUE_EQUIPMENT = "uniqueEquipment";
+export const LEGACY_STORAGE_UNIQUE_EQUIPMENT = "uniqueWEngines";
 
 export const SPECIAL_ITEMS = [
   { key: "win", label: "WIN" },
@@ -10,19 +13,20 @@ export const SPECIAL_ITEMS = [
   { key: "noBa", label: "NỔ BA" },
 ];
 
-import ASSETS from "./assets.generated.json";
+const equipmentMappingsByGame = new Map();
+const catalogCache = new Map();
+const assetGames = ASSET_MANIFEST.games ?? {};
+const assetRepository = ASSET_MANIFEST.repository ?? "entering5824/VeriAsStat";
+const assetRef = ASSET_MANIFEST.ref ?? "main";
+const assetBaseUrl = `https://raw.githubusercontent.com/${assetRepository}/${assetRef}`;
 
-export const ICON_FILES = ASSETS.iconFiles ?? [];
-
-export const DEFAULT_SELECTED = ["Grace", "Koleda", "Lycaon", "Nekomata", "Rina", "Soldier 11"];
-let characterWEnginesMapping = {};
-
-export function setCharacterWEnginesMapping(mapping) {
-  if (!mapping || typeof mapping !== "object") {
-    characterWEnginesMapping = {};
-    return;
-  }
-  characterWEnginesMapping = { ...mapping };
+function getRemoteAssetUrl(basePath, filename) {
+  if (!basePath || !filename) return null;
+  const encodedPath = `${basePath}/${filename}`
+    .split("/")
+    .map((part) => encodeURIComponent(part))
+    .join("/");
+  return `${assetBaseUrl}/${encodedPath}`;
 }
 
 export function getNameFromFile(filename) {
@@ -30,23 +34,114 @@ export function getNameFromFile(filename) {
   return lastDot >= 0 ? filename.slice(0, lastDot) : filename;
 }
 
-export const AVAILABLE_CHARACTERS = ICON_FILES.map((file) => {
-  const name = getNameFromFile(file);
-  return { name, image: `/icon/${encodeURIComponent(file)}` };
-});
-
-/** Viền/glow OBS limited: A = tím, S = vàng. Mặc định S nếu không khai báo. */
-const OBS_CHARACTER_RANK = {
-  Piper: "A",
-  Lucia: "A",
-};
-
-export function getObsCharacterRank(characterName) {
-  return OBS_CHARACTER_RANK[characterName] === "A" ? "A" : "S";
+function getEquipmentLabelFromFile(filename) {
+  return getNameFromFile(filename)
+    .replace(/[_-]+/g, " ")
+    .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
 }
 
-export function getDefaultScores() {
-  const o = {
+function normalizeEquipmentLookup(value) {
+  return String(value ?? "")
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "");
+}
+
+export function createGameCatalog(gameId = DEFAULT_GAME_ID) {
+  const normalizedGameId = normalizeGameId(gameId);
+  const cached = catalogCache.get(normalizedGameId);
+  if (cached) return cached;
+
+  const config = getGameConfig(normalizedGameId);
+  const gameAssets = assetGames[normalizedGameId] ?? {};
+  const iconFiles = gameAssets.iconFiles ?? [];
+  const equipmentFiles = gameAssets.equipmentFiles ?? [];
+  const availableCharacters = iconFiles.map((file) => ({
+    name: getNameFromFile(file),
+    image: getRemoteAssetUrl(gameAssets.iconBasePath, file),
+  }));
+  const equipment = [
+    { id: "", label: "—", image: null },
+    ...equipmentFiles.map((file) => ({
+      id: getNameFromFile(file),
+      label: getEquipmentLabelFromFile(file),
+      image: getRemoteAssetUrl(gameAssets.equipmentBasePath, file),
+    })),
+  ];
+  const catalog = Object.freeze({
+    gameId: normalizedGameId,
+    config,
+    iconFiles,
+    equipmentFiles,
+    availableCharacters,
+    defaultSelected: config.defaultSelected,
+    equipment,
+  });
+  catalogCache.set(normalizedGameId, catalog);
+  return catalog;
+}
+
+export function getAvailableCharacters(gameId = DEFAULT_GAME_ID) {
+  return createGameCatalog(gameId).availableCharacters;
+}
+
+export function getEquipment(gameId = DEFAULT_GAME_ID) {
+  return createGameCatalog(gameId).equipment;
+}
+
+export function setCharacterEquipmentMapping(gameId, mapping) {
+  const normalizedGameId = normalizeGameId(gameId);
+  equipmentMappingsByGame.set(
+    normalizedGameId,
+    mapping && typeof mapping === "object" ? { ...mapping } : {},
+  );
+}
+
+export function getEquipmentById(gameId, id) {
+  if (!id) return null;
+  return getEquipment(gameId).find((item) => item.id === id) ?? null;
+}
+
+export function getEquipmentIdFromSettingValue(gameId, value) {
+  if (!value) return "";
+  if (getEquipmentById(gameId, value)) return value;
+
+  const normalized = String(value).replace(/_/g, " ").trim();
+  const equipment = getEquipment(gameId);
+  const byLabel = equipment.find((item) => item.label && item.label === normalized);
+  if (byLabel?.id) return byLabel.id;
+  const normalizedLower = normalized.toLowerCase();
+  const byLabelInsensitive = equipment.find((item) => item.label?.toLowerCase() === normalizedLower);
+  if (byLabelInsensitive?.id) return byLabelInsensitive.id;
+
+  const lookupKey = normalizeEquipmentLookup(value);
+  return equipment.find((item) => (
+    normalizeEquipmentLookup(item.id) === lookupKey
+    || normalizeEquipmentLookup(item.label) === lookupKey
+  ))?.id ?? "";
+}
+
+export function getDefaultEquipmentIdForCharacter(gameId, characterName) {
+  const mapping = equipmentMappingsByGame.get(normalizeGameId(gameId)) ?? {};
+  if (!Object.prototype.hasOwnProperty.call(mapping, characterName)) return "";
+  return getEquipmentIdFromSettingValue(gameId, mapping[characterName]);
+}
+
+export function getPredefinedEquipmentIdForCharacter(gameId, characterName) {
+  return getDefaultEquipmentIdForCharacter(gameId, characterName);
+}
+
+export function getDefaultEquipmentForCharacter(gameId, characterName) {
+  return getEquipmentById(gameId, getDefaultEquipmentIdForCharacter(gameId, characterName));
+}
+
+export function getObsCharacterRankForGame(gameId, characterName) {
+  const overrides = getGameConfig(gameId).obsCharacterRanks ?? {};
+  return overrides[characterName] === "A" ? "A" : "S";
+}
+
+export function getDefaultScores(gameId = DEFAULT_GAME_ID) {
+  const scores = {
     win: 0,
     lose: 0,
     noDoi: 0,
@@ -54,84 +149,6 @@ export function getDefaultScores() {
     standardHistory: [],
     limitedHistory: [],
   };
-  DEFAULT_SELECTED.forEach((name) => { o[name] = 0; });
-  return o;
-}
-
-/** File W-Engine trong public/w-engine/ — tên = tên file (bỏ đuôi), có ảnh */
-export const W_ENGINE_FILES = ASSETS.wEngineFiles ?? [];
-
-/** id/label từ tên file (không extension); label thay _ bằng space */
-function getWEngineLabelFromFile(filename) {
-  const base = getNameFromFile(filename);
-  return base.replace(/_/g, " ");
-}
-
-export const W_ENGINES = [
-  { id: "", label: "—", image: null },
-  ...W_ENGINE_FILES.map((file) => {
-    const id = getNameFromFile(file);
-    return {
-      id,
-      label: getWEngineLabelFromFile(file),
-      image: `/w-engine/${encodeURIComponent(file)}`,
-    };
-  }),
-];
-
-export function getWEngineById(id) {
-  if (!id) return null;
-  return W_ENGINES.find((w) => w.id === id) ?? null;
-}
-
-/**
- * Giá trị mapping từ MongoDB có thể là "id" (tên file bỏ extension)
- * hoặc "label" (đã thay `_` -> space).
- * Hàm này resolve về đúng `id` để code làm việc nhất quán.
- */
-export function getWEngineIdFromSettingValue(value) {
-  if (!value) return "";
-
-  // 1) Try direct id match
-  if (getWEngineById(value)) return value;
-
-  // 2) Try label match (common case: `_` -> space)
-  const normalized = String(value).replace(/_/g, " ").trim();
-  const byLabel = W_ENGINES.find((w) => w.label && w.label === normalized);
-  if (byLabel?.id) return byLabel.id;
-
-  // 3) Fallback case-insensitive label match
-  const byLabelCi = W_ENGINES.find((w) => w.label && w.label.toLowerCase() === normalized.toLowerCase());
-  if (byLabelCi?.id) return byLabelCi.id;
-
-  return "";
-}
-
-export function getDefaultWEngineIdForCharacter(characterName) {
-  const mapping = characterWEnginesMapping;
-  if (Object.prototype.hasOwnProperty.call(mapping, characterName)) {
-    const predefinedValue = mapping[characterName];
-    // Explicit empty string => no W-Engine
-    if (predefinedValue === "") return "";
-
-    const resolvedId = getWEngineIdFromSettingValue(predefinedValue);
-    if (resolvedId) return resolvedId;
-  }
-  // No fallback auto-assignment: only trust mapping from MongoDB.
-  return "";
-}
-
-/**
- * Lấy W-Engine ID đã có trong mapping runtime (MongoDB) cho nhân vật.
- * Nếu nhân vật không có mapping (hoặc mapping rỗng/không hợp lệ) -> "".
- */
-export function getPredefinedWEngineIdForCharacter(characterName) {
-  const predefinedValue = characterWEnginesMapping?.[characterName];
-  const resolvedId = getWEngineIdFromSettingValue(predefinedValue);
-  if (resolvedId) return resolvedId;
-  return "";
-}
-
-export function getDefaultWEngineForCharacter(characterName) {
-  return getWEngineById(getDefaultWEngineIdForCharacter(characterName));
+  for (const name of createGameCatalog(gameId).defaultSelected) scores[name] = 0;
+  return scores;
 }

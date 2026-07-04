@@ -1,18 +1,38 @@
-import { AVAILABLE_CHARACTERS, DEFAULT_SELECTED } from "./constants.js";
+import { createGameCatalog } from "./constants.js";
+import { DEFAULT_GAME_ID, isGameId } from "./games/registry.js";
 
 export const MAX_SCORE = 99999;
+const SPECIAL_SCORE_KEYS = new Set(["win", "lose", "noDoi", "noBa"]);
 
-const isWEngineKey = (key) => typeof key === "string" && key.startsWith("we:");
-const isStandardCharacter = (key) => DEFAULT_SELECTED.includes(key);
-const isLimitedCharacter = (key) => AVAILABLE_CHARACTERS.some((c) => c.name === key) && !isStandardCharacter(key);
-const VALID_CHARACTER_NAMES = new Set(AVAILABLE_CHARACTERS.map((c) => c.name));
+const isEquipmentKey = (key) => typeof key === "string" && key.startsWith("eq:");
+const isLegacyEquipmentKey = (key) => typeof key === "string" && key.startsWith("we:");
+const toEquipmentKey = (key) => isLegacyEquipmentKey(key) ? `eq:${key.slice(3)}` : key;
+
+function resolveGameAndValue(gameOrValue, maybeValue) {
+  return isGameId(gameOrValue)
+    ? [gameOrValue, maybeValue]
+    : [DEFAULT_GAME_ID, gameOrValue];
+}
+
+function getRules(gameId) {
+  const catalog = createGameCatalog(gameId);
+  const standardNames = new Set(catalog.defaultSelected);
+  const validNames = new Set(catalog.availableCharacters.map((character) => character.name));
+  return {
+    catalog,
+    standardNames,
+    validNames,
+    isStandardCharacter: (key) => standardNames.has(key),
+    isLimitedCharacter: (key) => validNames.has(key) && !standardNames.has(key),
+  };
+}
 
 function clampNonNegative(value) {
   return Math.min(MAX_SCORE, value < 0 ? 0 : value);
 }
 
-function ensureHistory(arr) {
-  return Array.isArray(arr) ? arr : [];
+function ensureHistory(value) {
+  return Array.isArray(value) ? value : [];
 }
 
 function toCount(value) {
@@ -21,41 +41,26 @@ function toCount(value) {
   return clampNonNegative(Math.trunc(numeric));
 }
 
-export function normalizeSelected(value) {
-  if (!Array.isArray(value)) return DEFAULT_SELECTED;
+export function normalizeSelected(gameOrValue, maybeValue) {
+  const [gameId, value] = resolveGameAndValue(gameOrValue, maybeValue);
+  const { catalog, validNames } = getRules(gameId);
+  if (!Array.isArray(value)) return [...catalog.defaultSelected];
 
   const seen = new Set();
-  const next = [];
+  const selected = [];
   for (const name of value) {
-    if (typeof name !== "string") continue;
-    if (!VALID_CHARACTER_NAMES.has(name) || seen.has(name)) continue;
+    if (typeof name !== "string" || !validNames.has(name) || seen.has(name)) continue;
     seen.add(name);
-    next.push(name);
+    selected.push(name);
   }
-
-  return next.length ? next : DEFAULT_SELECTED;
+  return selected.length > 0 ? selected : [...catalog.defaultSelected];
 }
 
-export function normalizeScores(value) {
+export function normalizeScores(gameOrValue, maybeValue) {
+  const [gameId, value] = resolveGameAndValue(gameOrValue, maybeValue);
   const input = value && typeof value === "object" ? value : {};
-  const next = getScoreDefaultsWithKnownKeys(input);
-
-  for (const [key, raw] of Object.entries(input)) {
-    if (key === "standardHistory" || key === "limitedHistory") continue;
-    if (!isWEngineKey(key) && !VALID_CHARACTER_NAMES.has(key) && !["win", "lose", "noDoi", "noBa"].includes(key)) continue;
-    next[key] = toCount(raw);
-  }
-
-  next.standardHistory = ensureHistory(input.standardHistory).filter((key) => isStandardCharacter(key));
-  next.limitedHistory = ensureHistory(input.limitedHistory).filter(
-    (key) => isLimitedCharacter(key) || isWEngineKey(key),
-  );
-
-  return next;
-}
-
-function getScoreDefaultsWithKnownKeys(input) {
-  const defaults = {
+  const rules = getRules(gameId);
+  const next = {
     win: 0,
     lose: 0,
     noDoi: 0,
@@ -64,100 +69,70 @@ function getScoreDefaultsWithKnownKeys(input) {
     limitedHistory: [],
   };
 
-  for (const name of DEFAULT_SELECTED) defaults[name] = 0;
-  for (const key of Object.keys(input ?? {})) {
-    if (VALID_CHARACTER_NAMES.has(key) || isWEngineKey(key)) defaults[key] = 0;
+  for (const name of rules.catalog.defaultSelected) next[name] = 0;
+  for (const [rawKey, rawValue] of Object.entries(input)) {
+    if (rawKey === "standardHistory" || rawKey === "limitedHistory") continue;
+    const key = toEquipmentKey(rawKey);
+    if (!isEquipmentKey(key) && !rules.validNames.has(key) && !SPECIAL_SCORE_KEYS.has(key)) continue;
+    next[key] = clampNonNegative((next[key] ?? 0) + toCount(rawValue));
   }
 
-  return defaults;
-}
-
-function getStandardLose(scores) {
-  return DEFAULT_SELECTED.reduce((sum, name) => sum + toCount(scores[name]), 0);
-}
-
-function getLimitedCharacterWin(scores) {
-  return AVAILABLE_CHARACTERS.reduce((sum, c) => {
-    if (DEFAULT_SELECTED.includes(c.name)) return sum;
-    return sum + toCount(scores[c.name]);
-  }, 0);
-}
-
-function getLimitedWEngineWin(scores) {
-  return Object.entries(scores).reduce((sum, [key, value]) => {
-    if (!isWEngineKey(key)) return sum;
-    return sum + toCount(value);
-  }, 0);
-}
-
-export function computeDerivedGlobal(scores) {
-  const lose = getStandardLose(scores);
-  const limitedCharsWin = getLimitedCharacterWin(scores);
-  const limitedWEngineWin = getLimitedWEngineWin(scores);
-  return { win: limitedCharsWin + limitedWEngineWin, lose };
-}
-
-/**
- * Apply a score delta.
- *
- * Character and W-Engine counters are tracked separately from global win/lose.
- * WIN and LOSE are manual counters, so changing character counters no longer
- * changes those global values.
- */
-export function applyScoreDelta(scores, key, delta) {
-  if (!delta) return scores;
-
-  const next = { ...scores };
-  next.standardHistory = ensureHistory(next.standardHistory);
-  next.limitedHistory = ensureHistory(next.limitedHistory);
-
-  const change = (targetKey, d) => {
-    const prev = Number(next[targetKey] ?? 0);
-    next[targetKey] = clampNonNegative(prev + d);
-  };
-
-  const pushHistory = (char, count = 1) => {
-    for (let i = 0; i < count; i += 1) {
-      next.standardHistory.push(char);
-    }
-  };
-
-  const removeFromHistory = (char, count = 1) => {
-    for (let i = 0; i < count; i += 1) {
-      const idx = next.standardHistory.lastIndexOf(char);
-      if (idx === -1) break;
-      next.standardHistory.splice(idx, 1);
-    }
-  };
-
-  const applyToStandard = (d) => {
-    change(key, d);
-    if (d > 0) pushHistory(key, d);
-    else if (d < 0) removeFromHistory(key, -d);
-  };
-
-  const applyToLimitedOrWEngine = (d) => {
-    change(key, d);
-    if (d > 0) {
-      for (let i = 0; i < d; i += 1) next.limitedHistory.push(key);
-    } else if (d < 0) {
-      for (let i = 0; i < -d; i += 1) {
-        const idx = next.limitedHistory.lastIndexOf(key);
-        if (idx === -1) break;
-        next.limitedHistory.splice(idx, 1);
-      }
-    }
-  };
-
-  if (key === "lose" || key === "win") {
-    change(key, delta);
-  } else if (isStandardCharacter(key)) {
-    applyToStandard(delta);
-  } else if (isLimitedCharacter(key) || isWEngineKey(key)) {
-    applyToLimitedOrWEngine(delta);
-  } else {
-    change(key, delta);
-  }
-
+  next.standardHistory = ensureHistory(input.standardHistory)
+    .filter((key) => rules.isStandardCharacter(key));
+  next.limitedHistory = ensureHistory(input.limitedHistory)
+    .map(toEquipmentKey)
+    .filter((key) => rules.isLimitedCharacter(key) || isEquipmentKey(key));
   return next;
 }
+
+export function computeDerivedGlobal(gameOrScores, maybeScores) {
+  const [gameId, scoresValue] = resolveGameAndValue(gameOrScores, maybeScores);
+  const scores = scoresValue && typeof scoresValue === "object" ? scoresValue : {};
+  const { catalog, standardNames } = getRules(gameId);
+  const lose = catalog.defaultSelected.reduce((sum, name) => sum + toCount(scores[name]), 0);
+  const limitedCharacters = catalog.availableCharacters.reduce((sum, character) => (
+    standardNames.has(character.name) ? sum : sum + toCount(scores[character.name])
+  ), 0);
+  const equipment = Object.entries(scores).reduce((sum, [key, value]) => (
+    isEquipmentKey(toEquipmentKey(key)) ? sum + toCount(value) : sum
+  ), 0);
+  return { win: limitedCharacters + equipment, lose };
+}
+
+export function applyScoreDelta(gameOrScores, scoresOrKey, keyOrDelta, maybeDelta) {
+  const hasGame = isGameId(gameOrScores);
+  const gameId = hasGame ? gameOrScores : DEFAULT_GAME_ID;
+  const scores = hasGame ? scoresOrKey : gameOrScores;
+  const rawKey = hasGame ? keyOrDelta : scoresOrKey;
+  const delta = hasGame ? maybeDelta : keyOrDelta;
+  if (!delta) return scores;
+
+  const key = toEquipmentKey(rawKey);
+  const rules = getRules(gameId);
+  const next = { ...scores };
+  next.standardHistory = [...ensureHistory(next.standardHistory)];
+  next.limitedHistory = ensureHistory(next.limitedHistory).map(toEquipmentKey);
+
+  const change = (targetKey, amount) => {
+    next[targetKey] = clampNonNegative(Number(next[targetKey] ?? 0) + amount);
+  };
+  const updateHistory = (historyKey, amount) => {
+    const history = next[historyKey];
+    if (amount > 0) {
+      for (let index = 0; index < amount; index += 1) history.push(key);
+      return;
+    }
+    for (let index = 0; index < -amount; index += 1) {
+      const itemIndex = history.lastIndexOf(key);
+      if (itemIndex === -1) break;
+      history.splice(itemIndex, 1);
+    }
+  };
+
+  change(key, delta);
+  if (rules.isStandardCharacter(key)) updateHistory("standardHistory", delta);
+  else if (rules.isLimitedCharacter(key) || isEquipmentKey(key)) updateHistory("limitedHistory", delta);
+  return next;
+}
+
+export { isEquipmentKey };

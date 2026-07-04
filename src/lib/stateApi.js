@@ -1,10 +1,12 @@
+import { normalizeGameId } from "./games/registry.js";
+
 const API_BASE = import.meta.env.VITE_API_BASE || "";
 const AUTH_STORAGE_KEY = "authUser";
 const REQUEST_TIMEOUT_MS = 30000;
 const RETRYABLE_STATUS = new Set([502, 503, 504]);
 
-function getScopeHeaders() {
-  const headers = {};
+function getScopeHeaders(gameId) {
+  const headers = gameId ? { "x-game": normalizeGameId(gameId) } : {};
   try {
     const raw = localStorage.getItem(AUTH_STORAGE_KEY);
     const user = raw ? JSON.parse(raw) : null;
@@ -25,7 +27,8 @@ async function sleep(ms) {
 }
 
 async function request(path, options = {}) {
-  const method = (options.method || "GET").toUpperCase();
+  const { gameId, ...fetchOptions } = options;
+  const method = (fetchOptions.method || "GET").toUpperCase();
   const maxAttempts = method === "GET" ? 2 : 1;
   let lastError = null;
 
@@ -37,10 +40,10 @@ async function request(path, options = {}) {
       const res = await fetch(`${API_BASE}${path}`, {
         headers: {
           "Content-Type": "application/json",
-          ...getScopeHeaders(),
-          ...(options.headers || {}),
+          ...getScopeHeaders(gameId),
+          ...(fetchOptions.headers || {}),
         },
-        ...options,
+        ...fetchOptions,
         signal: controller.signal,
       });
 
@@ -70,19 +73,24 @@ export async function pingHealth() {
   return request("/health");
 }
 
-export async function fetchState() {
-  return request("/api/state");
+export async function fetchState(gameId, view) {
+  return request("/api/state", {
+    gameId,
+    headers: view === "obs" ? { "x-view": "obs" } : undefined,
+  });
 }
 
-export async function patchMain(payload) {
+export async function patchMain(payload, gameId) {
   return request("/api/main", {
+    gameId,
     method: "PATCH",
     body: JSON.stringify(payload),
   });
 }
 
-export async function patchCount(payload) {
+export async function patchCount(payload, gameId) {
   return request("/api/count", {
+    gameId,
     method: "PATCH",
     body: JSON.stringify(payload),
   });
@@ -100,4 +108,12 @@ export async function register(payload) {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export async function fetchAdminAnalyticsSummary() {
+  return request("/api/admin/analytics/summary");
+}
+
+export async function fetchPublicStats() {
+  return request("/api/public/stats");
 }
