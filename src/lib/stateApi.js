@@ -5,8 +5,13 @@ const AUTH_STORAGE_KEY = "authUser";
 const REQUEST_TIMEOUT_MS = 30000;
 const RETRYABLE_STATUS = new Set([502, 503, 504]);
 
-function getScopeHeaders(gameId) {
+function getScopeHeaders(gameId, explicitScope) {
   const headers = gameId ? { "x-game": normalizeGameId(gameId) } : {};
+  if (explicitScope?.owner) {
+    headers["x-owner"] = String(explicitScope.owner).trim();
+    headers["x-pool-id"] = String(explicitScope.poolId || "default").trim() || "default";
+    return headers;
+  }
   try {
     const raw = localStorage.getItem(AUTH_STORAGE_KEY);
     const user = raw ? JSON.parse(raw) : null;
@@ -27,7 +32,7 @@ async function sleep(ms) {
 }
 
 async function request(path, options = {}) {
-  const { gameId, ...fetchOptions } = options;
+  const { gameId, scope, ...fetchOptions } = options;
   const method = (fetchOptions.method || "GET").toUpperCase();
   const maxAttempts = method === "GET" ? 2 : 1;
   let lastError = null;
@@ -38,12 +43,12 @@ async function request(path, options = {}) {
 
     try {
       const res = await fetch(`${API_BASE}${path}`, {
+        ...fetchOptions,
         headers: {
           "Content-Type": "application/json",
-          ...getScopeHeaders(gameId),
+          ...getScopeHeaders(gameId, scope),
           ...(fetchOptions.headers || {}),
         },
-        ...fetchOptions,
         signal: controller.signal,
       });
 
@@ -73,9 +78,10 @@ export async function pingHealth() {
   return request("/health");
 }
 
-export async function fetchState(gameId, view) {
+export async function fetchState(gameId, view, scope) {
   return request("/api/state", {
     gameId,
+    scope,
     headers: view === "obs" ? { "x-view": "obs" } : undefined,
   });
 }

@@ -59,13 +59,13 @@ export default function App() {
         )}
       />
 
+      <Route path="/obs" element={<LegacyGameRedirect route="/obs" />} />
+      <Route element={<RequireValidGame />}>
+        <Route path="/obs/:game" element={<Obs />} />
+      </Route>
+
       <Route element={<RequireAuth />}>
         <Route path="/" element={<Home />} />
-        <Route path="/obs" element={<LegacyGameRedirect route="/obs" />} />
-
-        <Route element={<RequireValidGame />}>
-          <Route path="/obs/:game" element={<Obs />} />
-        </Route>
 
         <Route element={<RequireRole roles={["admin"]} />}>
           <Route
