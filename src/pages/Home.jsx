@@ -12,6 +12,7 @@ import SectionTitle from "../components/SectionTitle.jsx";
 import IconBadge from "../components/IconBadge.jsx";
 import GameSwitcher from "../components/GameSwitcher.jsx";
 import ObsOnboarding from "../components/ObsOnboarding.jsx";
+import { buildObsPath } from "../lib/obsUrl.js";
 
 export default function Home() {
   const { user, isAdmin, poolId, setPoolId } = useAuth();
@@ -94,6 +95,7 @@ export default function Home() {
         gameId={gameId}
         gameLabel={gameConfig.label}
         username={user?.username}
+        poolId={poolId}
         canConfigure={isAdmin}
       />
       <PageLayout
@@ -118,7 +120,7 @@ export default function Home() {
             </>
           ) : null}
           <Link
-            to={`/obs/${gameId}`}
+            to={buildObsPath(gameId, { owner: user?.username, poolId })}
             className="whitespace-nowrap rounded-lg bg-violet-600 px-7 py-3 text-sm font-extrabold text-white shadow-[0_10px_24px_rgba(124,58,237,0.22)] transition hover:bg-violet-700"
           >
             OBS
