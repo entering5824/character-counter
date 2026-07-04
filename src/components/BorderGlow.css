@@ -1,0 +1,55 @@
+.border-glow-card {
+  --edge-proximity: 18;
+  --cursor-angle: 135deg;
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--border-radius);
+  background: var(--card-bg);
+}
+
+.border-glow-card::before,
+.border-glow-card .edge-light {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  content: "";
+}
+
+.border-glow-card::before {
+  z-index: -1;
+  padding: 1px;
+  background: var(--gradient-one), var(--gradient-two), var(--gradient-three), var(--gradient-base);
+  opacity: var(--fill-opacity);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.border-glow-card .edge-light {
+  z-index: 1;
+  padding: 1px;
+  background: conic-gradient(from var(--cursor-angle), transparent 0deg, transparent calc(180deg - var(--cone-spread) * 1deg), var(--glow-color) 180deg, transparent calc(180deg + var(--cone-spread) * 1deg), transparent 360deg);
+  filter: drop-shadow(0 0 calc(var(--glow-padding) * 0.3) var(--glow-color-30));
+  opacity: calc(0.16 + var(--edge-proximity) * 0.0084);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.border-glow-card.sweep-active .edge-light {
+  filter: drop-shadow(0 0 calc(var(--glow-padding) * 0.42) var(--glow-color-40));
+}
+
+.border-glow-inner {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  border-radius: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .border-glow-card .edge-light {
+    opacity: 0.28;
+  }
+}

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { GAME_IDS } from "../src/lib/games/registry.js";
 
 const assetsPath = "src/lib/assets.generated.json";
 const settingsPath = "src/setting.json";
@@ -18,19 +19,25 @@ function hashStringToInt(s) {
 }
 
 const assets = JSON.parse(fs.readFileSync(assetsPath, "utf8"));
-const pool = assets.wEngineFiles.map(getNameFromFile);
-const characters = assets.iconFiles.map(getNameFromFile);
+const games = {};
 
-const characterWEngines = {};
-for (const charName of characters) {
-  const h = hashStringToInt(charName);
-  const idx = h % pool.length;
-  characterWEngines[charName] = pool[idx];
+for (const gameId of GAME_IDS) {
+  const gameAssets = assets[gameId] ?? {};
+  const pool = (gameAssets.equipmentFiles ?? []).map(getNameFromFile);
+  const characters = (gameAssets.iconFiles ?? []).map(getNameFromFile);
+  const characterEquipment = {};
+
+  if (pool.length > 0) {
+    for (const charName of characters) {
+      const h = hashStringToInt(charName);
+      const idx = h % pool.length;
+      characterEquipment[charName] = pool[idx];
+    }
+  }
+
+  games[gameId] = { characterEquipment };
+  console.log(`[init-settings] ${gameId}: generated ${Object.keys(characterEquipment).length} mappings.`);
 }
 
-const output = {
-  characterWEngines
-};
-
-fs.writeFileSync(settingsPath, JSON.stringify(output, null, 2), "utf8");
-console.log(`Generated ${settingsPath} with ${characters.length} mappings.`);
+fs.writeFileSync(settingsPath, JSON.stringify({ games }, null, 2), "utf8");
+console.log(`[init-settings] Wrote ${path.resolve(settingsPath)}.`);

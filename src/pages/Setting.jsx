@@ -1,14 +1,27 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useParams } from "react-router-dom";
 import { useSelectedCharacters } from "../lib/hooks.js";
-import { AVAILABLE_CHARACTERS, DEFAULT_SELECTED, getDefaultWEngineForCharacter } from "../lib/constants.js";
+import { createGameCatalog, getDefaultEquipmentForCharacter } from "../lib/constants.js";
+import { useGame } from "../lib/gameContext.jsx";
 import PageLayout from "../components/PageLayout.jsx";
 import Card from "../components/Card.jsx";
 import SectionTitle from "../components/SectionTitle.jsx";
+import GameSwitcher from "../components/GameSwitcher.jsx";
 
 export default function Setting() {
-  const [selected, setSelected] = useSelectedCharacters();
+  const { game } = useParams();
+  const { gameId: contextGameId, setGameId } = useGame();
+  const gameId = game;
+  const catalog = createGameCatalog(gameId);
+  const availableCharacters = catalog.availableCharacters;
+  const defaultSelected = catalog.defaultSelected;
+  const [selected, setSelected] = useSelectedCharacters(gameId);
   const [query, setQuery] = useState("");
   const [showOnlySelected, setShowOnlySelected] = useState(false);
+
+  useEffect(() => {
+    if (contextGameId !== gameId) setGameId(gameId);
+  }, [contextGameId, gameId, setGameId]);
 
   const toggle = (name) => {
     setSelected((prev) => {
@@ -22,27 +35,27 @@ export default function Setting() {
   const selectedSet = useMemo(() => new Set(selected), [selected]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return AVAILABLE_CHARACTERS.filter((c) => {
+    return availableCharacters.filter((c) => {
       if (showOnlySelected && !selectedSet.has(c.name)) return false;
       if (!q) return true;
       return c.name.toLowerCase().includes(q);
     });
-  }, [query, selectedSet, showOnlySelected]);
+  }, [availableCharacters, query, selectedSet, showOnlySelected]);
 
   const standardChars = useMemo(
-    () => filtered.filter((c) => DEFAULT_SELECTED.includes(c.name)),
-    [filtered],
+    () => filtered.filter((c) => defaultSelected.includes(c.name)),
+    [defaultSelected, filtered],
   );
   const limitedChars = useMemo(
-    () => filtered.filter((c) => !DEFAULT_SELECTED.includes(c.name)),
-    [filtered],
+    () => filtered.filter((c) => !defaultSelected.includes(c.name)),
+    [defaultSelected, filtered],
   );
 
   const renderGrid = (chars) => (
     <div className="grid grid-cols-4 gap-3 max-[900px]:grid-cols-3 max-[640px]:grid-cols-2 max-[480px]:grid-cols-1">
       {chars.map((c) => {
         const checked = selectedSet.has(c.name);
-        const wEngine = getDefaultWEngineForCharacter(c.name);
+        const equipment = getDefaultEquipmentForCharacter(gameId, c.name);
         return (
           <Card
             key={c.name}
@@ -66,15 +79,15 @@ export default function Setting() {
             </button>
 
             <div className="mt-3 w-full border-t border-zinc-800 pt-3">
-              <label className="mb-1 block text-[11px] font-black uppercase tracking-[0.12em] text-white/45">W-Engine</label>
+              <label className="mb-1 block text-[11px] font-black uppercase tracking-[0.12em] text-white/45">{catalog.config.equipmentLabel}</label>
               <div className="flex w-full items-center gap-2 rounded-xl border border-zinc-800 bg-black/20 px-3 py-2 text-sm">
-                {wEngine?.image ? (
-                  <img src={wEngine.image} alt="" className="h-7 w-7 rounded-lg bg-black/30 object-contain" loading="lazy" />
+                {equipment?.image ? (
+                  <img src={equipment.image} alt="" className="h-7 w-7 rounded-lg bg-black/30 object-contain" loading="lazy" />
                 ) : (
                   <span className="h-7 w-7 rounded-lg border border-dashed border-zinc-700 bg-black/20" aria-hidden="true" />
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[12px] font-bold text-white/90">{wEngine?.label ?? "—"}</span>
+                  <span className="block truncate text-[12px] font-bold text-white/90">{equipment?.label ?? "—"}</span>
                 </span>
               </div>
             </div>
@@ -87,18 +100,27 @@ export default function Setting() {
   return (
     <PageLayout
       title="Settings"
-      subtitle="Select active characters"
+      subtitle={`Select active characters · ${catalog.config.label}`}
       actions={(
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className="whitespace-nowrap rounded-lg bg-violet-600 px-7 py-3 text-sm font-extrabold text-white shadow-[0_10px_24px_rgba(124,58,237,0.22)] transition hover:bg-violet-700"
-        >
-          Reload
-        </button>
+        <>
+          <GameSwitcher value={gameId} routeBase="/setting" compact />
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="whitespace-nowrap rounded-lg bg-violet-600 px-7 py-3 text-sm font-extrabold text-white shadow-[0_10px_24px_rgba(124,58,237,0.22)] transition hover:bg-violet-700"
+          >
+            Reload
+          </button>
+        </>
       )}
     >
-      <div className="sticky top-0 z-10 -mx-4 mb-4 border-b border-zinc-800 bg-[#0f0f10]/85 px-4 py-3 backdrop-blur">
+      {availableCharacters.length === 0 ? (
+        <div className="rounded-2xl border-2 border-dashed border-violet-500/30 bg-violet-500/[0.04] p-8 text-center">
+          <div className="mb-1 text-base font-black">Chưa có dữ liệu cho {catalog.config.label}</div>
+          <div className="text-sm text-white/60">Bổ sung asset cho {gameId} trong repository VeriAsStat, sau đó chạy generator.</div>
+        </div>
+      ) : (
+      <><div className="sticky top-0 z-10 -mx-4 mb-4 border-b border-zinc-800 bg-[#0f0f10]/85 px-4 py-3 backdrop-blur">
         <div className="flex flex-wrap items-center gap-3">
           <div className="min-w-[220px] flex-1">
             <input
@@ -154,6 +176,8 @@ export default function Setting() {
           )}
         </div>
       </div>
+      </>
+      )}
     </PageLayout>
   );
 }
