@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { getScopeFromRequest, sanitizeGame } from "../server/game-scope.mjs";
+import { getScopeFromRequest, resolveReadScope, sanitizeGame } from "../server/game-scope.mjs";
 import { buildObsPath, readObsScope } from "../src/lib/obsUrl.js";
 
 assert.equal(sanitizeGame("hsr"), "hsr");
@@ -14,6 +14,14 @@ assert.deepEqual(getScopeFromRequest({ headers: {} }), {
 assert.deepEqual(getScopeFromRequest({
   headers: { "x-owner": " alice ", "x-game": "gi" },
 }), {
+  owner: "alice",
+  game: "gi",
+});
+assert.deepEqual(resolveReadScope({ owner: "alice", game: "zzz" }, null), {
+  owner: "alice",
+  game: "zzz",
+});
+assert.deepEqual(resolveReadScope({ owner: "public-owner", game: "gi" }, { username: "alice" }), {
   owner: "alice",
   game: "gi",
 });

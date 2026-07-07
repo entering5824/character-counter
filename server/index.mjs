@@ -16,7 +16,7 @@ import {
   restoreBackupSnapshot,
   validateBackupPayload,
 } from "./ops.mjs";
-import { getScopeFromRequest } from "./game-scope.mjs";
+import { getScopeFromRequest, resolveReadScope } from "./game-scope.mjs";
 import {
   createEventLogger,
   createObsViewLogger,
@@ -198,16 +198,6 @@ async function isAdminUsername(owner) {
   return Boolean(await usersCol.findOne({ username, role: "admin" }, { projection: { _id: 1 } }));
 }
 
-async function getReadScope(req) {
-  const authUser = await getAuthenticatedUser(req);
-  const requestScope = getScopeFromRequest(req);
-  return {
-    ...requestScope,
-    owner: authUser?.username ?? requestScope.owner,
-    authenticated: Boolean(authUser),
-  };
-}
-
 async function getWriteScope(req, res) {
   const user = await requireWritableUser(req, res);
   if (!user) return null;
@@ -335,7 +325,9 @@ app.post("/api/auth/login", authRateLimit, async (req, res) => {
 });
 
 app.get("/api/state", async (req, res) => {
-  const scope = await getReadScope(req);
+  const authUser = await getAuthenticatedUser(req);
+  const requestScope = getScopeFromRequest(req);
+  const scope = resolveReadScope(requestScope, authUser);
   const isAdmin = await isAdminUsername(scope.owner);
   if (String(req.headers["x-view"] ?? "").trim().toLowerCase() === "obs") {
     logObsView(scope);
@@ -357,7 +349,7 @@ app.get("/api/state", async (req, res) => {
     : (Array.isArray(mainDoc?.selected) ? mainDoc.selected : undefined);
 
   res.json({
-    authenticated: Boolean(scope.authenticated),
+    authenticated: Boolean(authUser),
     main: {
       selected: sharedSelected,
       scores: mainDoc?.scores ?? undefined,

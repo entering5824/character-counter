@@ -21,3 +21,10 @@ export function getScopeFromRequest(req) {
     game: sanitizeGame(headers["x-game"] ?? query.game),
   };
 }
+
+export function resolveReadScope(requestScope, authUser) {
+  return {
+    owner: authUser?.username ?? requestScope.owner,
+    game: sanitizeGame(requestScope.game),
+  };
+}
