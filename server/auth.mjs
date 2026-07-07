@@ -6,8 +6,6 @@ if (process.env.NODE_ENV === "production" && !configuredSessionSecret) {
   throw new Error("SESSION_SECRET is required in production");
 }
 const SESSION_SECRET = configuredSessionSecret || "character-counter-dev-session-secret-change-me";
-const LEGACY_PASSWORD_PREFIX = "scrypt";
-const SCRYPT_KEY_LENGTH = 64;
 
 function base64UrlEncode(value) {
   return Buffer.from(value).toString("base64url");
@@ -67,16 +65,4 @@ export function getBearerToken(req) {
     .map((part) => part.trim())
     .find((part) => part.startsWith("cc_session="));
   return cookieToken ? decodeURIComponent(cookieToken.slice("cc_session=".length)) : "";
-}
-
-// Compatibility for accounts created before passwords were stored directly.
-// A successful login migrates the account and removes the legacy hash.
-export function verifyLegacyPasswordHash(password, storedHash) {
-  const parts = String(storedHash ?? "").split("$");
-  if (parts.length !== 3 || parts[0] !== LEGACY_PASSWORD_PREFIX) return false;
-  const [, salt, expectedHash] = parts;
-  if (!salt || !expectedHash) return false;
-
-  const actualHash = crypto.scryptSync(String(password), salt, SCRYPT_KEY_LENGTH).toString("base64url");
-  return safeEqualString(actualHash, expectedHash);
 }

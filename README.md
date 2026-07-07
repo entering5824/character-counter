@@ -114,7 +114,7 @@ Trang public [`/showcase`](/showcase) trình bày các chỉ số sử dụng t�
 - API vẫn trả thêm key legacy `characterWEngines` để tương thích client cũ; client mới dùng `characterEquipment`.
 - MongoDB link documents cũ có thể còn field `wEngine` sau migration để hỗ trợ rollback; runtime ưu tiên `equipment`.
 - Một số class CSS OBS vẫn mang tên nội bộ `wengine-*` để tránh visual regression; đây không còn là domain model hoặc key dữ liệu.
-- Password user mới đã được hash bằng scrypt; user cũ có password plaintext sẽ được migrate sau lần đăng nhập thành công tiếp theo.
+- Password hiện được lưu trực tiếp dưới dạng plaintext; không còn logic hash hay migrate `passwordHash`.
 - `npm audit` trong pass hiện tại không báo vulnerability; vẫn nên giữ dependency update theo batch riêng trước mỗi release lớn.
 
 ## Recent hardening passes

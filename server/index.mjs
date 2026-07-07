@@ -37,7 +37,7 @@ import {
 } from "./feature-sanitize.mjs";
 import { getPublicStats } from "./public-stats.mjs";
 import { createFixedWindowRateLimiter } from "./rate-limit.mjs";
-import { createSessionToken, getBearerToken, verifyLegacyPasswordHash, verifySessionToken } from "./auth.mjs";
+import { createSessionToken, getBearerToken, verifySessionToken } from "./auth.mjs";
 import { PERMISSIONS, createSessionUser, getPermissionsForUser, hasPermission, normalizeRole, normalizeStatus, sanitizeRolePatch } from "./rbac.mjs";
 import { normalizeScores, normalizeSelected } from "../src/lib/scoreUtils.js";
 
@@ -320,17 +320,8 @@ app.post("/api/auth/login", authRateLimit, async (req, res) => {
   }
 
   const user = await usersCol.findOne({ username });
-  const passwordOk = user?.password === password
-    || (user?.passwordHash && verifyLegacyPasswordHash(password, user.passwordHash));
-  if (!user || !passwordOk) {
+  if (!user || user.password !== password) {
     return res.status(401).json({ error: "invalid credentials" });
-  }
-
-  if (user.passwordHash) {
-    await usersCol.updateOne(
-      { _id: user._id },
-      { $set: { password }, $unset: { passwordHash: "" } },
-    );
   }
 
   const sessionUser = createSession(user);
