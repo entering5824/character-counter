@@ -171,7 +171,7 @@ export async function buildBackupSnapshot(collections, options = {}) {
     version: BACKUP_VERSION,
     generatedAt: toIso(),
     scope: { owner, game },
-    note: "Password hashes, streamer proofs and Mongo _id values are intentionally excluded.",
+    note: "Passwords, streamer proofs and Mongo _id values are intentionally excluded.",
     counts: {
       mainStates: mainStates.length,
       countSummaries: countSummaries.length,

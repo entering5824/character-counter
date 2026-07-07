@@ -6,7 +6,7 @@ if (process.env.NODE_ENV === "production" && !configuredSessionSecret) {
   throw new Error("SESSION_SECRET is required in production");
 }
 const SESSION_SECRET = configuredSessionSecret || "character-counter-dev-session-secret-change-me";
-const PASSWORD_PREFIX = "scrypt";
+const LEGACY_PASSWORD_PREFIX = "scrypt";
 const SCRYPT_KEY_LENGTH = 64;
 
 function base64UrlEncode(value) {
@@ -69,19 +69,11 @@ export function getBearerToken(req) {
   return cookieToken ? decodeURIComponent(cookieToken.slice("cc_session=".length)) : "";
 }
 
-export function hashPassword(password) {
-  const salt = crypto.randomBytes(16).toString("base64url");
-  const hash = crypto.scryptSync(String(password), salt, SCRYPT_KEY_LENGTH).toString("base64url");
-  return `${PASSWORD_PREFIX}$${salt}$${hash}`;
-}
-
-export function isPasswordHash(value) {
-  return String(value ?? "").startsWith(`${PASSWORD_PREFIX}$`);
-}
-
-export function verifyPassword(password, storedHash) {
+// Compatibility for accounts created before passwords were stored directly.
+// A successful login migrates the account and removes the legacy hash.
+export function verifyLegacyPasswordHash(password, storedHash) {
   const parts = String(storedHash ?? "").split("$");
-  if (parts.length !== 3 || parts[0] !== PASSWORD_PREFIX) return false;
+  if (parts.length !== 3 || parts[0] !== LEGACY_PASSWORD_PREFIX) return false;
   const [, salt, expectedHash] = parts;
   if (!salt || !expectedHash) return false;
 

@@ -37,7 +37,7 @@ import {
 } from "./feature-sanitize.mjs";
 import { getPublicStats } from "./public-stats.mjs";
 import { createFixedWindowRateLimiter } from "./rate-limit.mjs";
-import { createSessionToken, getBearerToken, hashPassword, isPasswordHash, verifyPassword, verifySessionToken } from "./auth.mjs";
+import { createSessionToken, getBearerToken, verifyLegacyPasswordHash, verifySessionToken } from "./auth.mjs";
 import { PERMISSIONS, createSessionUser, getPermissionsForUser, hasPermission, normalizeRole, normalizeStatus, sanitizeRolePatch } from "./rbac.mjs";
 import { normalizeScores, normalizeSelected } from "../src/lib/scoreUtils.js";
 
@@ -300,7 +300,7 @@ app.post("/api/auth/register", authRateLimit, async (req, res) => {
 
   await usersCol.insertOne({
     username,
-    passwordHash: hashPassword(password),
+    password,
     streamerProof,
     role: "streamer",
     status: "active",
@@ -320,17 +320,16 @@ app.post("/api/auth/login", authRateLimit, async (req, res) => {
   }
 
   const user = await usersCol.findOne({ username });
-  const passwordOk = user?.passwordHash
-    ? verifyPassword(password, user.passwordHash)
-    : user?.password === password;
+  const passwordOk = user?.password === password
+    || (user?.passwordHash && verifyLegacyPasswordHash(password, user.passwordHash));
   if (!user || !passwordOk) {
     return res.status(401).json({ error: "invalid credentials" });
   }
 
-  if (!user.passwordHash || !isPasswordHash(user.passwordHash)) {
+  if (user.passwordHash) {
     await usersCol.updateOne(
       { _id: user._id },
-      { $set: { passwordHash: hashPassword(password) }, $unset: { password: "" } },
+      { $set: { password }, $unset: { passwordHash: "" } },
     );
   }
 
