@@ -27,7 +27,6 @@ function getScopeHeaders(gameId, explicitScope) {
     // Public read scopes are still allowed for public profiles and OBS Browser Sources.
     // Write/admin endpoints derive the owner from the authenticated token.
     headers["x-owner"] = String(explicitScope.owner).trim();
-    return headers;
   }
 
   const auth = getStoredAuth();

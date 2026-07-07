@@ -17,6 +17,7 @@ import {
 } from "../server/feature-sanitize.mjs";
 import { BACKUP_CONFIRM_PHRASE, BACKUP_VERSION, documentsToCsv, validateBackupPayload } from "../server/ops.mjs";
 import { buildObsPath } from "../src/lib/obsUrl.js";
+import { fetchState } from "../src/lib/stateApi.js";
 import { exportCounterData, parseCounterImport, summarizeStreamSession } from "../src/lib/localFeatures.js";
 
 globalThis.localStorage = {
@@ -41,6 +42,19 @@ const obsPath = buildObsPath("zzz", { owner: "alice" }, preset);
 assert.match(obsPath, /theme=glass/);
 assert.match(obsPath, /title=PULL/);
 assert.match(obsPath, /credit=Entering/);
+
+localStorage.setItem("authUser", JSON.stringify({ username: "alice", role: "admin", token: "session-token" }));
+const originalFetch = globalThis.fetch;
+let obsRequestHeaders = null;
+globalThis.fetch = async (_url, options) => {
+  obsRequestHeaders = options.headers;
+  return { ok: true, status: 200, json: async () => ({ authenticated: true, main: {}, count: {} }) };
+};
+await fetchState("zzz", "obs", { owner: "alice" });
+globalThis.fetch = originalFetch;
+assert.equal(obsRequestHeaders["x-owner"], "alice");
+assert.equal(obsRequestHeaders.Authorization, "Bearer session-token");
+assert.ok(localStorage.getItem("authUser"), "OBS reads must preserve the active login session");
 
 const exported = exportCounterData({ owner: "alice", gameId: "zzz" }, {
   selected: ["Grace"],
