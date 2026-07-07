@@ -18,7 +18,7 @@ services:
       - key: CORS_ORIGIN
         sync: false
       - key: SESSION_SECRET
-        sync: false
+        generateValue: true
       - key: MONGODB_URI
         sync: false
       - key: MONGODB_DB
