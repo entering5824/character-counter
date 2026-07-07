@@ -7,47 +7,19 @@ services:
     startCommand: npm start
     healthCheckPath: /health
     envVars:
-      - key: NODE_ENV
-        value: production
-      - key: TRUST_PROXY
-        value: "true"
-      - key: REQUEST_BODY_LIMIT
-        value: 2mb
-      - key: SESSION_TTL_SECONDS
-        value: "604800"
-      - key: CORS_ORIGIN
-        sync: false
-      - key: SESSION_SECRET
-        generateValue: true
       - key: MONGODB_URI
         sync: false
       - key: MONGODB_DB
         value: gacha_counter_madeByEntering
-      - key: SENTRY_DSN
-        sync: false
-      - key: SENTRY_ENVIRONMENT
-        value: production
-      - key: REQUIRE_SENTRY
-        value: "false"
-
-  # Optional: run this as a separate Render Cron Job or move to GitHub Actions.
-  # It is intentionally outside the web process so backup failures do not affect live traffic.
-  - type: cron
-    name: character-counter-scheduled-backup
-    env: node
-    schedule: "17 */6 * * *"
-    buildCommand: npm ci
-    startCommand: npm run backup:scheduled
-    envVars:
-      - key: BACKUP_API_BASE
-        sync: false
-      - key: BACKUP_ADMIN_USERNAME
-        sync: false
-      - key: BACKUP_ADMIN_PASSWORD
-        sync: false
-      - key: BACKUP_OUTPUT_DIR
-        value: backups
-      - key: BACKUP_UPLOAD_URL
-        sync: false
-      - key: BACKUP_UPLOAD_TOKEN
-        sync: false
+      - key: MAIN_COLLECTION
+        value: game_states
+      - key: COUNT_COLLECTION
+        value: counter_summaries
+      - key: USERS_COLLECTION
+        value: users
+      - key: LINK_COLLECTION
+        value: character_equipment_links
+      - key: EVENTS_COLLECTION
+        value: analytics_events
+      - key: STATE_DOC_ID
+        value: default

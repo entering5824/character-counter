@@ -1,0 +1,149 @@
+{
+  "generatedAt": "2026-07-07T10:32:40.670Z",
+  "note": "DOM/CSS golden fixture manifest. Use this as lightweight CI guard before pixel-level Playwright screenshots.",
+  "cssHashes": {
+    "src/pages/Obs.css": "4544e4f17ac28728",
+    "src/pages/ObsLayout.css": "541567923783bc3b",
+    "src/pages/obs-css/obs.tokens.css": "b551d8f15acc5695",
+    "src/pages/obs-css/obs.components.css": "5ce8227b8f107a0e",
+    "src/pages/obs-css/obs.mode-compact.css": "d2236eb3f923b1a8",
+    "src/pages/obs-css/obs.performance.css": "89be9f7981f4b62b",
+    "src/pages/obs-css/obs.skin.cyber.css": "03e7d72f3b9c1ee2",
+    "src/pages/obs-css/obs.mode-wide-low-height.css": "d292e3c0b370b20b",
+    "src/pages/obs-css/obs.geometry.css": "ec8b3b387fe27949",
+    "src/pages/obs-css/obs.layout-wide.css": "876054d46bd867c1",
+    "src/pages/obs-css/obs.layout-compact.css": "6a2e4514b19c188a",
+    "src/pages/obs-css/obs.layout-sidebar.css": "88e7698777665b64",
+    "src/pages/obs-css/obs.layout-mini.css": "868e4f8b545deda1"
+  },
+  "fixtures": [
+    {
+      "mode": "wide",
+      "theme": "cyber",
+      "file": "wide-cyber.html",
+      "svg": "wide-cyber.svg",
+      "hash": "d163aee84e51d782",
+      "visualHash": "91459bce4b5d706a"
+    },
+    {
+      "mode": "wide",
+      "theme": "minimal",
+      "file": "wide-minimal.html",
+      "svg": "wide-minimal.svg",
+      "hash": "274e0fed34a69ce7",
+      "visualHash": "7a4bea19b738bae7"
+    },
+    {
+      "mode": "wide",
+      "theme": "glass",
+      "file": "wide-glass.html",
+      "svg": "wide-glass.svg",
+      "hash": "8b1def2234fdbd23",
+      "visualHash": "70ea182f677ca606"
+    },
+    {
+      "mode": "wide",
+      "theme": "gacha",
+      "file": "wide-gacha.html",
+      "svg": "wide-gacha.svg",
+      "hash": "d8c2102bf66c3c84",
+      "visualHash": "495a607deaeb32ee"
+    },
+    {
+      "mode": "compact",
+      "theme": "cyber",
+      "file": "compact-cyber.html",
+      "svg": "compact-cyber.svg",
+      "hash": "386e45c41a0f1572",
+      "visualHash": "e9a5c9b2a8be58ba"
+    },
+    {
+      "mode": "compact",
+      "theme": "minimal",
+      "file": "compact-minimal.html",
+      "svg": "compact-minimal.svg",
+      "hash": "2effb75acd9effa8",
+      "visualHash": "1ee37fe00b142f89"
+    },
+    {
+      "mode": "compact",
+      "theme": "glass",
+      "file": "compact-glass.html",
+      "svg": "compact-glass.svg",
+      "hash": "43cbd9d3f733c41e",
+      "visualHash": "35344ef010f7105f"
+    },
+    {
+      "mode": "compact",
+      "theme": "gacha",
+      "file": "compact-gacha.html",
+      "svg": "compact-gacha.svg",
+      "hash": "b34e6851bb1421fd",
+      "visualHash": "bdc096cfe5549e51"
+    },
+    {
+      "mode": "sidebar",
+      "theme": "cyber",
+      "file": "sidebar-cyber.html",
+      "svg": "sidebar-cyber.svg",
+      "hash": "eaa6d8600f0ad711",
+      "visualHash": "8adbb76a477b4c97"
+    },
+    {
+      "mode": "sidebar",
+      "theme": "minimal",
+      "file": "sidebar-minimal.html",
+      "svg": "sidebar-minimal.svg",
+      "hash": "a5bc67f18a73d471",
+      "visualHash": "b27630694fe5d16d"
+    },
+    {
+      "mode": "sidebar",
+      "theme": "glass",
+      "file": "sidebar-glass.html",
+      "svg": "sidebar-glass.svg",
+      "hash": "9be17afaa904e7c2",
+      "visualHash": "9e7d0e8f22636f7a"
+    },
+    {
+      "mode": "sidebar",
+      "theme": "gacha",
+      "file": "sidebar-gacha.html",
+      "svg": "sidebar-gacha.svg",
+      "hash": "9ba9d3746a81c3f1",
+      "visualHash": "144e5a4aeeaea942"
+    },
+    {
+      "mode": "mini",
+      "theme": "cyber",
+      "file": "mini-cyber.html",
+      "svg": "mini-cyber.svg",
+      "hash": "596211fbc0527714",
+      "visualHash": "8066a72a700d8d28"
+    },
+    {
+      "mode": "mini",
+      "theme": "minimal",
+      "file": "mini-minimal.html",
+      "svg": "mini-minimal.svg",
+      "hash": "5b3cd9d18fc5c828",
+      "visualHash": "8596ec949224b51c"
+    },
+    {
+      "mode": "mini",
+      "theme": "glass",
+      "file": "mini-glass.html",
+      "svg": "mini-glass.svg",
+      "hash": "77d7a5ce02f89b83",
+      "visualHash": "805e5438c211f3aa"
+    },
+    {
+      "mode": "mini",
+      "theme": "gacha",
+      "file": "mini-gacha.html",
+      "svg": "mini-gacha.svg",
+      "hash": "7c1f2f34facae467",
+      "visualHash": "6b56588ad5af4c75"
+    }
+  ]
+}

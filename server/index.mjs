@@ -2,9 +2,8 @@ import "dotenv/config";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
-import cors from "cors";
 import { captureException, flushSentry, initSentry } from "./sentry.mjs";
-import { assertProductionReadiness, createCorsOptions, getServerConfig } from "./config.mjs";
+import { assertProductionReadiness, getServerConfig } from "./config.mjs";
 import { createHttpMetrics } from "./observability.mjs";
 import { EVENTS_COLLECTION, closeDB, getDB } from "./db.mjs";
 import {
@@ -45,28 +44,29 @@ const serverConfig = getServerConfig();
 initSentry(serverConfig);
 assertProductionReadiness(serverConfig);
 const PORT = serverConfig.port;
-const MAIN_COLLECTION = serverConfig.collections.main;
-const COUNT_COLLECTION = serverConfig.collections.count;
-const USERS_COLLECTION = serverConfig.collections.users;
-const LINK_COLLECTION = serverConfig.collections.links;
-const OBS_PRESETS_COLLECTION = serverConfig.collections.obsPresets;
-const OBS_MARKETPLACE_COLLECTION = serverConfig.collections.obsMarketplace;
-const STREAM_SESSIONS_COLLECTION = serverConfig.collections.streamSessions;
-const MIGRATIONS_COLLECTION = serverConfig.collections.migrations;
+const mainCollectionName = serverConfig.collections.main;
+const countCollectionName = serverConfig.collections.count;
+const usersCollectionName = serverConfig.collections.users;
+const linkCollectionName = serverConfig.collections.links;
+const obsPresetCollectionName = serverConfig.collections.obsPresets;
+const obsMarketplaceCollectionName = serverConfig.collections.obsMarketplace;
+const streamSessionCollectionName = serverConfig.collections.streamSessions;
+const migrationsCollectionName = serverConfig.collections.migrations;
 const APP_STARTED_AT = Date.now();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DIST_DIR = path.resolve(__dirname, "../dist");
+const DIST_ASSETS_DIR = path.join(DIST_DIR, "assets");
 const INDEX_HTML = path.join(DIST_DIR, "index.html");
 const db = await getDB(); // Preload DB connection on startup to reduce cold start latency.
-const mainCol = db.collection(MAIN_COLLECTION);
-const countCol = db.collection(COUNT_COLLECTION);
-const usersCol = db.collection(USERS_COLLECTION);
-const linkCol = db.collection(LINK_COLLECTION);
-const obsPresetCol = db.collection(OBS_PRESETS_COLLECTION);
-const obsMarketplaceCol = db.collection(OBS_MARKETPLACE_COLLECTION);
-const streamSessionCol = db.collection(STREAM_SESSIONS_COLLECTION);
-const migrationsCol = db.collection(MIGRATIONS_COLLECTION);
+const mainCol = db.collection(mainCollectionName);
+const countCol = db.collection(countCollectionName);
+const usersCol = db.collection(usersCollectionName);
+const linkCol = db.collection(linkCollectionName);
+const obsPresetCol = db.collection(obsPresetCollectionName);
+const obsMarketplaceCol = db.collection(obsMarketplaceCollectionName);
+const streamSessionCol = db.collection(streamSessionCollectionName);
+const migrationsCol = db.collection(migrationsCollectionName);
 const eventsCol = db.collection(EVENTS_COLLECTION);
 const logEvent = createEventLogger(eventsCol);
 const logObsView = createObsViewLogger(logEvent);
@@ -108,7 +108,6 @@ if (legacyLinkIndex) await linkCol.dropIndex(legacyLinkIndex.name);
 const app = express();
 const httpMetrics = createHttpMetrics({ startedAt: APP_STARTED_AT });
 if (serverConfig.trustProxy) app.set("trust proxy", true);
-app.use(cors(createCorsOptions(serverConfig)));
 app.use((req, res, next) => {
   const requestId = req.headers["x-request-id"] || `${Date.now().toString(36)}-${Math.random().toString(16).slice(2, 8)}`;
   req.requestId = String(requestId).slice(0, 80);
@@ -800,12 +799,22 @@ app.get("/api/admin/analytics/summary", async (req, res) => {
 });
 
 // Serve built frontend in production environments (e.g. Render).
+app.use("/assets", express.static(DIST_ASSETS_DIR, { fallthrough: false }));
 app.use(express.static(DIST_DIR));
-app.get(/^(?!\/api).*/, (_req, res) => {
+app.get(/^(?!\/api).*/, (req, res) => {
+  if (path.extname(req.path)) {
+    res.status(404).end();
+    return;
+  }
   res.sendFile(INDEX_HTML);
 });
 
 app.use((error, req, res, _next) => {
+  const isMissingAsset = req.path.startsWith("/assets/") && error?.status === 404;
+  if (isMissingAsset) {
+    res.status(404).end();
+    return;
+  }
   console.error(`[server] ${req.requestId || "no-request-id"}`, error);
   captureException(error, { requestId: req.requestId, path: req.path, method: req.method });
   if (res.headersSent) return;
@@ -813,7 +822,11 @@ app.use((error, req, res, _next) => {
 });
 
 const server = app.listen(PORT, () => {
-  console.log(`Mongo API running at http://localhost:${PORT}`);
+  console.log(`[server] mode=${serverConfig.nodeEnv}`);
+  console.log(`[server] dist=${DIST_DIR}`);
+  console.log(`[server] db=${serverConfig.mongodbDb}`);
+  console.log(`[server] collections main=${mainCollectionName} count=${countCollectionName} users=${usersCollectionName} links=${linkCollectionName} events=${EVENTS_COLLECTION}`);
+  console.log(`[server] listening=http://localhost:${PORT}`);
 });
 
 async function shutdown(signal) {

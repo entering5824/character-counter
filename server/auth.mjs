@@ -1,11 +1,9 @@
 import crypto from "node:crypto";
 
-const TOKEN_TTL_SECONDS = Number(process.env.SESSION_TTL_SECONDS || 7 * 24 * 60 * 60);
-const configuredSessionSecret = process.env.SESSION_SECRET || process.env.JWT_SECRET;
-if (process.env.NODE_ENV === "production" && !configuredSessionSecret) {
-  throw new Error("SESSION_SECRET is required in production");
-}
-const SESSION_SECRET = configuredSessionSecret || "character-counter-dev-session-secret-change-me";
+const TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
+const runtimeSessionKey = crypto.randomBytes(32).toString("hex");
+
+console.warn("[auth] session memory secret is runtime-only and resets on restart.");
 
 function base64UrlEncode(value) {
   return Buffer.from(value).toString("base64url");
@@ -16,7 +14,7 @@ function base64UrlDecode(value) {
 }
 
 function sign(data) {
-  return crypto.createHmac("sha256", SESSION_SECRET).update(data).digest("base64url");
+  return crypto.createHmac("sha256", runtimeSessionKey).update(data).digest("base64url");
 }
 
 function safeEqualString(left, right) {

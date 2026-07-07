@@ -131,4 +131,4 @@ Trang public [`/showcase`](/showcase) trình bày các chỉ số sử dụng t�
 
 ## Latest production hardening
 
-See `docs/ENTERPRISE_PRODUCTION_PASS.md` for the latest pass covering Playwright pixel-diff, scheduled backups outside the web process, Sentry integration, and detailed RBAC.
+See `docs/ENTERPRISE_PRODUCTION_PASS.md` for the latest pass covering Playwright pixel-diff, runtime/static hardening, and detailed RBAC.

@@ -11,17 +11,12 @@ const collectionNames = {
   count: process.env.COUNT_COLLECTION || "counter_summaries",
   link: process.env.LINK_COLLECTION || "character_equipment_links",
 };
-const dnsServers = (process.env.MONGODB_DNS_SERVERS || "1.1.1.1,8.8.8.8")
-  .split(",")
-  .map((value) => value.trim())
-  .filter(Boolean);
+const DEFAULT_DNS_SERVERS = Object.freeze(["1.1.1.1", "8.8.8.8"]);
 
-if (dnsServers.length > 0) {
-  try {
-    dns.setServers(dnsServers);
-  } catch {
-    // Fall back to the system resolver when the configured servers are invalid.
-  }
+try {
+  dns.setServers([...DEFAULT_DNS_SERVERS]);
+} catch {
+  // Continue with the system resolver when the runtime rejects the fallback list.
 }
 
 const client = new MongoClient(uri);

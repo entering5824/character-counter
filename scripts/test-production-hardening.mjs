@@ -1,37 +1,22 @@
 import assert from "node:assert/strict";
-import { createCorsOptions, getProductionReadinessIssues, getServerConfig } from "../server/config.mjs";
+import { getProductionReadinessIssues, getServerConfig } from "../server/config.mjs";
 import { createHttpMetrics } from "../server/observability.mjs";
 import { BACKUP_VERSION, computeBackupChecksum, validateBackupPayload } from "../server/ops.mjs";
 
 const devConfig = getServerConfig({ NODE_ENV: "development" });
 assert.equal(devConfig.port, 8787);
 assert.deepEqual(getProductionReadinessIssues(devConfig), ["MONGODB_URI is required."]);
+assert.equal(devConfig.requestBodyLimit, "2mb");
+assert.equal(devConfig.rateLimits.write, 240);
 
 const prodConfig = getServerConfig({
   NODE_ENV: "production",
   PORT: "99999",
   MONGODB_URI: "mongodb://example",
-  SESSION_SECRET: "01234567890123456789012345678901",
-  CORS_ORIGIN: "https://example.com,https://admin.example.com",
-  RATE_LIMIT_WRITE: "300",
 });
 assert.equal(prodConfig.port, 65535);
-assert.equal(prodConfig.rateLimits.write, 300);
+assert.equal(prodConfig.trustProxy, true);
 assert.deepEqual(getProductionReadinessIssues(prodConfig), []);
-const strictSentryConfig = getServerConfig({
-  NODE_ENV: "production",
-  MONGODB_URI: "mongodb://example",
-  SESSION_SECRET: "01234567890123456789012345678901",
-  CORS_ORIGIN: "https://example.com",
-  REQUIRE_SENTRY: "true",
-});
-assert.match(getProductionReadinessIssues(strictSentryConfig).join(" "), /SENTRY_DSN/);
-const corsOptions = createCorsOptions(prodConfig);
-await new Promise((resolve, reject) => corsOptions.origin("https://example.com", (error, allowed) => (error ? reject(error) : allowed ? resolve() : reject(new Error("not allowed")))));
-await assert.rejects(
-  () => new Promise((resolve, reject) => corsOptions.origin("https://evil.example", (error) => (error ? reject(error) : resolve()))),
-  /CORS origin blocked/,
-);
 
 const backup = {
   version: BACKUP_VERSION,

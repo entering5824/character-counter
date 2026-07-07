@@ -3,16 +3,17 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 
-const API_BASE = String(process.env.BACKUP_API_BASE || process.env.VITE_API_BASE || "").replace(/\/$/, "");
-const USERNAME = process.env.BACKUP_ADMIN_USERNAME || process.env.ADMIN_USERNAME;
-const PASSWORD = process.env.BACKUP_ADMIN_PASSWORD || process.env.ADMIN_PASSWORD;
-const OUTPUT_DIR = process.env.BACKUP_OUTPUT_DIR || "backups";
-const UPLOAD_URL = process.env.BACKUP_UPLOAD_URL || "";
-const GAME = process.env.BACKUP_GAME || "";
-const OWNER = process.env.BACKUP_OWNER || "";
+function readOption(name, fallback = "") {
+  const prefix = `--${name}=`;
+  const inline = process.argv.find((arg) => arg.startsWith(prefix));
+  if (inline) return inline.slice(prefix.length);
+  const index = process.argv.indexOf(`--${name}`);
+  if (index >= 0) return process.argv[index + 1] || fallback;
+  return fallback;
+}
 
-function requireEnv(name, value) {
-  if (!value) throw new Error(`${name} is required`);
+function requireOption(name, value) {
+  if (!value) throw new Error(`--${name} is required`);
 }
 
 function buildQuery(params) {
@@ -25,7 +26,8 @@ function buildQuery(params) {
 }
 
 async function api(pathname, options = {}) {
-  const response = await fetch(`${API_BASE}${pathname}`, options);
+  const { apiBase, ...requestOptions } = options;
+  const response = await fetch(`${apiBase}${pathname}`, requestOptions);
   if (!response.ok) {
     const body = await response.text().catch(() => "");
     throw new Error(`HTTP ${response.status} ${pathname}: ${body.slice(0, 500)}`);
@@ -34,35 +36,47 @@ async function api(pathname, options = {}) {
 }
 
 async function main() {
-  requireEnv("BACKUP_API_BASE", API_BASE);
-  requireEnv("BACKUP_ADMIN_USERNAME", USERNAME);
-  requireEnv("BACKUP_ADMIN_PASSWORD", PASSWORD);
+  const apiBase = String(readOption("base-url")).replace(/\/$/, "");
+  const username = readOption("username");
+  const password = readOption("password");
+  const outputDir = readOption("out-dir", "backups");
+  const uploadUrl = readOption("upload-url");
+  const uploadMethod = readOption("upload-method", "PUT");
+  const uploadToken = readOption("upload-token");
+  const game = readOption("game");
+  const owner = readOption("owner");
+
+  requireOption("base-url", apiBase);
+  requireOption("username", username);
+  requireOption("password", password);
 
   const login = await api("/api/auth/login", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ username: USERNAME, password: PASSWORD }),
+    body: JSON.stringify({ username, password }),
+    apiBase,
   });
   if (!login?.token) throw new Error("Login succeeded without a token");
 
-  const backup = await api(`/api/admin/ops/backup${buildQuery({ game: GAME, owner: OWNER })}`, {
+  const backup = await api(`/api/admin/ops/backup${buildQuery({ game, owner })}`, {
     headers: { authorization: `Bearer ${login.token}` },
+    apiBase,
   });
 
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const scopeSuffix = [backup.scope?.owner, backup.scope?.game].filter(Boolean).join("-") || "all";
   const filename = `character-counter-backup-${scopeSuffix}-${stamp}.json`;
-  await fs.mkdir(OUTPUT_DIR, { recursive: true });
-  const filePath = path.join(OUTPUT_DIR, filename);
+  await fs.mkdir(outputDir, { recursive: true });
+  const filePath = path.join(outputDir, filename);
   const body = `${JSON.stringify(backup, null, 2)}\n`;
   await fs.writeFile(filePath, body, "utf8");
 
-  if (UPLOAD_URL) {
-    const uploadResponse = await fetch(UPLOAD_URL, {
-      method: process.env.BACKUP_UPLOAD_METHOD || "PUT",
+  if (uploadUrl) {
+    const uploadResponse = await fetch(uploadUrl, {
+      method: uploadMethod,
       headers: {
         "content-type": "application/json",
-        ...(process.env.BACKUP_UPLOAD_TOKEN ? { authorization: `Bearer ${process.env.BACKUP_UPLOAD_TOKEN}` } : {}),
+        ...(uploadToken ? { authorization: `Bearer ${uploadToken}` } : {}),
       },
       body,
     });

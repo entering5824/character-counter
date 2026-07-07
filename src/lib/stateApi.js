@@ -1,6 +1,6 @@
 import { normalizeGameId } from "./games/registry.js";
 
-const API_BASE = import.meta.env.VITE_API_BASE || "";
+const API_BASE = "";
 const AUTH_STORAGE_KEY = "authUser";
 const REQUEST_TIMEOUT_MS = 30000;
 const RETRYABLE_STATUS = new Set([502, 503, 504]);

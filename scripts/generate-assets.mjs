@@ -4,8 +4,8 @@ import { GAME_IDS } from "../src/lib/games/registry.js";
 
 const projectRoot = path.resolve(process.cwd());
 const outputFile = path.join(projectRoot, "src", "lib", "assets.generated.json");
-const repository = process.env.ASSET_GITHUB_REPOSITORY || "entering5824/VeriAsStat";
-const ref = process.env.ASSET_GITHUB_REF || "main";
+const repository = "entering5824/VeriAsStat";
+const ref = "main";
 const treeApi = `https://api.github.com/repos/${repository}/git/trees/${encodeURIComponent(ref)}?recursive=1`;
 const imagePattern = /\.(webp|png|jpe?g|gif|svg)$/i;
 const extensionPriority = [".webp", ".png", ".jpg", ".jpeg", ".gif", ".svg"];
@@ -60,12 +60,10 @@ function listFiles(tree, directory) {
 }
 
 async function fetchRepositoryTree() {
-  const token = process.env.GITHUB_TOKEN || process.env.ASSET_GITHUB_TOKEN;
   const response = await fetch(treeApi, {
     headers: {
       Accept: "application/vnd.github+json",
       "User-Agent": "character-counter-asset-generator",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
   });
   if (!response.ok) throw new Error(`GitHub tree request failed: ${response.status}`);
