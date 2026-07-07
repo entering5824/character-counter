@@ -11,6 +11,8 @@ services:
         sync: false
       - key: MONGODB_DB
         value: gacha_counter_madeByEntering
+      - key: SESSION_SECRET
+        generateValue: true
       - key: MAIN_COLLECTION
         value: game_states
       - key: COUNT_COLLECTION

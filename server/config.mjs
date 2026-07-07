@@ -29,6 +29,7 @@ export function getServerConfig(env = process.env) {
     port: parsePositiveInteger(env.PORT, 8787, 1, 65_535),
     mongodbUri: clean(env.MONGODB_URI),
     mongodbDb: clean(env.MONGODB_DB, "gacha_counter_madeByEntering"),
+    sessionSecret: clean(env.SESSION_SECRET),
     trustProxy: isProduction,
     requestBodyLimit: "2mb",
     rateLimits: {
