@@ -8,6 +8,7 @@ import {
   setCharacterEquipmentMapping,
 } from "./constants.js";
 import { useGame } from "./gameContext.jsx";
+import { useAuth } from "./useAuth.js";
 import { normalizeGameId } from "./games/registry.js";
 import { normalizeScores, normalizeSelected } from "./scoreUtils.js";
 import { fetchState, patchCount, patchMain } from "./stateApi.js";
@@ -41,9 +42,11 @@ function readScores(gameId) {
 
 export function useSelectedCharacters(requestedGameId) {
   const { gameId: contextGameId } = useGame();
+  const { isAuthenticated } = useAuth();
   const gameId = normalizeGameId(requestedGameId ?? contextGameId);
   const [state, setState] = useState(() => ({ gameId, value: readSelected(gameId) }));
   const [hydratedGameId, setHydratedGameId] = useState(null);
+  const [writableGameId, setWritableGameId] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -55,6 +58,7 @@ export function useSelectedCharacters(requestedGameId) {
       .then((apiState) => {
         completeSyncOperation(readOperation);
         if (!active) return;
+        setWritableGameId(apiState?.authenticated ? gameId : null);
         const fromApi = apiState?.main?.selected;
         const value = Array.isArray(fromApi) ? normalizeSelected(gameId, fromApi) : localValue;
         setState({ gameId, value });
@@ -66,6 +70,7 @@ export function useSelectedCharacters(requestedGameId) {
       })
       .catch((error) => {
         if (active) setState({ gameId, value: localValue });
+        if (active) setWritableGameId(null);
         completeSyncOperation(readOperation, error);
       })
       .finally(() => {
@@ -83,7 +88,7 @@ export function useSelectedCharacters(requestedGameId) {
   }, [gameId, state]);
 
   useEffect(() => {
-    if (hydratedGameId !== gameId || state.gameId !== gameId) return;
+    if (!isAuthenticated || writableGameId !== gameId || hydratedGameId !== gameId || state.gameId !== gameId) return;
     const writeOperation = beginSyncOperation("write");
     patchMain({ selected: state.value }, gameId)
       .then(() => completeSyncOperation(writeOperation))
@@ -91,7 +96,7 @@ export function useSelectedCharacters(requestedGameId) {
         completeSyncOperation(writeOperation, error);
         console.warn("[sync] selected characters saved locally only", error);
       });
-  }, [gameId, hydratedGameId, state]);
+  }, [gameId, hydratedGameId, isAuthenticated, state, writableGameId]);
 
   const setSelected = useCallback((nextValue) => {
     setState((current) => {
@@ -106,9 +111,11 @@ export function useSelectedCharacters(requestedGameId) {
 
 export function useScores(requestedGameId) {
   const { gameId: contextGameId } = useGame();
+  const { isAuthenticated } = useAuth();
   const gameId = normalizeGameId(requestedGameId ?? contextGameId);
   const [state, setState] = useState(() => ({ gameId, value: readScores(gameId) }));
   const [hydratedGameId, setHydratedGameId] = useState(null);
+  const [writableGameId, setWritableGameId] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -120,6 +127,7 @@ export function useScores(requestedGameId) {
       .then((apiState) => {
         completeSyncOperation(readOperation);
         if (!active) return;
+        setWritableGameId(apiState?.authenticated ? gameId : null);
         const fromApi = apiState?.main?.scores;
         const value = fromApi && typeof fromApi === "object"
           ? normalizeScores(gameId, fromApi)
@@ -133,6 +141,7 @@ export function useScores(requestedGameId) {
       })
       .catch((error) => {
         if (active) setState({ gameId, value: localValue });
+        if (active) setWritableGameId(null);
         completeSyncOperation(readOperation, error);
       })
       .finally(() => {
@@ -150,7 +159,7 @@ export function useScores(requestedGameId) {
   }, [gameId, state]);
 
   useEffect(() => {
-    if (hydratedGameId !== gameId || state.gameId !== gameId) return;
+    if (!isAuthenticated || writableGameId !== gameId || hydratedGameId !== gameId || state.gameId !== gameId) return;
     const writeOperation = beginSyncOperation("write");
     Promise.all([
       patchMain({ scores: state.value }, gameId),
@@ -166,7 +175,7 @@ export function useScores(requestedGameId) {
         completeSyncOperation(writeOperation, error);
         console.warn("[sync] scores saved locally only", error);
       });
-  }, [gameId, hydratedGameId, state]);
+  }, [gameId, hydratedGameId, isAuthenticated, state, writableGameId]);
 
   const setScores = useCallback((nextValue) => {
     setState((current) => {

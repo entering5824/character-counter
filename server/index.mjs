@@ -204,6 +204,7 @@ async function getReadScope(req) {
   return {
     ...requestScope,
     owner: authUser?.username ?? requestScope.owner,
+    authenticated: Boolean(authUser),
   };
 }
 
@@ -356,6 +357,7 @@ app.get("/api/state", async (req, res) => {
     : (Array.isArray(mainDoc?.selected) ? mainDoc.selected : undefined);
 
   res.json({
+    authenticated: Boolean(scope.authenticated),
     main: {
       selected: sharedSelected,
       scores: mainDoc?.scores ?? undefined,

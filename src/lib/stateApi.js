@@ -14,6 +14,12 @@ function getStoredAuth() {
   }
 }
 
+function clearRejectedAuth() {
+  if (!getStoredAuth()?.token) return;
+  localStorage.removeItem(AUTH_STORAGE_KEY);
+  window.dispatchEvent(new Event("auth:unauthorized"));
+}
+
 function getScopeHeaders(gameId, explicitScope) {
   const headers = gameId ? { "x-game": normalizeGameId(gameId) } : {};
 
@@ -117,11 +123,13 @@ export async function pingHealth() {
 }
 
 export async function fetchState(gameId, view, scope) {
-  return request("/api/state", {
+  const state = await request("/api/state", {
     gameId,
     scope,
     headers: view === "obs" ? { "x-view": "obs" } : undefined,
   });
+  if (state?.authenticated === false) clearRejectedAuth();
+  return state;
 }
 
 export async function patchMain(payload, gameId) {
