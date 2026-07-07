@@ -1,0 +1,18 @@
+
+/* OBS browser source must not carry a page/shell background. Keep only the inner cards/badges visible. */
+.obs-page,
+.obs-widget,
+.obs-widget.mode-compact,
+.obs-widget.mode-sidebar,
+.obs-widget.mode-mini {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+.obs-widget.mode-compact,
+.obs-widget.mode-sidebar,
+.obs-widget.mode-mini {
+  border-color: transparent !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+}

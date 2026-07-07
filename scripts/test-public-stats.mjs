@@ -6,7 +6,7 @@ import {
 } from "../server/public-stats.mjs";
 import { createFixedWindowRateLimiter } from "../server/rate-limit.mjs";
 
-assert.ok(buildStreamerCountPipeline("Admin").some((stage) => stage.$count === "count"));
+assert.ok(buildStreamerCountPipeline().some((stage) => stage.$count === "count"));
 assert.ok(buildPublicEventStatsPipeline(new Date()).some((stage) => stage.$facet));
 
 const usersCollection = {
@@ -27,7 +27,7 @@ const eventsCollection = {
     };
   },
 };
-const stats = await getPublicStats(usersCollection, eventsCollection, "admin");
+const stats = await getPublicStats(usersCollection, eventsCollection);
 assert.deepEqual(Object.keys(stats), ["totalUniqueStreamers", "totalPullsTracked", "activeLast7Days", "since"]);
 assert.deepEqual(stats.totalPullsTracked, { zzz: 99, gi: 5, hsr: 0, ww: 0 });
 assert.equal(JSON.stringify(stats).includes("owner"), false);

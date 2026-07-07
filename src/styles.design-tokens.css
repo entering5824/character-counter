@@ -1,0 +1,86 @@
+:root {
+  color-scheme: dark;
+  --cc-bg-base: #08090d;
+  --cc-bg-muted: #0c0d12;
+  --cc-bg-surface: rgba(18, 20, 28, 0.78);
+  --cc-bg-elevated: rgba(25, 28, 38, 0.86);
+  --cc-bg-glass: rgba(255, 255, 255, 0.035);
+  --cc-border-default: rgba(255, 255, 255, 0.075);
+  --cc-border-soft: rgba(255, 255, 255, 0.045);
+  --cc-border-active: rgba(148, 163, 184, 0.34);
+  --cc-text-primary: #f8fafc;
+  --cc-text-secondary: #a7adbb;
+  --cc-text-muted: #6f7687;
+  --cc-accent-violet: #8b5cf6;
+  --cc-accent-violet-soft: rgba(139, 92, 246, 0.16);
+  --cc-accent-cyan: #38bdf8;
+  --cc-accent-cyan-soft: rgba(56, 189, 248, 0.14);
+  --cc-accent-rose: #fb7185;
+  --cc-game-accent: var(--cc-accent-cyan);
+  --cc-game-accent-2: var(--cc-accent-violet);
+  --cc-game-accent-soft: var(--cc-accent-cyan-soft);
+  --cc-font-body-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --cc-font-display-family: Rajdhani, "Chakra Petch", "Space Grotesk", Inter, ui-sans-serif, system-ui, sans-serif;
+  --cc-danger: #f43f5e;
+  --cc-success: #34d399;
+  --cc-warning: #fbbf24;
+  --cc-space-1: 4px;
+  --cc-space-2: 8px;
+  --cc-space-3: 12px;
+  --cc-space-4: 16px;
+  --cc-space-5: 20px;
+  --cc-space-6: 24px;
+  --cc-space-8: 32px;
+  --cc-radius-1: 8px;
+  --cc-radius-2: 10px;
+  --cc-radius-3: 14px;
+  --cc-radius-4: 20px;
+  --cc-radius-card: 22px;
+  --cc-motion-fast: 140ms;
+  --cc-motion-normal: 220ms;
+  --cc-motion-slow: 360ms;
+  --cc-ease-out: cubic-bezier(.16,1,0.3,1);
+  --cc-shadow-sm: 0 10px 28px rgba(0,0,0,.24);
+  --cc-shadow-lg: 0 22px 70px rgba(0,0,0,.42);
+  --cc-shadow-glow: 0 22px 80px color-mix(in srgb, var(--cc-game-accent) 10%, transparent), 0 12px 42px color-mix(in srgb, var(--cc-game-accent-2) 9%, transparent);
+  --cc-font-label: 12px;
+  --cc-font-body: 14px;
+  --cc-font-stat: clamp(26px,2.4vw,40px);
+  --cc-font-title: clamp(24px,2.4vw,34px);
+  --cc-header-height: 52px;
+  --cc-glow-violet: 0 0 0 1px rgba(139,92,246,.18), 0 18px 60px rgba(139,92,246,.10);
+  --cc-glow-cyan: 0 0 0 1px rgba(56,189,248,.18), 0 18px 60px rgba(56,189,248,.10);
+  --cc-glow-game: 0 0 0 1px color-mix(in srgb, var(--cc-game-accent) 24%, transparent), 0 18px 60px color-mix(in srgb, var(--cc-game-accent) 12%, transparent);
+}
+
+/* Astryx themes only map their component contract to the app tokens. */
+[data-astryx-theme="gothic"] {
+  --color-background-body: var(--cc-bg-base);
+  --color-background-surface: var(--cc-bg-surface);
+  --color-background-card: var(--cc-bg-elevated);
+  --color-background-muted: rgba(255, 255, 255, 0.04);
+  --color-background-popover: rgba(17, 19, 27, 0.98);
+  --color-text-primary: var(--cc-text-primary);
+  --color-text-secondary: var(--cc-text-secondary);
+  --color-text-disabled: var(--cc-text-muted);
+  --color-accent: var(--cc-game-accent);
+  --color-accent-muted: var(--cc-game-accent-soft);
+  --color-text-accent: #ddd6fe;
+  --color-icon-accent: #c4b5fd;
+  --color-border: var(--cc-border-default);
+  --color-border-emphasized: var(--cc-border-active);
+  --color-shadow: rgba(0,0,0,.6);
+}
+
+.cc-density-compact .cc-character-card,
+.cc-density-compact .cc-card-density-target {
+  padding: 0.75rem !important;
+}
+
+.cc-density-compact .cc-density-grid {
+  gap: 0.75rem !important;
+}
+
+.cc-density-spacious .cc-density-grid {
+  gap: 1.25rem !important;
+}

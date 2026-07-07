@@ -1,0 +1,50 @@
+@import url("https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Tomorrow:wght@600;700;800&display=swap");
+
+/* OBS overlay */
+.match-ui {
+  --obs-auto-gap: clamp(18px, 5vw, 44px);
+  --obs-pad-block: clamp(10px, 3.5vw, 32px);
+  --obs-pad-inline: clamp(10px, 3.5vw, 32px);
+  --obs-chamfer: clamp(10px, 2vw, 18px);
+  --obs-avatar-size: clamp(58px, 10vw, 108px);
+  --obs-engine-size: calc(var(--obs-avatar-size) * 0.57);
+  --obs-engine-frame: calc(var(--obs-avatar-size) * 0.76);
+  --obs-count-size: clamp(17px, 3.2vw, 34px);
+  --obs-count-stack-gap: clamp(4px, 1vw, 6px);
+  --obs-shape-border-width: clamp(3px, 0.7vw, 5px);
+  --obs-limited-mult: 1.2;
+  --obs-limited-size: calc(var(--obs-avatar-size) * var(--obs-limited-mult));
+  --obs-avatar-gap: clamp(10px, 2.2vw, 20px);
+  --obs-group-gap: clamp(22px, 7vw, 78px);
+  --obs-limited-gap: clamp(14px, 3.8vw, 30px);
+  --obs-standard-gap: clamp(20px, 5vw, 32px);
+  --obs-rowset-gap: clamp(16px, 5vw, 52px);
+  --obs-stat-size: clamp(28px, 6vw, 48px);
+  --obs-stats-gap: clamp(6px, 1.4vw, 10px);
+  --obs-engine-overlap-ratio: 0.316227766;
+  --obs-image-scale: 1.188;
+  font-family: "Tomorrow", "Rajdhani", ui-monospace, monospace;
+  font-feature-settings: "tnum" 1;
+  font-weight: 700;
+  font-synthesis: none;
+  box-sizing: border-box;
+  transform: scale(var(--obs-scale, 1));
+  transform-origin: top left;
+  display: flex;
+  align-items: center;
+  align-content: flex-start;
+  flex-wrap: wrap;
+  gap: var(--obs-gap, var(--obs-auto-gap));
+  background: transparent;
+  padding: var(--obs-pad-top, var(--obs-pad-block)) var(--obs-pad-inline) var(--obs-pad-block) var(--obs-pad-left, var(--obs-pad-inline));
+  width: 100vw;
+  max-width: 100%;
+  min-height: 100vh;
+  height: auto;
+  overflow: visible;
+}
+
+.match-ui,
+.match-ui * {
+  box-sizing: border-box;
+}

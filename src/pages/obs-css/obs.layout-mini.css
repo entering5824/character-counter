@@ -1,0 +1,115 @@
+/* Mini: readable telemetry and selected targets only. */
+.obs-widget.mode-mini {
+  --target-size: clamp(46px, 29vw, 68px);
+  --weapon-size: calc(var(--target-size) * 0.5);
+  --small-card-size: 0px;
+  --counter-size: clamp(18px, 7vw, 23px);
+  --gap: clamp(3px, 2.4vw, 8px);
+  --font-label: clamp(11px, 4.5vw, 14px);
+  --font-number: clamp(19px, 8vw, 26px);
+  --font-small: 10px;
+  display: flex;
+  flex-direction: column;
+  width: min(300px, 100vw);
+  padding: clamp(3px, 2vw, 7px);
+}
+
+.obs-widget.mode-mini .match-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0 !important;
+  gap: 3px;
+  padding: 4px;
+}
+
+.obs-widget.mode-mini .match-stats__header {
+  grid-column: 1 / -1;
+  padding: 2px 3px 4px;
+}
+
+.obs-widget.mode-mini .match-stats .stat {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  min-width: 0;
+  min-height: 38px;
+  padding: 2px;
+  text-align: center;
+}
+
+.obs-widget.mode-mini .stat__label-full {
+  display: none;
+}
+
+.obs-widget.mode-mini .stat__label-short,
+.obs-widget.mode-mini .match-stats__title-short {
+  display: inline;
+}
+
+.obs-widget.mode-mini .match-stats__title-full {
+  display: none;
+}
+
+.obs-widget.mode-mini .stat__value {
+  justify-self: center;
+}
+
+.obs-widget.mode-mini .stat-credit,
+.obs-widget.mode-mini .standard-group {
+  display: none;
+}
+
+.obs-widget.mode-mini .avatar-group {
+  display: block;
+  width: 100%;
+}
+
+.obs-widget.mode-mini .limited-group {
+  display: grid;
+  grid-template-columns: repeat(2, var(--target-footprint-width));
+  justify-content: center;
+  gap: var(--gap);
+}
+
+@media (max-width: 650px) {
+  .obs-widget.mode-compact .avatar-group {
+    grid-template-columns: 1fr;
+  }
+
+  .obs-widget.mode-compact .limited-group,
+  .obs-widget.mode-compact .standard-group {
+    justify-self: center;
+  }
+}
+
+@media (max-width: 160px) {
+  .obs-widget.mode-mini {
+    --target-size: clamp(44px, 43vw, 60px);
+    --weapon-size: 0px;
+    --target-overlap: 0px;
+    --gap: 2px;
+    padding: 2px;
+  }
+
+  .obs-widget.mode-mini .match-stats {
+    gap: 2px;
+    padding: 2px;
+  }
+
+  .obs-widget.mode-mini .wengine-shape--overlay,
+  .obs-widget.mode-mini .limited-pair__engine-slot,
+  .obs-widget.mode-mini .limited-pair__count-slot--engine {
+    display: none;
+  }
+
+  .obs-widget.mode-mini .limited-pair,
+  .obs-widget.mode-mini .limited-pair__character-slot {
+    width: var(--target-size);
+  }
+
+  .obs-widget.mode-mini .limited-pair {
+    height: calc(var(--target-size) + var(--pair-counter-reserve));
+  }
+}

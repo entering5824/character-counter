@@ -1,0 +1,81 @@
+const CACHE_VERSION = 'v4-production-grade';
+const STATIC_CACHE = `character-counter-static-${CACHE_VERSION}`;
+const RUNTIME_CACHE = `character-counter-runtime-${CACHE_VERSION}`;
+const CORE_ASSETS = ['/', '/index.html'];
+const MAX_RUNTIME_ITEMS = 160;
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(STATIC_CACHE).then((cache) => cache.addAll(CORE_ASSETS)).catch(() => undefined));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) => Promise.all(
+      keys
+        .filter((key) => key.startsWith('character-counter-') && ![STATIC_CACHE, RUNTIME_CACHE].includes(key))
+        .map((key) => caches.delete(key)),
+    )),
+  );
+  self.clients.claim();
+});
+
+function isApiRequest(url) {
+  return url.pathname.startsWith('/api/') || url.pathname === '/health';
+}
+
+function shouldRuntimeCache(request) {
+  const url = new URL(request.url);
+  if (request.method !== 'GET') return false;
+  if (isApiRequest(url)) return false;
+  return ['image', 'font', 'style', 'script'].includes(request.destination)
+    || /\.(png|jpe?g|webp|avif|svg|gif|woff2?|css|js)$/i.test(url.pathname);
+}
+
+async function trimCache(cacheName, maxItems) {
+  const cache = await caches.open(cacheName);
+  const keys = await cache.keys();
+  if (keys.length <= maxItems) return;
+  await Promise.all(keys.slice(0, keys.length - maxItems).map((key) => cache.delete(key)));
+}
+
+async function staleWhileRevalidate(request) {
+  const cached = await caches.match(request);
+  const networkFetch = fetch(request)
+    .then(async (response) => {
+      if (response && (response.ok || response.type === 'opaque')) {
+        const copy = response.clone();
+        const cache = await caches.open(RUNTIME_CACHE);
+        await cache.put(request, copy);
+        await trimCache(RUNTIME_CACHE, MAX_RUNTIME_ITEMS);
+      }
+      return response;
+    })
+    .catch(() => cached);
+  return cached || networkFetch;
+}
+
+async function networkFirstNavigation(request) {
+  try {
+    const response = await fetch(request);
+    if (response?.ok) {
+      const cache = await caches.open(STATIC_CACHE);
+      await cache.put('/index.html', response.clone());
+    }
+    return response;
+  } catch {
+    return (await caches.match('/index.html')) || Response.error();
+  }
+}
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (isApiRequest(url)) return;
+  if (request.mode === 'navigate') {
+    event.respondWith(networkFirstNavigation(request));
+    return;
+  }
+  if (!shouldRuntimeCache(request)) return;
+  event.respondWith(staleWhileRevalidate(request));
+});

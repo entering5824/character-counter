@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import {
   createGameCatalog,
@@ -10,16 +10,19 @@ import {
 import { normalizeScores, normalizeSelected } from "../lib/scoreUtils.js";
 import { fetchState } from "../lib/stateApi.js";
 import { readObsScope } from "../lib/obsUrl.js";
-import { OBS_LAYOUT_MODES, resolveObsLayoutMode } from "../lib/obsLayout.js";
+import { calculateObsFitScale, OBS_LAYOUT_MODES, resolveObsLayoutMode } from "../lib/obsLayout.js";
 import BorderGlow from "../components/BorderGlow.jsx";
 import ShinyText from "../components/ShinyText.jsx";
 import "./Obs.css";
+import { handleImageFallback } from "../lib/assets.js";
+import { OBS_THEMES as OBS_THEME_OPTIONS } from "../lib/obsPresets.js";
 import "./ObsLayout.css";
 
 const OPAQUE_ALPHA_MIN = 128;
 const DOMINANT_COLOR_SAMPLE_SIZE = 48;
 const DOMINANT_COLOR_SATURATION = 1.45;
 const OBS_POLL_INTERVAL_MS = 2500;
+const OBS_THEMES = new Set(OBS_THEME_OPTIONS.map((theme) => theme.id));
 const OBS_ENGINE_OVERLAP_RATIO = 0.316227766;
 const OBS_IMAGE_SCALE = 1.188;
 const dominantColorCache = new Map();
@@ -56,6 +59,51 @@ function useObsLayoutMode(rootRef, forcedMode) {
   }, [forcedMode, rootRef]);
 
   return forcedMode ?? autoMode;
+}
+
+function useObsViewportFit(rootRef, widgetRef, requestedScale, dependencies) {
+  const [fitScale, setFitScale] = useState(1);
+
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const widget = widgetRef.current;
+    if (!root || !widget) return undefined;
+
+    let frame = 0;
+    const updateFit = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        // OBS/Chromium can report a root box a pixel or two larger than the
+        // actual Browser Source viewport (notably with device scaling).
+        const viewportWidth = Math.min(root.clientWidth || window.innerWidth, window.innerWidth);
+        const viewportHeight = Math.min(root.clientHeight || window.innerHeight, window.innerHeight);
+        const contentWidth = widget.scrollWidth;
+        const contentHeight = widget.scrollHeight;
+        const nextFit = calculateObsFitScale(
+          viewportWidth,
+          viewportHeight,
+          contentWidth,
+          contentHeight,
+          requestedScale,
+        );
+        setFitScale((current) => (Math.abs(current - nextFit) < 0.001 ? current : nextFit));
+      });
+    };
+
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(updateFit);
+    observer?.observe(root);
+    observer?.observe(widget);
+    window.addEventListener("resize", updateFit);
+    updateFit();
+
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", updateFit);
+    };
+  }, [dependencies, requestedScale, rootRef, widgetRef]);
+
+  return fitScale;
 }
 
 function loadDominantOpaqueColor(src) {
@@ -240,7 +288,7 @@ const ObsLimitPair = memo(function ObsLimitPair({
             className={`avatar-shape avatar-shape--limited ${rankClass}`}
             style={{ "--shape-accent": accent, "--shape-border": charBorder }}
           >
-            <img src={character.image} alt={character.name} />
+            <img src={character.image} alt={character.name} onError={handleImageFallback} />
           </div>
           <div className="limited-pair__count-slot limited-pair__count-slot--char limited-pair__counter">
             <CountBadge value={score} />
@@ -252,7 +300,7 @@ const ObsLimitPair = memo(function ObsLimitPair({
             className={`wengine-shape wengine-shape--overlay ${rankClass}`}
             style={{ "--shape-accent": engineAccent, "--shape-border": engineBorder }}
           >
-            <img src={equipment.image} alt="" className="wengine-inline" />
+            <img src={equipment.image} alt="" className="wengine-inline" onError={handleImageFallback} />
           </div>
           <div className="limited-pair__count-slot limited-pair__count-slot--engine limited-pair__counter">
             <CountBadge value={equipmentScore} />
@@ -304,7 +352,7 @@ const ObsAvatarRow = memo(function ObsAvatarRow({
           className={`avatar-shape ${isLimited ? `avatar-shape--limited ${rankClass}` : "avatar-shape--standard"}`}
           style={{ "--shape-accent": accent, "--shape-border": charBorder }}
         >
-          <img src={character.image} alt={character.name} />
+          <img src={character.image} alt={character.name} onError={handleImageFallback} />
         </div>
         <CountBadge value={score} />
       </div>
@@ -331,6 +379,7 @@ function ObsGame({ gameId }) {
   const { scores, selected } = useObsRemoteState(gameId, catalog, obsScope);
   const { limitedChars, standardTop, standardBottom } = useObsCharacterGroups(selected, catalog);
   const rootRef = useRef(null);
+  const widgetRef = useRef(null);
 
   const obsConfig = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
@@ -342,6 +391,9 @@ function ObsGame({ gameId }) {
     const animateRank = params.get("animate") === "1" || params.get("animate") === "true";
     const requestedMode = params.get("mode")?.toLowerCase();
     const normalizedMode = requestedMode === "compact-hud" ? "compact" : requestedMode;
+    const requestedTheme = params.get("theme")?.toLowerCase() || "cyber";
+    const title = String(params.get("title") || "PULL TRACKER").slice(0, 40);
+    const credit = String(params.get("credit") || "").slice(0, 40);
 
     return {
       scale: Number.isFinite(scale) && scale > 0 ? Math.min(2, Math.max(0.5, scale)) : 1,
@@ -351,13 +403,22 @@ function ObsGame({ gameId }) {
       engines,
       animateRank,
       mode: OBS_LAYOUT_MODES.has(normalizedMode) ? normalizedMode : null,
+      theme: OBS_THEMES.has(requestedTheme) ? requestedTheme : "cyber",
+      title,
+      credit,
     };
   }, []);
   const layoutMode = useObsLayoutMode(rootRef, obsConfig.mode);
+  const fitDependencies = `${layoutMode}:${limitedChars.length}:${standardTop.length}:${standardBottom.length}:${obsConfig.stats}:${obsConfig.engines}`;
+  const fitScale = useObsViewportFit(rootRef, widgetRef, obsConfig.scale, fitDependencies);
 
   useEffect(() => {
     document.body.classList.add("obs-overlay");
-    return () => document.body.classList.remove("obs-overlay");
+    document.documentElement.classList.add("obs-overlay-document");
+    return () => {
+      document.body.classList.remove("obs-overlay");
+      document.documentElement.classList.remove("obs-overlay-document");
+    };
   }, []);
 
   useEffect(() => {
@@ -410,7 +471,7 @@ function ObsGame({ gameId }) {
   if (catalog.availableCharacters.length === 0) {
     return (
       <div ref={rootRef} className="obs-page">
-        <div className={`obs-widget match-ui mode-${layoutMode} has-stats`} data-layout-mode={layoutMode}>
+        <div className={`obs-widget match-ui mode-${layoutMode} obs-theme-${obsConfig.theme} has-stats`} data-layout-mode={layoutMode} data-obs-theme={obsConfig.theme}>
           <div className="match-stats">
             <div className="stat">Chưa có dữ liệu cho {catalog.config.label}</div>
           </div>
@@ -422,8 +483,11 @@ function ObsGame({ gameId }) {
   return (
     <div ref={rootRef} className="obs-page">
       <div
-        className={`obs-widget match-ui mode-${layoutMode}${obsConfig.stats ? " has-stats" : ""}`}
+        ref={widgetRef}
+        className={`obs-widget match-ui mode-${layoutMode} obs-theme-${obsConfig.theme}${obsConfig.stats ? " has-stats" : ""}`}
         data-layout-mode={layoutMode}
+        data-obs-theme={obsConfig.theme}
+        style={{ "--obs-fit-scale": fitScale }}
       >
         {obsConfig.stats ? (
           <BorderGlow
@@ -441,7 +505,7 @@ function ObsGame({ gameId }) {
             <div className="match-stats__header">
               <span className="match-stats__title">
                 <span className="match-stats__title-full">
-                  <ShinyText text="PULL TRACKER" speed={2} delay={0} color="#b5b5b5" shineColor="#ffffff" spread={120} direction="left" yoyo={false} pauseOnHover={false} disabled={false} />
+                  <ShinyText text={obsConfig.title} speed={2} delay={0} color="#b5b5b5" shineColor="#ffffff" spread={120} direction="left" yoyo={false} pauseOnHover={false} disabled={false} />
                 </span>
                 <span className="match-stats__title-short">Pull</span>
               </span>
@@ -452,17 +516,17 @@ function ObsGame({ gameId }) {
             <div className="stat rate"><span className="stat__label"><span className="stat__label-full">RATE</span><span className="stat__label-short">R</span></span><span className="stat__value">{winRate}%</span></div>
             <div className="stat multi"><span className="stat__label">X2</span><span className="stat__value">{scores.noDoi ?? 0}</span></div>
             <div className="stat multi"><span className="stat__label">X3</span><span className="stat__value">{scores.noBa ?? 0}</span></div>
-            <div className="stat-credit">By Entering</div>
+            {obsConfig.credit ? <div className="stat-credit">{obsConfig.credit}</div> : null}
           </div>
           </BorderGlow>
         ) : null}
 
         <div className="avatar-group">
-          <div className="limited-group obs-targets" aria-label="Limited characters">
+          <div className="limited-group obs-targets" aria-label="Nhân vật giới hạn">
             {limitedChars.map(renderAvatarRow)}
           </div>
 
-          <div className="standard-group obs-character-grid" aria-label="Standard characters">
+          <div className="standard-group obs-character-grid" aria-label="Nhân vật thường">
             <div className="avatar-rowset avatar-rowset--top">
               {standardTop.map(renderAvatarRow)}
             </div>

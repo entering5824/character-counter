@@ -1,0 +1,68 @@
+/* Wide: tracker | selected targets | 3x2 standard character grid. */
+.obs-widget.mode-wide {
+  --tracker-width: clamp(190px, 12.5vw, 240px);
+  --target-size: clamp(104px, 8vw, 136px);
+  --weapon-size: calc(var(--target-size) * 0.54);
+  --small-card-size: clamp(60px, 4.8vw, 78px);
+  --counter-size: clamp(20px, 1.6vw, 28px);
+  --gap: clamp(14px, 1.35vw, 24px);
+  --font-label: clamp(13px, 0.85vw, 16px);
+  --font-number: clamp(24px, 1.9vw, 34px);
+  --font-small: clamp(10px, 0.65vw, 12px);
+  display: grid;
+  grid-template-columns: var(--tracker-width) max-content;
+  align-items: end;
+}
+
+.obs-widget.mode-wide:not(.has-stats) {
+  grid-template-columns: max-content;
+}
+
+.obs-widget.mode-wide .obs-stat-glow {
+  grid-column: 1;
+  width: var(--tracker-width);
+  max-width: none;
+  margin: 0 !important;
+}
+
+.obs-widget.mode-wide .obs-stat-glow .match-stats {
+  width: 100%;
+  max-width: none;
+  margin: 0 !important;
+}
+
+.obs-widget.mode-wide .avatar-group {
+  grid-column: 2;
+  align-self: end;
+  display: grid;
+  grid-template-columns: max-content max-content;
+  gap: var(--gap);
+  align-items: end;
+  margin-top: auto;
+}
+
+.obs-widget.mode-wide:not(.has-stats) .avatar-group {
+  grid-column: 1;
+}
+
+.obs-widget.mode-wide .limited-group {
+  display: grid;
+  grid-template-columns: repeat(2, var(--target-footprint-width));
+  gap: var(--gap);
+  align-items: end;
+}
+
+.obs-widget.mode-wide .standard-group {
+  display: grid;
+  grid-template-rows: repeat(2, auto);
+  gap: var(--gap);
+  align-self: end;
+}
+
+.obs-widget.mode-wide .avatar-rowset {
+  display: grid;
+  grid-template-columns: repeat(3, var(--small-card-size));
+  gap: var(--gap);
+  min-height: 0;
+  justify-content: start;
+}

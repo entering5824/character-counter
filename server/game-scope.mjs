@@ -14,9 +14,10 @@ export function sanitizeGame(value) {
 }
 
 export function getScopeFromRequest(req) {
+  const headers = req?.headers ?? {};
+  const query = req?.query ?? {};
   return {
-    owner: sanitizeScopePart(req?.headers?.["x-owner"], "anonymous"),
-    poolId: sanitizeScopePart(req?.headers?.["x-pool-id"], "default"),
-    game: sanitizeGame(req?.headers?.["x-game"]),
+    owner: sanitizeScopePart(headers["x-owner"] ?? query.owner, "anonymous"),
+    game: sanitizeGame(headers["x-game"] ?? query.game),
   };
 }

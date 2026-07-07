@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import ShinyText from "./ShinyText.jsx";
 
 export default function Counter({
   value,
   onChange,
   ariaLabel,
+  size = "compact",
   step = 1,
   stepFast = 5,
   min = 0,
@@ -27,7 +29,7 @@ export default function Counter({
     onChange(delta);
     setFlash(delta > 0 ? "inc" : delta < 0 ? "dec" : "");
     window.clearTimeout(clearFlashRef.current);
-    clearFlashRef.current = window.setTimeout(() => setFlash(""), 160);
+    clearFlashRef.current = window.setTimeout(() => setFlash(""), delta > 0 ? 760 : 190);
   };
 
   const commitEdit = () => {
@@ -71,24 +73,21 @@ export default function Counter({
   return (
     <div
       className={[
-        "grid w-full min-w-0 overflow-hidden grid-cols-[34px_minmax(0,1fr)_34px] items-center gap-2 rounded-xl border border-zinc-700/70 bg-zinc-950/35 px-2 py-1.5",
-        "transition-[transform,background-color,border-color,box-shadow] duration-150",
-        flash === "inc"
-          ? "border-violet-400/70 bg-violet-500/15 shadow-[0_0_14px_rgba(124,58,237,0.2)]"
-          : "",
-        flash === "dec"
-          ? "border-rose-400/70 bg-rose-500/15 shadow-[0_0_12px_rgba(244,63,94,0.18)]"
-          : "",
+        size === "large" ? "cc-counter--large" : "cc-counter--compact",
+        "grid w-full min-w-0 overflow-hidden grid-cols-[34px_minmax(0,1fr)_34px] items-center gap-1 rounded-xl border border-white/[0.07] bg-white/[0.035] p-1 shadow-[inset_0_1px_0_rgba(255,255,255,.05)]",
+        "transition-all duration-200",
+        flash === "inc" ? "cc-counter--inc" : "",
+        flash === "dec" ? "border-rose-500/30 bg-rose-500/5" : "",
       ].join(" ")}
       aria-label={ariaLabel}
     >
       <button
         type="button"
         className={[
-          "inline-flex h-[34px] w-[34px] items-center justify-center rounded-xl",
-          "border border-zinc-700 bg-zinc-800/90 text-white font-black text-lg leading-none",
-          "transition-[transform,background-color,border-color] duration-100 select-none",
-          "hover:border-violet-400/70 hover:bg-zinc-700 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed",
+          "inline-flex h-8 w-8 items-center justify-center rounded-lg",
+          "bg-transparent text-zinc-300 font-semibold text-base leading-none",
+          "transition-all duration-100 select-none",
+          "hover:bg-white/[0.08] hover:text-zinc-100 active:scale-90 disabled:cursor-not-allowed disabled:opacity-35",
         ].join(" ")}
         disabled={decDisabled}
         onClick={(e) => applyDelta(-(e.shiftKey ? stepFast : step))}
@@ -104,7 +103,7 @@ export default function Counter({
           e.preventDefault();
           if (!decDisabled) applyDelta(-step);
         }}
-        aria-label="Giảm"
+        aria-label={`Giảm ${ariaLabel || "bộ đếm"}`}
       >
         −
       </button>
@@ -123,12 +122,12 @@ export default function Counter({
               cancelEdit();
             }
           }}
-          className="no-spinner min-w-0 bg-transparent text-center font-black tabular-nums text-[22px] leading-none text-zinc-100 outline-none"
+          className="no-spinner min-w-0 bg-transparent text-center font-black tabular-nums text-lg leading-none text-zinc-50 outline-none"
           aria-label={ariaLabel}
         />
       ) : (
         <div
-          className="min-w-0 overflow-hidden text-center font-black tabular-nums text-[22px] leading-none text-zinc-100 whitespace-nowrap cursor-text"
+          className="cc-counter-value group/value min-w-0 cursor-text overflow-hidden whitespace-nowrap text-center font-black tabular-nums text-lg leading-none text-zinc-50"
           aria-live="polite"
           role="button"
           tabIndex={0}
@@ -143,18 +142,35 @@ export default function Counter({
               setEditing(true);
             }
           }}
+          aria-label={`Sửa trực tiếp ${ariaLabel || "bộ đếm"}`}
+          aria-valuenow={Number(value ?? 0)}
         >
-          {value ?? 0}
+          <span className="cc-counter-value__number">
+            {flash === "inc" ? (
+              <ShinyText
+                key={`counter-shine-${value ?? 0}`}
+                text={String(value ?? 0)}
+                className="cc-counter-shine"
+                color="var(--cc-game-accent)"
+                shineColor="var(--cc-game-accent-2)"
+                speed={0.7}
+                delay={0}
+                yoyo={false}
+                spread={115}
+              />
+            ) : (value ?? 0)}
+          </span>
+          <span className="cc-counter-edit-hint" aria-hidden="true">✎</span>
         </div>
       )}
 
       <button
         type="button"
         className={[
-          "inline-flex h-[34px] w-[34px] items-center justify-center rounded-xl",
-          "border border-zinc-700 bg-zinc-800/90 text-white font-black text-lg leading-none",
-          "transition-[transform,background-color,border-color] duration-100 select-none",
-          "hover:border-violet-400/70 hover:bg-zinc-700 active:scale-95",
+          "inline-flex h-8 w-8 items-center justify-center rounded-lg",
+          "bg-transparent text-zinc-300 font-semibold text-base leading-none",
+          "transition-all duration-100 select-none",
+          "hover:bg-white/[0.06] hover:text-zinc-100 active:scale-90",
         ].join(" ")}
         onClick={(e) => applyDelta(e.shiftKey ? stepFast : step)}
         onPointerDown={(e) => {
@@ -168,11 +184,10 @@ export default function Counter({
           e.preventDefault();
           applyDelta(-step);
         }}
-        aria-label="Tăng"
+        aria-label={`Tăng ${ariaLabel || "bộ đếm"}`}
       >
         +
       </button>
     </div>
   );
 }
-

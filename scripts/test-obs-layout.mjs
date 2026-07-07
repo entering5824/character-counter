@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { resolveObsLayoutMode } from "../src/lib/obsLayout.js";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { calculateObsFitScale, resolveObsLayoutMode } from "../src/lib/obsLayout.js";
 
 const viewportCases = [
   { width: 1920, height: 1080, expected: "wide" },
@@ -20,7 +22,40 @@ for (const { width, height, expected } of viewportCases) {
   );
 }
 
-const layoutCss = await readFile(new URL("../src/pages/ObsLayout.css", import.meta.url), "utf8");
+const fitCases = [
+  { viewport: [1920, 1080], content: [1200, 600], requested: 1, expected: 1 },
+  { viewport: [1920, 200], content: [1600, 400], requested: 1, expected: 0.5 },
+  { viewport: [400, 800], content: [800, 600], requested: 1, expected: 0.5 },
+  { viewport: [800, 600], content: [800, 600], requested: 2, expected: 0.5 },
+];
+
+for (const { viewport, content, requested, expected } of fitCases) {
+  assert.equal(
+    calculateObsFitScale(...viewport, ...content, requested),
+    expected,
+    `${viewport.join("x")} should fit ${content.join("x")} at ${expected}`,
+  );
+}
+
+async function readCssWithLocalImports(url, seen = new Set()) {
+  const filePath = fileURLToPath(url);
+  if (seen.has(filePath)) return "";
+  seen.add(filePath);
+
+  const css = await readFile(url, "utf8");
+  const dir = dirname(filePath);
+  let expanded = css;
+
+  for (const match of css.matchAll(/@import\s+["'](\.\/[^"']+)["'];/g)) {
+    const importedPath = resolve(dir, match[1]);
+    const importedCss = await readCssWithLocalImports(pathToFileURL(importedPath), seen);
+    expanded += `\n/* expanded ${match[1]} */\n${importedCss}`;
+  }
+
+  return expanded;
+}
+
+const layoutCss = await readCssWithLocalImports(new URL("../src/pages/ObsLayout.css", import.meta.url));
 const obsSource = await readFile(new URL("../src/pages/Obs.jsx", import.meta.url), "utf8");
 
 for (const mode of ["wide", "compact", "sidebar", "mini"]) {
@@ -55,5 +90,20 @@ assert.match(
   /\.obs-widget \.limited-pair__engine-slot\s*\{[^}]*position:\s*absolute/s,
   "equipment slot must overlay inside its pair",
 );
+assert.match(
+  layoutCss,
+  /\.obs-widget \.limited-pair__engine-slot\s*\{[^}]*top:\s*calc\(var\(--target-size\) - var\(--weapon-size\)\)/s,
+  "equipment slot must be anchored to the character floor",
+);
+assert.match(
+  layoutCss,
+  /\.obs-widget\.mode-wide \.avatar-group\s*\{[^}]*align-items:\s*end/s,
+  "wide avatar clusters must share a bottom alignment",
+);
+assert.match(
+  layoutCss,
+  /\.obs-page\s*\{[^}]*overflow:\s*hidden/s,
+  "OBS page must clip overflow instead of exposing scrollbars",
+);
 
-console.log(`OBS layout checks passed (${viewportCases.length} viewport cases).`);
+console.log(`OBS layout checks passed (${viewportCases.length} viewport and ${fitCases.length} fit cases).`);

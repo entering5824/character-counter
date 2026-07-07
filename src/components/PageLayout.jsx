@@ -1,44 +1,51 @@
 import { Link } from "react-router-dom";
+import { Avatar } from "@astryxdesign/core/Avatar";
 import { useAuth } from "../lib/useAuth.js";
+import { useGame } from "../lib/gameContext.jsx";
+import { getGameAccentStyle } from "../lib/gameUi.js";
 
 export default function PageLayout({
   title,
   subtitle,
   backTo = "/",
-  backLabel = "← Back",
+  backLabel = "← Quay lại",
   actions = null,
+  isHome = false,
   children,
 }) {
   const { user, logout } = useAuth();
-  const showContext = !(backTo === "/" && backLabel === "Home" && title === "Character Counter");
+  const { gameId } = useGame();
+  const showContext = !isHome;
 
   return (
-    <div className="min-h-screen bg-black text-white">
-      <header className="border-b border-zinc-800 bg-black text-white shadow-[0_1px_0_rgba(255,255,255,0.04)]">
-        <div className="mx-auto flex h-[74px] w-full max-w-7xl items-center gap-8 px-4 max-[760px]:h-auto max-[760px]:flex-wrap max-[760px]:gap-3 max-[760px]:py-3">
-          <div className="flex min-w-0 flex-1 items-center gap-4">
+    <div className="app-canvas min-h-screen text-white" style={getGameAccentStyle(gameId)}>
+      <header className="sticky top-0 z-40 border-b border-white/[0.05] bg-[#08090d]/[0.76] text-white backdrop-blur-xl">
+        <div className="mx-auto flex h-[var(--cc-header-height)] w-full max-w-[1500px] items-center gap-3 px-7 max-md:h-auto max-md:flex-wrap max-md:gap-2 max-md:px-4 max-md:py-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <Link
               to="/"
-              className="shrink-0 text-[24px] font-black tracking-[-0.03em] text-white"
+              className="group flex shrink-0 items-center gap-2 rounded-full px-1.5 py-1 text-xs font-black leading-none tracking-[-0.03em] text-white/90 transition hover:bg-white/[0.05] hover:text-white"
+              aria-label="Về trang chủ Counter"
             >
-              counter<span className="align-top text-[10px] text-zinc-500">®</span>
+              <img src="/logo.png" alt="" className="h-5 w-5 rounded-full object-cover transition group-hover:scale-105" />
+              <span>Counter</span>
             </Link>
 
             {showContext ? (
               <>
                 <Link
                   to={backTo}
-                  className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-extrabold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 hover:text-white"
+                  className="cc-button-minimal shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold leading-none text-zinc-300 hover:text-white"
                 >
                   {backLabel}
                 </Link>
 
-                <div className="min-w-0 max-[560px]:hidden">
-                  <div className="truncate text-[14px] font-extrabold tracking-[-0.01em] text-white">
+                <div className="min-w-0 max-sm:hidden">
+                  <div className="truncate text-sm font-extrabold leading-tight tracking-[-0.02em] text-white">
                     {title}
                   </div>
                   {subtitle ? (
-                    <div className="truncate text-[10px] font-black uppercase tracking-[0.14em] text-zinc-500">
+                    <div className="mt-0.5 truncate text-[10px] font-bold uppercase leading-tight tracking-[0.14em] text-zinc-500">
                       {subtitle}
                     </div>
                   ) : null}
@@ -48,49 +55,42 @@ export default function PageLayout({
           </div>
 
           {actions ? (
-            <nav className="flex items-center justify-center gap-7 max-[760px]:order-3 max-[760px]:w-full max-[760px]:justify-start max-[760px]:overflow-x-auto">
+            <nav className="scrollbar-hidden flex items-center justify-center gap-2 max-md:order-3 max-md:w-full max-md:justify-start max-md:overflow-x-auto">
               {actions}
             </nav>
           ) : null}
 
-          <div className="ml-auto flex items-center gap-4 border-l border-zinc-800 pl-5 max-[760px]:ml-0 max-[760px]:border-l-0 max-[760px]:pl-0">
+          <div className="ml-auto flex items-center gap-1.5 pl-2 max-md:ml-0 max-md:pl-0">
             <button
               type="button"
-              className="relative grid h-10 w-10 place-items-center rounded-full text-zinc-400 transition hover:bg-zinc-900 hover:text-white"
-              aria-label="Notifications"
+              className="cc-button-minimal flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 hover:text-white"
+              onClick={() => window.dispatchEvent(new CustomEvent("cc:open-obs-help"))}
+              title="Mở lại hướng dẫn Overlay OBS"
+              aria-label="Hướng dẫn OBS"
             >
-              <svg
-                viewBox="0 0 24 24"
-                className="h-5 w-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
-              >
-                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 7h18s-3 0-3-7" />
-                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 17v-6" strokeLinecap="round" />
+                <circle cx="12" cy="7.5" r="0.5" fill="currentColor" stroke="none" />
               </svg>
-
-              <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-black" />
             </button>
 
             <button
               type="button"
               onClick={logout}
-              className="flex items-center gap-3 rounded-full px-1.5 py-1 transition hover:bg-zinc-900"
-              title="Logout"
+              className="flex items-center gap-2 rounded-full p-0.5 pr-2 transition hover:bg-white/[0.05]"
+              title="Đăng xuất"
+              aria-label={`Đăng xuất khỏi tài khoản ${user?.username ?? "khách"}`}
             >
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-sky-400 to-violet-600 text-sm font-black text-white">
-                {(user?.username ?? "U").slice(0, 1).toUpperCase()}
-              </span>
+              <Avatar name={user?.username ?? "Khách"} size={28} />
 
-              <span className="max-w-[140px] truncate text-sm font-extrabold text-white max-[520px]:hidden">
-                {user?.username ?? "Guest"}
+              <span className="max-w-[132px] truncate text-xs font-semibold text-zinc-300 max-sm:hidden">
+                {user?.username ?? "Khách"}
               </span>
 
               <svg
                 viewBox="0 0 24 24"
-                className="h-4 w-4 text-zinc-500 max-[520px]:hidden"
+                className="h-3.5 w-3.5 text-zinc-500 max-sm:hidden"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"
@@ -103,7 +103,7 @@ export default function PageLayout({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl px-4 py-5 max-sm:px-4">
+      <main className="mx-auto w-full max-w-[1500px] px-7 py-7 max-md:px-4 max-md:py-5">
         {children}
       </main>
     </div>

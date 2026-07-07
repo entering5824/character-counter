@@ -1,0 +1,136 @@
+/* Performance profile for OBS browser sources. Use ?animate=1 to restore spinning rank borders. */
+.stat {
+  text-shadow:
+    0 2px 0 rgba(0, 0, 0, var(--obs-shadow-strong, 0.8)),
+    0 5px 10px rgba(0, 0, 0, var(--obs-shadow-soft, 0.55));
+}
+
+.match-stats .win {
+  text-shadow:
+    0 0 6px rgba(0, 255, 65, 0.58),
+    0 3px 3px rgba(0, 0, 0, 0.86);
+}
+
+.match-stats .lose {
+  text-shadow:
+    0 0 6px rgba(255, 0, 110, 0.58),
+    0 3px 3px rgba(0, 0, 0, 0.86);
+}
+
+.match-stats .multi {
+  text-shadow:
+    0 0 7px rgba(255, 215, 0, 0.56),
+    2px 3px 0 rgba(0, 0, 0, 0.78);
+}
+
+.avatar-shape {
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.62),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+
+.avatar-shape--limited {
+  box-shadow:
+    0 7px 16px rgba(0, 0, 0, 0.5),
+    0 0 0 1px color-mix(in srgb, var(--shape-border, #fff) 40%, transparent),
+    0 0 18px color-mix(in srgb, var(--shape-border, #ffffff) 44%, transparent),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+
+.avatar-shape--limited.obs-rank-s,
+.avatar-shape--limited.obs-rank-a {
+  animation: none;
+  box-shadow:
+    0 7px 16px rgba(0, 0, 0, 0.52),
+    0 0 0 1px color-mix(in srgb, var(--obs-rank-ring) 38%, transparent),
+    0 0 22px color-mix(in srgb, var(--obs-rank-glow) 70%, transparent),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+}
+
+html[data-obs-animate="1"] .avatar-shape--limited.obs-rank-s,
+html[data-obs-animate="1"] .avatar-shape--limited.obs-rank-a {
+  animation: obs-border-spin 4s linear infinite;
+}
+
+.wengine-shape {
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.48),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+
+.wengine-shape--overlay {
+  box-shadow:
+    0 7px 15px rgba(0, 0, 0, 0.66),
+    0 0 0 1px color-mix(in srgb, var(--shape-border) 55%, transparent),
+    0 0 12px color-mix(in srgb, var(--shape-border) 34%, transparent);
+}
+
+.wengine-shape--overlay.obs-rank-s,
+.wengine-shape--overlay.obs-rank-a {
+  animation: none;
+  box-shadow:
+    0 7px 15px rgba(0, 0, 0, 0.66),
+    0 0 0 1px color-mix(in srgb, var(--obs-rank-ring) 32%, transparent),
+    0 0 14px color-mix(in srgb, var(--obs-rank-glow) 34%, transparent);
+}
+
+html[data-obs-animate="1"] .wengine-shape--overlay.obs-rank-s,
+html[data-obs-animate="1"] .wengine-shape--overlay.obs-rank-a {
+  animation: obs-border-spin 4s linear infinite;
+  animation-delay: -1.5s;
+}
+
+.obs-count-badge {
+  contain: paint;
+  box-shadow:
+    0 3px 9px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.limited-pair__count-slot--char .obs-count-badge,
+.avatar-stack.obs-rank-s .obs-count-badge,
+.avatar-stack.obs-rank-a .obs-count-badge {
+  box-shadow:
+    0 3px 9px rgba(0, 0, 0, 0.6),
+    0 0 10px color-mix(in srgb, var(--obs-rank-glow) 32%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.limited-pair__count-slot--engine .obs-count-badge {
+  box-shadow:
+    0 3px 9px rgba(0, 0, 0, 0.6),
+    0 0 9px color-mix(in srgb, var(--pair-engine-border, transparent) 24%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+@supports not (background: color-mix(in srgb, #fff 50%, #000)) {
+  .avatar-shape,
+  .avatar-shape--limited,
+  .wengine-shape,
+  .wengine-shape--overlay {
+    background: var(--shape-accent, #18181b);
+  }
+
+  .avatar-shape--limited.obs-rank-s,
+  .avatar-shape--limited.obs-rank-a,
+  .wengine-shape--overlay.obs-rank-s,
+  .wengine-shape--overlay.obs-rank-a {
+    border-color: var(--shape-border, rgba(255, 255, 255, 0.9));
+  }
+
+  .limited-pair__count-slot--char .obs-count-badge,
+  .limited-pair__count-slot--engine .obs-count-badge,
+  .avatar-stack.obs-rank-s .obs-count-badge,
+  .avatar-stack.obs-rank-a .obs-count-badge {
+    border-color: rgba(255, 255, 255, 0.55);
+  }
+}
+
+@supports not (property: --obs-border-angle) {
+  .avatar-shape--limited.obs-rank-s,
+  .avatar-shape--limited.obs-rank-a,
+  .wengine-shape--overlay.obs-rank-s,
+  .wengine-shape--overlay.obs-rank-a {
+    animation: none;
+  }
+}

@@ -1,0 +1,90 @@
+/* Compact: telemetry first, then targets and character grid. */
+.obs-widget.mode-compact,
+.obs-widget.mode-sidebar,
+.obs-widget.mode-mini {
+  background: linear-gradient(145deg, rgba(7, 13, 24, 0.94), rgba(12, 22, 35, 0.82));
+  border: 1px solid rgba(74, 213, 255, 0.56);
+  box-shadow: inset 3px 0 0 rgba(55, 217, 255, 0.88), 0 0 24px rgba(44, 203, 255, 0.17);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+.obs-widget.mode-compact {
+  --target-size: clamp(84px, 14vw, 112px);
+  --weapon-size: calc(var(--target-size) * 0.54);
+  --small-card-size: clamp(54px, 8vw, 66px);
+  --counter-size: clamp(20px, 2.7vw, 26px);
+  --gap: clamp(10px, 1.8vw, 16px);
+  --font-label: clamp(13px, 1.7vw, 16px);
+  --font-number: clamp(22px, 3.2vw, 30px);
+  --font-small: clamp(10px, 1.35vw, 12px);
+  display: flex;
+  flex-direction: column;
+}
+
+.obs-widget.mode-compact .match-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(54px, 1fr));
+  width: 100%;
+  max-width: none;
+  margin: 0 !important;
+  gap: 7px;
+  padding: 9px;
+}
+
+.obs-widget.mode-compact .obs-stat-glow,
+.obs-widget.mode-sidebar .obs-stat-glow,
+.obs-widget.mode-mini .obs-stat-glow {
+  width: 100%;
+  max-width: 100%;
+}
+
+.obs-widget.mode-compact .obs-stat-glow .match-stats,
+.obs-widget.mode-sidebar .obs-stat-glow .match-stats,
+.obs-widget.mode-mini .obs-stat-glow .match-stats {
+  margin: 0 !important;
+}
+
+.obs-widget.mode-compact .match-stats__header {
+  grid-column: 1 / -1;
+}
+
+.obs-widget.mode-compact .match-stats .stat {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  min-height: 46px;
+  padding: 5px;
+  text-align: center;
+}
+
+.obs-widget.mode-compact .stat__value {
+  justify-self: center;
+}
+
+.obs-widget.mode-compact .stat-credit {
+  display: none;
+}
+
+.obs-widget.mode-compact .avatar-group {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  gap: var(--gap);
+  align-items: start;
+}
+
+.obs-widget.mode-compact .limited-group {
+  display: grid;
+  grid-template-columns: repeat(2, var(--target-footprint-width));
+  gap: var(--gap);
+}
+
+.obs-widget.mode-compact .standard-group {
+  display: grid;
+  gap: var(--gap);
+}
+
+.obs-widget.mode-compact .avatar-rowset {
+  display: grid;
+  grid-template-columns: repeat(3, var(--small-card-size));
+  gap: var(--gap);
+  min-height: 0;
+}

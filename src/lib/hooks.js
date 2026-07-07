@@ -11,6 +11,7 @@ import { useGame } from "./gameContext.jsx";
 import { normalizeGameId } from "./games/registry.js";
 import { normalizeScores, normalizeSelected } from "./scoreUtils.js";
 import { fetchState, patchCount, patchMain } from "./stateApi.js";
+import { beginSyncOperation, completeSyncOperation } from "./syncStatus.js";
 
 const storageKey = (baseKey, gameId) => `${baseKey}:${gameId}`;
 
@@ -48,8 +49,11 @@ export function useSelectedCharacters(requestedGameId) {
     let active = true;
     const localValue = readSelected(gameId);
 
+    const readOperation = beginSyncOperation("read");
+
     fetchState(gameId)
       .then((apiState) => {
+        completeSyncOperation(readOperation);
         if (!active) return;
         const fromApi = apiState?.main?.selected;
         const value = Array.isArray(fromApi) ? normalizeSelected(gameId, fromApi) : localValue;
@@ -60,8 +64,9 @@ export function useSelectedCharacters(requestedGameId) {
           apiState?.main?.characterEquipment ?? apiState?.main?.characterWEngines ?? {},
         );
       })
-      .catch(() => {
+      .catch((error) => {
         if (active) setState({ gameId, value: localValue });
+        completeSyncOperation(readOperation, error);
       })
       .finally(() => {
         if (active) setHydratedGameId(gameId);
@@ -79,9 +84,13 @@ export function useSelectedCharacters(requestedGameId) {
 
   useEffect(() => {
     if (hydratedGameId !== gameId || state.gameId !== gameId) return;
-    patchMain({ selected: state.value }, gameId).catch(() => {
-      // Keep local fallback if API is unavailable.
-    });
+    const writeOperation = beginSyncOperation("write");
+    patchMain({ selected: state.value }, gameId)
+      .then(() => completeSyncOperation(writeOperation))
+      .catch((error) => {
+        completeSyncOperation(writeOperation, error);
+        console.warn("[sync] selected characters saved locally only", error);
+      });
   }, [gameId, hydratedGameId, state]);
 
   const setSelected = useCallback((nextValue) => {
@@ -105,8 +114,11 @@ export function useScores(requestedGameId) {
     let active = true;
     const localValue = readScores(gameId);
 
+    const readOperation = beginSyncOperation("read");
+
     fetchState(gameId)
       .then((apiState) => {
+        completeSyncOperation(readOperation);
         if (!active) return;
         const fromApi = apiState?.main?.scores;
         const value = fromApi && typeof fromApi === "object"
@@ -119,8 +131,9 @@ export function useScores(requestedGameId) {
           apiState?.main?.characterEquipment ?? apiState?.main?.characterWEngines ?? {},
         );
       })
-      .catch(() => {
+      .catch((error) => {
         if (active) setState({ gameId, value: localValue });
+        completeSyncOperation(readOperation, error);
       })
       .finally(() => {
         if (active) setHydratedGameId(gameId);
@@ -138,17 +151,21 @@ export function useScores(requestedGameId) {
 
   useEffect(() => {
     if (hydratedGameId !== gameId || state.gameId !== gameId) return;
-    patchMain({ scores: state.value }, gameId).catch(() => {
-      // Keep local fallback if API is unavailable.
-    });
-    patchCount({
-      win: Number(state.value.win ?? 0),
-      lose: Number(state.value.lose ?? 0),
-      x2: Number(state.value.noDoi ?? 0),
-      x3: Number(state.value.noBa ?? 0),
-    }, gameId).catch(() => {
-      // Keep local fallback if API is unavailable.
-    });
+    const writeOperation = beginSyncOperation("write");
+    Promise.all([
+      patchMain({ scores: state.value }, gameId),
+      patchCount({
+        win: Number(state.value.win ?? 0),
+        lose: Number(state.value.lose ?? 0),
+        x2: Number(state.value.noDoi ?? 0),
+        x3: Number(state.value.noBa ?? 0),
+      }, gameId),
+    ])
+      .then(() => completeSyncOperation(writeOperation))
+      .catch((error) => {
+        completeSyncOperation(writeOperation, error);
+        console.warn("[sync] scores saved locally only", error);
+      });
   }, [gameId, hydratedGameId, state]);
 
   const setScores = useCallback((nextValue) => {

@@ -1,0 +1,67 @@
+/* Sidebar: vertical telemetry, two targets, then a 2x3 standard grid. */
+.obs-widget.mode-sidebar {
+  --target-size: clamp(78px, 25vw, 98px);
+  --weapon-size: calc(var(--target-size) * 0.52);
+  --small-card-size: clamp(54px, 16vw, 66px);
+  --counter-size: clamp(20px, 5.5vw, 25px);
+  --gap: clamp(9px, 3vw, 14px);
+  --font-label: clamp(13px, 3.7vw, 15px);
+  --font-number: clamp(22px, 6vw, 28px);
+  --font-small: clamp(10px, 2.8vw, 12px);
+  display: flex;
+  flex-direction: column;
+}
+
+.obs-widget.mode-sidebar .match-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(360px, calc(100vw - (2 * var(--gap))));
+  max-width: 100%;
+  margin: 0 !important;
+  gap: 6px;
+  padding: 8px;
+}
+
+.obs-widget.mode-sidebar .match-stats__header {
+  grid-column: 1 / -1;
+}
+
+.obs-widget.mode-sidebar .match-stats .stat {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  min-height: 44px;
+  padding: 4px;
+  text-align: center;
+}
+
+.obs-widget.mode-sidebar .stat__value {
+  justify-self: center;
+}
+
+.obs-widget.mode-sidebar .stat-credit {
+  display: none;
+}
+
+.obs-widget.mode-sidebar .avatar-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  gap: var(--gap);
+}
+
+.obs-widget.mode-sidebar .limited-group {
+  display: grid;
+  grid-template-columns: repeat(2, var(--target-footprint-width));
+  gap: var(--gap);
+}
+
+.obs-widget.mode-sidebar .standard-group {
+  display: grid;
+  grid-template-columns: repeat(2, var(--small-card-size));
+  gap: var(--gap);
+}
+
+.obs-widget.mode-sidebar .avatar-rowset {
+  display: contents;
+}

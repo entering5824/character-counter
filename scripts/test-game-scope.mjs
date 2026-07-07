@@ -9,21 +9,19 @@ assert.equal(sanitizeGame(undefined), "zzz");
 
 assert.deepEqual(getScopeFromRequest({ headers: {} }), {
   owner: "anonymous",
-  poolId: "default",
   game: "zzz",
 });
 assert.deepEqual(getScopeFromRequest({
-  headers: { "x-owner": " alice ", "x-pool-id": " pulls ", "x-game": "gi" },
+  headers: { "x-owner": " alice ", "x-game": "gi" },
 }), {
   owner: "alice",
-  poolId: "pulls",
   game: "gi",
 });
 
-const obsPath = buildObsPath("zzz", { owner: "alice", poolId: "pulls" });
-assert.equal(obsPath, "/obs/zzz?mode=wide&scale=1&stats=1&engines=1&owner=alice&pool=pulls");
-assert.deepEqual(readObsScope("?owner=alice&pool=pulls"), { owner: "alice", poolId: "pulls" });
-assert.deepEqual(readObsScope("?owner=alice"), { owner: "alice", poolId: "default" });
+const obsPath = buildObsPath("zzz", { owner: "alice" });
+assert.equal(obsPath, "/obs/zzz?mode=wide&scale=1&stats=1&engines=1&owner=alice");
+assert.deepEqual(readObsScope("?owner=alice"), { owner: "alice" });
 assert.equal(readObsScope("?mode=wide"), null);
+assert.equal(obsPath.includes("pool"), false);
 
 console.log("[test-game-scope] all assertions passed");

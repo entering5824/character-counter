@@ -3,6 +3,7 @@ export const EVENT_TYPES = Object.freeze([
   "score_delta",
   "settings_change",
   "obs_view",
+  "admin_action",
 ]);
 
 const EVENT_TYPE_SET = new Set(EVENT_TYPES);
@@ -24,7 +25,6 @@ export function createEventLogger(eventsCollection) {
     const document = {
       ts: new Date(),
       owner: normalizeScopePart(scope?.owner, "anonymous"),
-      poolId: normalizeScopePart(scope?.poolId, "default"),
       game: normalizeScopePart(scope?.game, "zzz"),
       type,
       meta: meta && typeof meta === "object" && !Array.isArray(meta) ? { ...meta } : {},

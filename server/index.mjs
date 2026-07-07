@@ -3,7 +3,20 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import cors from "cors";
-import { EVENTS_COLLECTION, getDB } from "./db.mjs";
+import { captureException, flushSentry, initSentry } from "./sentry.mjs";
+import { assertProductionReadiness, createCorsOptions, getServerConfig } from "./config.mjs";
+import { createHttpMetrics } from "./observability.mjs";
+import { EVENTS_COLLECTION, closeDB, getDB } from "./db.mjs";
+import {
+  BACKUP_CONFIRM_PHRASE,
+  buildBackupSnapshot,
+  exportAuditEvents,
+  getMigrationState,
+  getOperationsHealth,
+  markMigrationRun,
+  restoreBackupSnapshot,
+  validateBackupPayload,
+} from "./ops.mjs";
 import { getScopeFromRequest } from "./game-scope.mjs";
 import {
   createEventLogger,
@@ -12,15 +25,35 @@ import {
   haveSameSelection,
 } from "./events.mjs";
 import { getAnalyticsSummary } from "./analytics.mjs";
+import {
+  MAX_MARKETPLACE_PRESETS,
+  MAX_PRESETS_PER_SCOPE,
+  MAX_STREAM_SESSIONS_PER_SCOPE,
+  sanitizeMarketplacePreset,
+  sanitizeMarketplaceReview,
+  sanitizeModerationPatch,
+  sanitizeObsPresetForServer,
+  sanitizeStreamSessionForServer,
+} from "./feature-sanitize.mjs";
 import { getPublicStats } from "./public-stats.mjs";
 import { createFixedWindowRateLimiter } from "./rate-limit.mjs";
+import { createSessionToken, getBearerToken, hashPassword, isPasswordHash, verifyPassword, verifySessionToken } from "./auth.mjs";
+import { PERMISSIONS, createSessionUser, getPermissionsForUser, hasPermission, normalizeRole, normalizeStatus, sanitizeRolePatch } from "./rbac.mjs";
+import { normalizeScores, normalizeSelected } from "../src/lib/scoreUtils.js";
 
-const PORT = Number(process.env.PORT || 8787);
-const MAIN_COLLECTION = process.env.MAIN_COLLECTION || "game_states";
-const COUNT_COLLECTION = process.env.COUNT_COLLECTION || "counter_summaries";
-const USERS_COLLECTION = process.env.USERS_COLLECTION || "users";
-const LINK_COLLECTION = process.env.LINK_COLLECTION || "character_equipment_links";
-const ADMIN_POOL_ID = "default";
+const serverConfig = getServerConfig();
+initSentry(serverConfig);
+assertProductionReadiness(serverConfig);
+const PORT = serverConfig.port;
+const MAIN_COLLECTION = serverConfig.collections.main;
+const COUNT_COLLECTION = serverConfig.collections.count;
+const USERS_COLLECTION = serverConfig.collections.users;
+const LINK_COLLECTION = serverConfig.collections.links;
+const OBS_PRESETS_COLLECTION = serverConfig.collections.obsPresets;
+const OBS_MARKETPLACE_COLLECTION = serverConfig.collections.obsMarketplace;
+const STREAM_SESSIONS_COLLECTION = serverConfig.collections.streamSessions;
+const MIGRATIONS_COLLECTION = serverConfig.collections.migrations;
+const APP_STARTED_AT = Date.now();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DIST_DIR = path.resolve(__dirname, "../dist");
@@ -30,28 +63,38 @@ const mainCol = db.collection(MAIN_COLLECTION);
 const countCol = db.collection(COUNT_COLLECTION);
 const usersCol = db.collection(USERS_COLLECTION);
 const linkCol = db.collection(LINK_COLLECTION);
+const obsPresetCol = db.collection(OBS_PRESETS_COLLECTION);
+const obsMarketplaceCol = db.collection(OBS_MARKETPLACE_COLLECTION);
+const streamSessionCol = db.collection(STREAM_SESSIONS_COLLECTION);
+const migrationsCol = db.collection(MIGRATIONS_COLLECTION);
 const eventsCol = db.collection(EVENTS_COLLECTION);
 const logEvent = createEventLogger(eventsCol);
 const logObsView = createObsViewLogger(logEvent);
-const publicStatsRateLimit = createFixedWindowRateLimiter({ limit: 30, windowMs: 60_000 });
+const publicStatsRateLimit = createFixedWindowRateLimiter({ limit: serverConfig.rateLimits.publicStats, windowMs: 60_000 });
+const authRateLimit = createFixedWindowRateLimiter({ limit: serverConfig.rateLimits.auth, windowMs: 60_000 });
+const writeRateLimit = createFixedWindowRateLimiter({ limit: serverConfig.rateLimits.write, windowMs: 60_000 });
 
-async function dropLegacyScopeIndex(collection) {
-  const legacyIndex = (await collection.indexes()).find((index) => {
-    const keys = Object.keys(index.key);
-    return keys.length === 2 && index.key.owner === 1 && index.key.poolId === 1;
-  });
-  if (legacyIndex) await collection.dropIndex(legacyIndex.name);
+async function dropLegacyPoolIndexes(collection) {
+  const legacyIndexes = (await collection.indexes()).filter((index) => Object.prototype.hasOwnProperty.call(index.key, "poolId"));
+  await Promise.all(legacyIndexes.map((index) => collection.dropIndex(index.name)));
 }
 
 await Promise.all([
-  mainCol.createIndex({ owner: 1, poolId: 1, game: 1 }),
-  countCol.createIndex({ owner: 1, poolId: 1, game: 1 }),
+  mainCol.createIndex({ owner: 1, game: 1 }),
+  countCol.createIndex({ owner: 1, game: 1 }),
   usersCol.createIndex({ username: 1 }, { unique: true }),
   linkCol.createIndex({ game: 1, character: 1 }, { unique: true }),
+  obsPresetCol.createIndex({ owner: 1, game: 1, id: 1 }),
+  obsPresetCol.createIndex({ owner: 1, updatedAt: -1 }),
+  obsMarketplaceCol.createIndex({ game: 1, status: 1, updatedAt: -1 }),
+  obsMarketplaceCol.createIndex({ id: 1 }, { unique: true }),
+  streamSessionCol.createIndex({ owner: 1, game: 1, startedAt: -1 }),
+  streamSessionCol.createIndex({ owner: 1, game: 1, id: 1 }),
+  migrationsCol.createIndex({ version: 1 }, { unique: true }),
   eventsCol.createIndex({ owner: 1, ts: -1 }),
   eventsCol.createIndex({ type: 1, ts: -1 }),
 ]);
-await Promise.all([dropLegacyScopeIndex(mainCol), dropLegacyScopeIndex(countCol)]);
+await Promise.all([dropLegacyPoolIndexes(mainCol), dropLegacyPoolIndexes(countCol), dropLegacyPoolIndexes(obsPresetCol), dropLegacyPoolIndexes(streamSessionCol)]);
 
 // The old unique {character: 1} index prevents the same character name from
 // existing in two games. Drop only that known legacy shape before replacing it.
@@ -63,24 +106,43 @@ const legacyLinkIndex = (await linkCol.indexes()).find((index) => (
 if (legacyLinkIndex) await linkCol.dropIndex(legacyLinkIndex.name);
 
 const app = express();
-app.use(cors());
-app.use(express.json());
+const httpMetrics = createHttpMetrics({ startedAt: APP_STARTED_AT });
+if (serverConfig.trustProxy) app.set("trust proxy", true);
+app.use(cors(createCorsOptions(serverConfig)));
+app.use((req, res, next) => {
+  const requestId = req.headers["x-request-id"] || `${Date.now().toString(36)}-${Math.random().toString(16).slice(2, 8)}`;
+  req.requestId = String(requestId).slice(0, 80);
+  res.setHeader("x-request-id", req.requestId);
+  res.setHeader("x-content-type-options", "nosniff");
+  res.setHeader("referrer-policy", "strict-origin-when-cross-origin");
+  res.setHeader("permissions-policy", "camera=(), microphone=(), geolocation=()");
+  if (req.path.startsWith("/api/")) res.setHeader("cache-control", "no-store");
+  next();
+});
+app.use(httpMetrics.middleware);
+app.use(express.json({ limit: serverConfig.requestBodyLimit }));
 
 app.get("/health", (_req, res) => {
-  res.status(200).json({ ok: true });
+  res.status(200).json({ ok: true, uptimeSeconds: Math.round((Date.now() - APP_STARTED_AT) / 1000) });
 });
 
 app.get("/api/public/stats", publicStatsRateLimit, async (_req, res) => {
-  return res.json(await getPublicStats(usersCol, eventsCol, ADMIN_USERNAME));
+  return res.json(await getPublicStats(usersCol, eventsCol));
 });
+
+function toSafeCount(value) {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric)) return 0;
+  return Math.min(99_999, Math.max(0, Math.trunc(numeric)));
+}
 
 function sanitizeCountInput(payload) {
   const next = {};
-  if (payload.win != null) next.win = Number(payload.win) || 0;
-  if (payload.lose != null) next.lose = Number(payload.lose) || 0;
-  if (payload.x2 != null) next.x2 = Number(payload.x2) || 0;
-  if (payload.x3 != null) next.x3 = Number(payload.x3) || 0;
-  if (payload.text != null) next.text = String(payload.text);
+  if (payload.win != null) next.win = toSafeCount(payload.win);
+  if (payload.lose != null) next.lose = toSafeCount(payload.lose);
+  if (payload.x2 != null) next.x2 = toSafeCount(payload.x2);
+  if (payload.x3 != null) next.x3 = toSafeCount(payload.x3);
+  if (payload.text != null) next.text = String(payload.text).slice(0, 240);
   return next;
 }
 
@@ -89,21 +151,77 @@ function sanitizeCredential(value) {
 }
 
 function createSession(user) {
+  return createSessionUser(user);
+}
+
+async function getAuthenticatedUser(req) {
+  const tokenPayload = verifySessionToken(getBearerToken(req));
+  if (!tokenPayload?.username) return null;
+  const user = await usersCol.findOne(
+    { username: tokenPayload.username },
+    { projection: { username: 1, role: 1, status: 1, permissions: 1 } },
+  );
+  if (!user) return null;
+  const session = createSession(user);
+  return session?.status === "suspended" ? null : session;
+}
+
+async function requireAuthenticatedUser(req, res) {
+  const user = await getAuthenticatedUser(req);
+  if (!user) {
+    res.status(401).json({ error: "authentication required" });
+    return null;
+  }
+  return user;
+}
+
+async function requirePermission(req, res, permission) {
+  const user = await requireAuthenticatedUser(req, res);
+  if (!user) return null;
+  if (!hasPermission(user, permission)) {
+    res.status(403).json({ error: "permission denied", permission });
+    return null;
+  }
+  return user;
+}
+
+async function requireWritableUser(req, res) {
+  return requirePermission(req, res, PERMISSIONS.STATE_WRITE);
+}
+
+async function requireAdminUser(req, res) {
+  return requirePermission(req, res, PERMISSIONS.ROLE_MANAGE);
+}
+
+async function isAdminUsername(owner) {
+  const username = sanitizeCredential(owner);
+  if (!username) return false;
+  return Boolean(await usersCol.findOne({ username, role: "admin" }, { projection: { _id: 1 } }));
+}
+
+async function getReadScope(req) {
+  const authUser = await getAuthenticatedUser(req);
+  const requestScope = getScopeFromRequest(req);
   return {
-    username: user.username,
-    role: user.role,
+    ...requestScope,
+    owner: authUser?.username ?? requestScope.owner,
   };
 }
 
-function isAdminOwner(owner) {
-  return String(owner ?? "").toLowerCase() === ADMIN_USERNAME.toLowerCase();
+async function getWriteScope(req, res) {
+  const user = await requireWritableUser(req, res);
+  if (!user) return null;
+  const requestScope = getScopeFromRequest(req);
+  return {
+    owner: user.username,
+    game: requestScope.game,
+  };
 }
 
 function getLegacyZzzScope(scope) {
   if (scope.game !== "zzz") return null;
   return {
     owner: scope.owner,
-    poolId: scope.poolId,
     game: { $exists: false },
   };
 }
@@ -118,9 +236,10 @@ async function findScopedDoc(collection, scope) {
 }
 
 async function getAdminMainDoc(game) {
+  const admin = await usersCol.findOne({ role: "admin" }, { projection: { username: 1 } });
+  if (!admin?.username) return null;
   return findScopedDoc(mainCol, {
-    owner: ADMIN_USERNAME,
-    poolId: ADMIN_POOL_ID,
+    owner: admin.username,
     game,
   });
 }
@@ -155,6 +274,7 @@ async function updateMainByScope(scope, patch) {
     filter,
     {
       $set: patch,
+      $unset: { poolId: "" },
       $setOnInsert: {
         ...scope,
         createdAt: new Date().toISOString(),
@@ -164,17 +284,13 @@ async function updateMainByScope(scope, patch) {
   );
 }
 
-app.post("/api/auth/register", async (req, res) => {
+app.post("/api/auth/register", authRateLimit, async (req, res) => {
   const username = sanitizeCredential(req.body?.username);
   const password = sanitizeCredential(req.body?.password);
   const streamerProof = sanitizeCredential(req.body?.streamerProof);
 
   if (!username || !password || !streamerProof) {
     return res.status(400).json({ error: "username, password, and streamer proof are required" });
-  }
-
-  if (username.toLowerCase() === ADMIN_USERNAME.toLowerCase()) {
-    return res.status(409).json({ error: "username is reserved" });
   }
 
   const existing = await usersCol.findOne({ username });
@@ -184,16 +300,18 @@ app.post("/api/auth/register", async (req, res) => {
 
   await usersCol.insertOne({
     username,
-    password,
+    passwordHash: hashPassword(password),
     streamerProof,
     role: "streamer",
+    status: "active",
+    permissions: [],
     createdAt: new Date().toISOString(),
   });
 
   return res.json({ ok: true });
 });
 
-app.post("/api/auth/login", async (req, res) => {
+app.post("/api/auth/login", authRateLimit, async (req, res) => {
   const username = sanitizeCredential(req.body?.username);
   const password = sanitizeCredential(req.body?.password);
 
@@ -201,23 +319,34 @@ app.post("/api/auth/login", async (req, res) => {
     return res.status(400).json({ error: "username and password are required" });
   }
 
-  if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
-    logEvent({ ...getScopeFromRequest(req), owner: username }, "login", { role: "admin" });
-    return res.json({ user: createSession({ username, role: "admin" }) });
-  }
-
   const user = await usersCol.findOne({ username });
-  if (!user || user.password !== password) {
+  const passwordOk = user?.passwordHash
+    ? verifyPassword(password, user.passwordHash)
+    : user?.password === password;
+  if (!user || !passwordOk) {
     return res.status(401).json({ error: "invalid credentials" });
   }
 
-  logEvent({ ...getScopeFromRequest(req), owner: user.username }, "login", { role: "streamer" });
-  return res.json({ user: createSession({ username: user.username, role: "streamer" }) });
+  if (!user.passwordHash || !isPasswordHash(user.passwordHash)) {
+    await usersCol.updateOne(
+      { _id: user._id },
+      { $set: { passwordHash: hashPassword(password) }, $unset: { password: "" } },
+    );
+  }
+
+  const sessionUser = createSession(user);
+  if (!sessionUser) {
+    return res.status(403).json({ error: "account is suspended" });
+  }
+  const token = createSessionToken(sessionUser);
+
+  logEvent({ ...getScopeFromRequest(req), owner: sessionUser.username }, "login", { role: sessionUser.role });
+  return res.json({ user: sessionUser, token });
 });
 
 app.get("/api/state", async (req, res) => {
-  const scope = getScopeFromRequest(req);
-  const isAdmin = isAdminOwner(scope.owner);
+  const scope = await getReadScope(req);
+  const isAdmin = await isAdminUsername(scope.owner);
   if (String(req.headers["x-view"] ?? "").trim().toLowerCase() === "obs") {
     logObsView(scope);
   }
@@ -255,16 +384,54 @@ app.get("/api/state", async (req, res) => {
   });
 });
 
-app.patch("/api/main", async (req, res) => {
+function sanitizeLinkMapping(payload) {
+  const mapping = payload && typeof payload === "object" ? payload : {};
+  const next = {};
+  for (const [character, equipment] of Object.entries(mapping)) {
+    const cleanCharacter = String(character || "").trim().slice(0, 120);
+    if (!cleanCharacter) continue;
+    next[cleanCharacter] = String(equipment || "").trim().slice(0, 180);
+  }
+  return next;
+}
+
+app.patch("/api/admin/equipment-links", writeRateLimit, async (req, res) => {
+  const user = await requirePermission(req, res, PERMISSIONS.EQUIPMENT_WRITE);
+  if (!user) return undefined;
   const scope = getScopeFromRequest(req);
-  const isAdmin = isAdminOwner(scope.owner);
+  const mapping = sanitizeLinkMapping(req.body?.mapping);
+  const now = new Date().toISOString();
+
+  for (const [character, equipment] of Object.entries(mapping)) {
+    await linkCol.updateOne(
+      { game: scope.game, character },
+      {
+        $set: { game: scope.game, character, equipment, updatedAt: now, updatedBy: user.username },
+        $setOnInsert: { createdAt: now },
+      },
+      { upsert: true },
+    );
+  }
+
+  logEvent({ owner: user.username, game: scope.game }, "settings_change", {
+    kind: "equipment_mapping",
+    count: Object.keys(mapping).length,
+  });
+  return res.json({ ok: true, count: Object.keys(mapping).length });
+});
+
+app.patch("/api/main", writeRateLimit, async (req, res) => {
+  const scope = await getWriteScope(req, res);
+  if (!scope) return undefined;
+  const user = await getAuthenticatedUser(req);
+  const isAdmin = user?.role === "admin";
   const patch = {};
 
   // Only admin can change shared "selected"; streamer patches for `selected`
   // are silently ignored so they always mirror admin. Character→equipment
   // mapping is now managed through the `link` collection directly in Atlas.
-  if (isAdmin && Array.isArray(req.body?.selected)) patch.selected = req.body.selected;
-  if (req.body?.scores && typeof req.body.scores === "object") patch.scores = req.body.scores;
+  if (isAdmin && Array.isArray(req.body?.selected)) patch.selected = normalizeSelected(scope.game, req.body.selected);
+  if (req.body?.scores && typeof req.body.scores === "object") patch.scores = normalizeScores(scope.game, req.body.scores);
 
   if (Object.keys(patch).length > 0) {
     const previousMain = await getMainDocByScope(scope);
@@ -283,11 +450,12 @@ app.patch("/api/main", async (req, res) => {
     }
   }
 
-  res.json({ ok: true });
+  return res.json({ ok: true });
 });
 
-app.patch("/api/count", async (req, res) => {
-  const scope = getScopeFromRequest(req);
+app.patch("/api/count", writeRateLimit, async (req, res) => {
+  const scope = await getWriteScope(req, res);
+  if (!scope) return undefined;
   const patch = sanitizeCountInput(req.body ?? {});
   const current = await findScopedDoc(countCol, scope);
   const filter = current?._id ? { _id: current._id } : scope;
@@ -295,6 +463,7 @@ app.patch("/api/count", async (req, res) => {
     filter,
     {
       $set: patch,
+      $unset: { poolId: "" },
       $setOnInsert: {
         ...scope,
         createdAt: new Date().toISOString(),
@@ -302,34 +471,342 @@ app.patch("/api/count", async (req, res) => {
     },
     { upsert: true },
   );
-  res.json({ ok: true });
+  return res.json({ ok: true });
+});
+
+function buildScopedFilter(scope, extra = {}) {
+  return { owner: scope.owner, game: scope.game, ...extra };
+}
+
+function getOperationalCollections() {
+  return { mainCol, countCol, linkCol, obsPresetCol, obsMarketplaceCol, streamSessionCol };
+}
+
+function logAdminAction(admin, req, kind, meta = {}) {
+  const scope = getScopeFromRequest(req);
+  logEvent({ owner: admin.username, game: scope.game }, "admin_action", { kind, requestId: req.requestId, ...meta });
+}
+
+async function countScopedItems(collection, scope) {
+  return collection.countDocuments(buildScopedFilter(scope));
+}
+
+app.get("/api/obs-presets", async (req, res) => {
+  const scope = await getWriteScope(req, res);
+  if (!scope) return undefined;
+  const presets = await obsPresetCol
+    .find(buildScopedFilter(scope), { projection: { _id: 0 } })
+    .sort({ pinned: -1, updatedAt: -1 })
+    .limit(MAX_PRESETS_PER_SCOPE)
+    .toArray();
+  return res.json({ presets });
+});
+
+app.put("/api/obs-presets/:id", writeRateLimit, async (req, res) => {
+  const scope = await getWriteScope(req, res);
+  if (!scope) return undefined;
+  const now = new Date().toISOString();
+  const preset = sanitizeObsPresetForServer({ ...req.body?.preset, id: req.params.id });
+  const existingCount = await countScopedItems(obsPresetCol, scope);
+  const existing = await obsPresetCol.findOne(buildScopedFilter(scope, { id: preset.id }), { projection: { _id: 1 } });
+  if (!existing && existingCount >= MAX_PRESETS_PER_SCOPE) {
+    return res.status(409).json({ error: "preset limit reached" });
+  }
+
+  const doc = {
+    ...scope,
+    ...preset,
+    updatedAt: now,
+    updatedBy: scope.owner,
+  };
+  await obsPresetCol.updateOne(
+    buildScopedFilter(scope, { id: preset.id }),
+    { $set: doc, $unset: { poolId: "" }, $setOnInsert: { createdAt: preset.createdAt || now } },
+    { upsert: true },
+  );
+  logEvent(scope, "settings_change", { kind: "obs_preset", presetId: preset.id });
+  return res.json({ ok: true, preset: { ...doc, createdAt: preset.createdAt || now } });
+});
+
+app.delete("/api/obs-presets/:id", writeRateLimit, async (req, res) => {
+  const scope = await getWriteScope(req, res);
+  if (!scope) return undefined;
+  const id = sanitizeCredential(req.params.id).slice(0, 96);
+  await obsPresetCol.deleteOne(buildScopedFilter(scope, { id }));
+  logEvent(scope, "settings_change", { kind: "obs_preset_deleted", presetId: id });
+  return res.json({ ok: true });
+});
+
+app.get("/api/public/obs-preset-marketplace", async (req, res) => {
+  const scope = getScopeFromRequest(req);
+  const filter = { status: "published" };
+  if (scope.game) filter.game = scope.game;
+  const presets = await obsMarketplaceCol
+    .find(filter, { projection: { _id: 0, createdBy: 0, updatedBy: 0 } })
+    .sort({ featured: -1, updatedAt: -1 })
+    .limit(MAX_MARKETPLACE_PRESETS)
+    .toArray();
+  return res.json({ presets });
+});
+
+app.get("/api/admin/obs-preset-marketplace", async (req, res) => {
+  if (!(await requirePermission(req, res, PERMISSIONS.MARKETPLACE_REVIEW))) return undefined;
+  const scope = getScopeFromRequest(req);
+  const filter = scope.game ? { game: scope.game } : {};
+  const presets = await obsMarketplaceCol
+    .find(filter, { projection: { _id: 0 } })
+    .sort({ status: 1, featured: -1, updatedAt: -1 })
+    .limit(MAX_MARKETPLACE_PRESETS)
+    .toArray();
+  return res.json({ presets });
+});
+
+app.put("/api/admin/obs-preset-marketplace/:id", writeRateLimit, async (req, res) => {
+  const admin = await requirePermission(req, res, PERMISSIONS.MARKETPLACE_WRITE);
+  if (!admin) return undefined;
+  const scope = getScopeFromRequest(req);
+  const now = new Date().toISOString();
+  const preset = sanitizeMarketplacePreset({ status: "pending", ...req.body?.preset, id: req.params.id }, admin.username);
+  const doc = {
+    ...preset,
+    game: scope.game,
+    updatedAt: now,
+    updatedBy: admin.username,
+  };
+  await obsMarketplaceCol.updateOne(
+    { id: preset.id },
+    { $set: doc, $setOnInsert: { createdAt: preset.createdAt || now, createdBy: admin.username } },
+    { upsert: true },
+  );
+  logEvent({ owner: admin.username, game: scope.game }, "settings_change", {
+    kind: "obs_marketplace_preset",
+    presetId: preset.id,
+    status: preset.status,
+  });
+  return res.json({ ok: true, preset: { ...doc, createdAt: preset.createdAt || now } });
+});
+
+app.patch("/api/admin/obs-preset-marketplace/:id/review", writeRateLimit, async (req, res) => {
+  const admin = await requirePermission(req, res, PERMISSIONS.MARKETPLACE_REVIEW);
+  if (!admin) return undefined;
+  const id = sanitizeCredential(req.params.id).slice(0, 96);
+  const patch = sanitizeMarketplaceReview(req.body ?? {}, admin.username);
+  const result = await obsMarketplaceCol.updateOne(
+    { id },
+    { $set: { ...patch, updatedAt: new Date().toISOString(), updatedBy: admin.username } },
+  );
+  if (!result.matchedCount) return res.status(404).json({ error: "marketplace preset not found" });
+  logAdminAction(admin, req, "marketplace_review", { presetId: id, status: patch.status });
+  return res.json({ ok: true, presetId: id, ...patch });
+});
+
+app.delete("/api/admin/obs-preset-marketplace/:id", writeRateLimit, async (req, res) => {
+  const admin = await requirePermission(req, res, PERMISSIONS.MARKETPLACE_WRITE);
+  if (!admin) return undefined;
+  const id = sanitizeCredential(req.params.id).slice(0, 96);
+  await obsMarketplaceCol.deleteOne({ id });
+  logEvent({ owner: admin.username, game: getScopeFromRequest(req).game }, "settings_change", {
+    kind: "obs_marketplace_deleted",
+    presetId: id,
+  });
+  return res.json({ ok: true });
+});
+
+app.get("/api/stream-sessions", async (req, res) => {
+  const scope = await getWriteScope(req, res);
+  if (!scope) return undefined;
+  const sessions = await streamSessionCol
+    .find(buildScopedFilter(scope), { projection: { _id: 0 } })
+    .sort({ startedAt: -1, updatedAt: -1 })
+    .limit(MAX_STREAM_SESSIONS_PER_SCOPE)
+    .toArray();
+  return res.json({ sessions });
+});
+
+app.put("/api/stream-sessions/:id", writeRateLimit, async (req, res) => {
+  const scope = await getWriteScope(req, res);
+  if (!scope) return undefined;
+  const now = new Date().toISOString();
+  const session = sanitizeStreamSessionForServer({ ...req.body?.session, id: req.params.id });
+  const existingCount = await countScopedItems(streamSessionCol, scope);
+  const existing = await streamSessionCol.findOne(buildScopedFilter(scope, { id: session.id }), { projection: { _id: 1 } });
+  if (!existing && existingCount >= MAX_STREAM_SESSIONS_PER_SCOPE) {
+    return res.status(409).json({ error: "stream session limit reached" });
+  }
+  const doc = { ...scope, ...session, updatedAt: now };
+  await streamSessionCol.updateOne(
+    buildScopedFilter(scope, { id: session.id }),
+    { $set: doc, $unset: { poolId: "" }, $setOnInsert: { createdAt: session.createdAt || now } },
+    { upsert: true },
+  );
+  logEvent(scope, "settings_change", { kind: "stream_session", sessionId: session.id, totalDelta: session.summary?.totalDelta ?? 0 });
+  return res.json({ ok: true, session: { ...doc, createdAt: session.createdAt || now } });
+});
+
+app.delete("/api/stream-sessions/:id", writeRateLimit, async (req, res) => {
+  const scope = await getWriteScope(req, res);
+  if (!scope) return undefined;
+  const id = sanitizeCredential(req.params.id).slice(0, 96);
+  await streamSessionCol.deleteOne(buildScopedFilter(scope, { id }));
+  return res.json({ ok: true });
+});
+
+
+async function getModerationOwners() {
+  const users = await usersCol.find(
+    {},
+    { projection: { username: 1, role: 1, status: 1, permissions: 1, moderationNote: 1, reasonCode: 1, createdAt: 1, updatedAt: 1, moderatedBy: 1 } },
+  ).sort({ role: 1, username: 1 }).limit(500).toArray();
+  return users.map((user) => ({
+    username: user.username,
+    role: normalizeRole(user.role),
+    status: normalizeStatus(user.status),
+    permissions: getPermissionsForUser(user),
+    moderationNote: typeof user.moderationNote === "string" ? user.moderationNote : "",
+    reasonCode: typeof user.reasonCode === "string" ? user.reasonCode : "",
+    moderatedBy: typeof user.moderatedBy === "string" ? user.moderatedBy : "",
+    createdAt: user.createdAt || "",
+    updatedAt: user.updatedAt || "",
+  }));
+}
+
+app.get("/api/admin/moderation/owners", async (req, res) => {
+  if (!(await requirePermission(req, res, PERMISSIONS.MODERATION_READ))) return undefined;
+  return res.json({ owners: await getModerationOwners() });
+});
+
+app.patch("/api/admin/moderation/owners/:username", writeRateLimit, async (req, res) => {
+  const admin = await requirePermission(req, res, PERMISSIONS.MODERATION_WRITE);
+  if (!admin) return undefined;
+  const username = sanitizeCredential(req.params.username).slice(0, 80);
+  const patch = { ...sanitizeModerationPatch(req.body ?? {}), ...sanitizeRolePatch(req.body ?? {}) };
+  if (!username) return res.status(400).json({ error: "username is required" });
+  if (username === admin.username && patch.status === "suspended") return res.status(400).json({ error: "admin cannot suspend self" });
+  if ((patch.role || patch.permissions) && !hasPermission(admin, PERMISSIONS.ROLE_MANAGE)) {
+    return res.status(403).json({ error: "role management permission required" });
+  }
+
+  const result = await usersCol.updateOne(
+    { username },
+    { $set: { ...patch, updatedAt: new Date().toISOString(), moderatedBy: admin.username } },
+  );
+  if (!result.matchedCount) return res.status(404).json({ error: "user not found" });
+
+  logEvent({ owner: username, game: getScopeFromRequest(req).game }, "settings_change", {
+    kind: "moderation",
+    status: patch.status,
+    reasonCode: patch.reasonCode,
+    moderatedBy: admin.username,
+  });
+  logAdminAction(admin, req, "moderation_status", { targetOwner: username, status: patch.status, reasonCode: patch.reasonCode });
+  return res.json({ ok: true, owner: username, ...patch });
+});
+
+app.get("/api/admin/ops/health", async (req, res) => {
+  if (!(await requirePermission(req, res, PERMISSIONS.OPS_READ))) return undefined;
+  return res.json(await getOperationsHealth(db, getOperationalCollections(), APP_STARTED_AT));
+});
+
+app.get("/api/admin/ops/metrics", async (req, res) => {
+  if (!(await requirePermission(req, res, PERMISSIONS.METRICS_READ))) return undefined;
+  return res.json(httpMetrics.getSnapshot());
+});
+
+app.get("/api/admin/audit/export", async (req, res) => {
+  const admin = await requirePermission(req, res, PERMISSIONS.EVENTS_READ);
+  if (!admin) return undefined;
+  const payload = await exportAuditEvents(eventsCol, req.query ?? {});
+  logAdminAction(admin, req, "audit_export", { count: payload.events.length });
+  if (req.query.format === "csv") {
+    res.setHeader("content-type", "text/csv; charset=utf-8");
+    res.setHeader("content-disposition", `attachment; filename="audit-events-${new Date().toISOString().slice(0, 10)}.csv"`);
+    return res.send(`\uFEFF${payload.csv}`);
+  }
+  return res.json(payload);
+});
+
+app.get("/api/admin/ops/backup", async (req, res) => {
+  const admin = await requirePermission(req, res, PERMISSIONS.BACKUP_EXPORT);
+  if (!admin) return undefined;
+  const backup = await buildBackupSnapshot(getOperationalCollections(), req.query ?? {});
+  logAdminAction(admin, req, "backup_export", { counts: backup.counts, scope: backup.scope });
+  return res.json(backup);
+});
+
+app.post("/api/admin/ops/restore-preview", writeRateLimit, async (req, res) => {
+  const admin = await requirePermission(req, res, PERMISSIONS.BACKUP_RESTORE);
+  if (!admin) return undefined;
+  const validation = validateBackupPayload(req.body?.backup ?? req.body ?? {});
+  logAdminAction(admin, req, "backup_restore_preview", { ok: validation.ok, counts: validation.counts });
+  return res.status(validation.ok ? 200 : 400).json(validation);
+});
+
+app.post("/api/admin/ops/restore", writeRateLimit, async (req, res) => {
+  const admin = await requirePermission(req, res, PERMISSIONS.BACKUP_RESTORE);
+  if (!admin) return undefined;
+  if (req.body?.confirm !== BACKUP_CONFIRM_PHRASE) {
+    return res.status(400).json({ error: `confirm must equal ${BACKUP_CONFIRM_PHRASE}` });
+  }
+  const result = await restoreBackupSnapshot(getOperationalCollections(), req.body?.backup ?? {});
+  logAdminAction(admin, req, "backup_restore", { ok: result.ok, restored: result.restored, errors: result.errors });
+  return res.status(result.ok ? 200 : 400).json(result);
+});
+
+app.get("/api/admin/ops/migrations", async (req, res) => {
+  if (!(await requirePermission(req, res, PERMISSIONS.MIGRATION_READ))) return undefined;
+  return res.json(await getMigrationState(migrationsCol));
+});
+
+async function runSinglePoolMigration() {
+  const collections = [mainCol, countCol, obsPresetCol, streamSessionCol, eventsCol];
+  const results = await Promise.all(collections.map((collection) => (
+    collection.updateMany({ poolId: { $exists: true } }, { $unset: { poolId: "" } })
+  )));
+  await Promise.all([dropLegacyPoolIndexes(mainCol), dropLegacyPoolIndexes(countCol), dropLegacyPoolIndexes(obsPresetCol), dropLegacyPoolIndexes(streamSessionCol)]);
+  return results.reduce((sum, result) => sum + Number(result.modifiedCount || 0), 0);
+}
+
+app.post("/api/admin/ops/migrations/run", writeRateLimit, async (req, res) => {
+  const admin = await requirePermission(req, res, PERMISSIONS.MIGRATION_RUN);
+  if (!admin) return undefined;
+  const modifiedDocuments = await runSinglePoolMigration();
+  const migration = await markMigrationRun(migrationsCol, admin.username);
+  logAdminAction(admin, req, "migration_run", { version: migration.version, modifiedDocuments });
+  return res.json({ ok: true, migration, modifiedDocuments });
 });
 
 app.get("/api/admin/events", async (req, res) => {
-  const scope = getScopeFromRequest(req);
-  if (!isAdminOwner(scope.owner)) {
-    return res.status(403).json({ error: "admin access required" });
-  }
+  if (!(await requirePermission(req, res, PERMISSIONS.EVENTS_READ))) return undefined;
 
   const requestedLimit = Number.parseInt(String(req.query.limit ?? "50"), 10);
   const requestedOffset = Number.parseInt(String(req.query.offset ?? "0"), 10);
   const limit = Number.isFinite(requestedLimit) ? Math.min(200, Math.max(1, requestedLimit)) : 50;
   const offset = Number.isFinite(requestedOffset) ? Math.max(0, requestedOffset) : 0;
+  const filter = {};
+  if (req.query.game) filter.game = String(req.query.game);
+  if (req.query.owner) filter.owner = String(req.query.owner);
+  if (req.query.startDate || req.query.endDate) {
+    filter.ts = {};
+    if (req.query.startDate) filter.ts.$gte = new Date(`${req.query.startDate}T00:00:00.000Z`);
+    if (req.query.endDate) filter.ts.$lte = new Date(`${req.query.endDate}T23:59:59.999Z`);
+  }
   const [events, total] = await Promise.all([
-    eventsCol.find({}).sort({ ts: -1 }).skip(offset).limit(limit).toArray(),
-    eventsCol.countDocuments({}),
+    eventsCol.find(filter).sort({ ts: -1 }).skip(offset).limit(limit).toArray(),
+    eventsCol.countDocuments(filter),
   ]);
 
   return res.json({ events, limit, offset, total });
 });
 
 app.get("/api/admin/analytics/summary", async (req, res) => {
-  const scope = getScopeFromRequest(req);
-  if (!isAdminOwner(scope.owner)) {
-    return res.status(403).json({ error: "admin access required" });
-  }
+  if (!(await requirePermission(req, res, PERMISSIONS.ANALYTICS_READ))) return undefined;
 
-  return res.json(await getAnalyticsSummary(eventsCol));
+  return res.json(await getAnalyticsSummary(eventsCol, new Date(), {
+    game: String(req.query.game || ""),
+    owner: String(req.query.owner || ""),
+    startDate: String(req.query.startDate || ""),
+    endDate: String(req.query.endDate || ""),
+  }));
 });
 
 // Serve built frontend in production environments (e.g. Render).
@@ -338,6 +815,30 @@ app.get(/^(?!\/api).*/, (_req, res) => {
   res.sendFile(INDEX_HTML);
 });
 
-app.listen(PORT, () => {
+app.use((error, req, res, _next) => {
+  console.error(`[server] ${req.requestId || "no-request-id"}`, error);
+  captureException(error, { requestId: req.requestId, path: req.path, method: req.method });
+  if (res.headersSent) return;
+  return res.status(500).json({ error: "internal server error", requestId: req.requestId });
+});
+
+const server = app.listen(PORT, () => {
   console.log(`Mongo API running at http://localhost:${PORT}`);
 });
+
+async function shutdown(signal) {
+  console.log(`[server] ${signal} received; closing HTTP and Mongo connections.`);
+  server.close(async () => {
+    try {
+      await flushSentry();
+      await closeDB();
+      process.exit(0);
+    } catch (error) {
+      console.error("[server] shutdown failed", error);
+      process.exit(1);
+    }
+  });
+}
+
+process.on("SIGTERM", () => { void shutdown("SIGTERM"); });
+process.on("SIGINT", () => { void shutdown("SIGINT"); });

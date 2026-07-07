@@ -22,7 +22,7 @@ const logEvent = createEventLogger({
     inserted.push(document);
   },
 });
-logEvent({ owner: "alice", poolId: "default", game: "zzz" }, "login", { role: "streamer" });
+logEvent({ owner: "alice", game: "zzz" }, "login", { role: "streamer" });
 await new Promise((resolve) => setTimeout(resolve, 0));
 assert.equal(inserted.length, 1);
 assert.equal(inserted[0].type, "login");
@@ -36,7 +36,7 @@ const logObsView = createObsViewLogger(
   (scope, type) => obsEvents.push({ owner: scope.owner, type }),
   { windowMs: 300_000, now: () => currentTime },
 );
-const scope = { owner: "alice", poolId: "default", game: "zzz" };
+const scope = { owner: "alice", game: "zzz" };
 assert.equal(logObsView(scope), true);
 assert.equal(logObsView(scope), false);
 currentTime += 299_999;

@@ -1,68 +1,120 @@
 import { useState } from "react";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { useToast } from "@astryxdesign/core/Toast";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import MagicBento from "../components/MagicBento.jsx";
 import { useAuth } from "../lib/useAuth.js";
+import { useGame } from "../lib/gameContext.jsx";
+import { getGameAccentStyle } from "../lib/gameUi.js";
+
+const LOGIN_ERROR_ID = "login-error-message";
 
 export default function Login() {
   const { login, isAuthenticated } = useAuth();
+  const { gameId } = useGame();
   const navigate = useNavigate();
   const location = useLocation();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const toast = useToast();
 
   if (isAuthenticated) return <Navigate to="/" replace />;
 
-  const onSubmit = async (e) => {
-    e.preventDefault();
+  const clearError = () => {
+    if (error) setError("");
+  };
+
+  const onSubmit = async (event) => {
+    event.preventDefault();
+    const normalizedUsername = username.trim();
+
+    if (!normalizedUsername || !password) {
+      const message = !normalizedUsername ? "Vui lòng nhập tên đăng nhập." : "Vui lòng nhập mật khẩu.";
+      setError(message);
+      toast({ body: message, type: "error", uniqueID: "auth-status" });
+      return;
+    }
+
     setError("");
     setLoading(true);
     try {
-      await login(username, password);
+      await login(normalizedUsername, password);
+      toast({ body: "Đăng nhập thành công.", uniqueID: "auth-status" });
       const next = location.state?.from?.pathname || "/";
       navigate(next, { replace: true });
     } catch {
-      setError("Sai tai khoan hoac mat khau.");
+      const message = "Sai tài khoản hoặc mật khẩu.";
+      setError(message);
+      toast({ body: message, type: "error", uniqueID: "auth-status" });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#0f0f10] px-4 py-8 text-white">
-      <div className="mx-auto grid min-h-[calc(100vh-64px)] w-full max-w-7xl grid-cols-[minmax(340px,420px)_minmax(0,1fr)] items-center gap-8 max-[920px]:grid-cols-1 max-[920px]:items-start">
-        <form onSubmit={onSubmit} className="w-full space-y-4 rounded-2xl border border-zinc-800/90 bg-zinc-900/70 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_18px_60px_rgba(0,0,0,0.28)]">
-          <h1 className="text-xl font-black text-white">Dang nhap</h1>
-          <input
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            placeholder="Ten dang nhap"
-            required
-            className="w-full rounded-xl border border-zinc-700 bg-zinc-950/35 px-3 py-2 text-white outline-none transition focus:border-violet-400/70 focus:ring-2 focus:ring-violet-500/15"
-          />
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Mat khau"
-            required
-            className="w-full rounded-xl border border-zinc-700 bg-zinc-950/35 px-3 py-2 text-white outline-none transition focus:border-violet-400/70 focus:ring-2 focus:ring-violet-500/15"
-          />
-          {error ? <div className="text-sm font-bold text-rose-300">{error}</div> : null}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-xl border border-violet-500/50 bg-violet-600 px-4 py-2.5 text-sm font-extrabold text-white shadow-[0_10px_24px_rgba(124,58,237,0.2)] transition hover:bg-violet-700 disabled:opacity-50"
-          >
-            {loading ? "Dang nhap..." : "Dang nhap"}
-          </button>
-          <div className="text-sm text-white/65">
-            Chua co tai khoan streamer?{" "}
-            <Link to="/register" className="font-bold text-sky-300 hover:underline">Dang ky</Link>
-          </div>
-        </form>
-        <MagicBento />
+    <div className="cc-auth-shell app-canvas min-h-screen px-6 py-8 text-white max-sm:px-4" style={getGameAccentStyle(gameId)}>
+      <div className="cc-auth-layout">
+
+        <Card padding={8} width="100%" maxWidth={470} className="cc-auth-card cc-auth-card--form rounded-[30px]">
+          <form className="cc-auth-form" onSubmit={onSubmit} aria-busy={loading} noValidate>
+            <div className="cc-auth-form-header">
+              <div>
+                <h2>Đăng nhập</h2>
+              </div>
+            </div>
+
+            <div className="cc-auth-field-stack">
+              <TextInput
+                id="login-username"
+                label="Tên đăng nhập"
+                value={username}
+                onChange={(value) => { setUsername(value); clearError(); }}
+                placeholder="Nhập tên đăng nhập"
+                isRequired
+                autoComplete="username"
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? LOGIN_ERROR_ID : undefined}
+                width="100%"
+                size="lg"
+                status={error ? { type: "error" } : undefined}
+              />
+              <TextInput
+                id="login-password"
+                type="password"
+                label="Mật khẩu"
+                value={password}
+                onChange={(value) => { setPassword(value); clearError(); }}
+                placeholder="Nhập mật khẩu"
+                isRequired
+                autoComplete="current-password"
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? LOGIN_ERROR_ID : undefined}
+                width="100%"
+                size="lg"
+                status={error ? { type: "error", message: error } : undefined}
+              />
+            </div>
+
+            {error ? <div id={LOGIN_ERROR_ID} className="cc-auth-alert" role="alert">{error}</div> : null}
+
+            <Button
+              type="submit"
+              label={loading ? "Đang đăng nhập..." : "Đăng nhập"}
+              variant="primary"
+              size="lg"
+              isDisabled={loading}
+              isLoading={loading}
+              width="100%"
+            />
+
+            <div className="cc-auth-switch">
+              Chưa có tài khoản? <Link to="/register" className="cc-auth-link font-semibold underline">Đăng ký streamer</Link>
+            </div>
+          </form>
+        </Card>
       </div>
     </div>
   );

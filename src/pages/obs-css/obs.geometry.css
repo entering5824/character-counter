@@ -1,0 +1,207 @@
+/* Geometry for the OBS widget. Obs.css owns the cyber HUD skin and animation. */
+.obs-page {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  background: transparent;
+  height: 100%;
+  overflow: hidden;
+  max-height: 100vh;
+}
+
+.obs-widget {
+  --tracker-width: 160px;
+  --target-size: 128px;
+  --weapon-size: 68px;
+  --small-card-size: 72px;
+  --counter-size: 24px;
+  --gap: 20px;
+  --font-label: clamp(14px, 1.2vw, 18px);
+  --font-number: clamp(20px, 2vw, 32px);
+  --font-small: clamp(12px, 1vw, 14px);
+  --target-overlap: calc(var(--weapon-size) * 0.45);
+  --pair-counter-reserve: calc(max(18px, var(--counter-size)) * 1.25 + 8px);
+  --target-footprint-width: calc(var(--target-size) + var(--weapon-size) - var(--target-overlap));
+  --target-footprint-height: calc(var(--target-size) + var(--pair-counter-reserve));
+  --obs-avatar-size: var(--small-card-size);
+  --obs-limited-size: var(--target-size);
+  --obs-engine-size: var(--weapon-size);
+  --obs-we-overlay-size: var(--weapon-size);
+  --obs-we-char-overlap: var(--target-overlap);
+  --obs-count-size: var(--counter-size);
+  --obs-auto-gap: var(--gap);
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: none;
+  height: fit-content;
+  min-width: 0;
+  min-height: 0;
+  flex: 0 0 auto;
+  padding: var(--gap);
+  gap: var(--gap);
+  align-items: start;
+  align-content: start;
+  overflow: visible;
+  transform: none;
+  transform-origin: top left;
+  zoom: calc(var(--obs-scale, 1) * var(--obs-fit-scale, 1));
+}
+
+.obs-widget .limited-pair { filter: drop-shadow(0 12px 22px rgba(0, 0, 0, .34)); }
+.obs-widget .limited-pair__engine-slot::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--pair-engine-border) 44%, transparent);
+  background: rgba(7, 7, 12, .72);
+  z-index: -1;
+}
+
+.obs-widget,
+.obs-widget * {
+  box-sizing: border-box;
+}
+
+.obs-widget .stat__label-short,
+.obs-widget .match-stats__title-short {
+  display: none;
+}
+
+.obs-widget .stat__label,
+.obs-widget .match-stats__header {
+  font-size: var(--font-label);
+}
+
+.obs-widget .stat__value {
+  font-size: var(--font-number);
+}
+
+.obs-widget .stat-credit {
+  font-size: var(--font-small);
+}
+
+.obs-widget .obs-count-badge,
+.obs-widget .limited-pair__count-slot--char .obs-count-badge,
+.obs-widget .limited-pair__count-slot--engine .obs-count-badge {
+  min-width: 1.55em;
+  padding: 0.14em 0.32em;
+  font-size: max(18px, var(--counter-size));
+  line-height: 0.95;
+}
+
+/* Standard/unlimited corner counter: 30% larger type and em-based frame. */
+.obs-widget .avatar-stack:not(.obs-rank-s):not(.obs-rank-a) .obs-count-badge.pop {
+  min-width: 1.05em;
+  padding: 0.01em 0.15em;
+  font-size: calc(var(--obs-count-size, 22px) * 0.728);
+}
+
+/* Shared geometry: targets and the standard grid stay in normal document flow. */
+.obs-widget .avatar-group,
+.obs-widget .limited-group,
+.obs-widget .standard-group,
+.obs-widget .avatar-rowset {
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+}
+
+.obs-widget .avatar-group {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+}
+
+.obs-widget .limited-group,
+.obs-widget .standard-group {
+  padding: 0;
+}
+
+.obs-widget .avatar-row,
+.obs-widget .avatar-row--limited-pair {
+  gap: 0;
+  padding: 0;
+  transform: none;
+}
+
+/* Old skin passes staggered target rows. Geometry owns the shared OBS floor. */
+.obs-widget .limited-group .avatar-row:nth-child(n) {
+  transform: none;
+}
+
+.obs-widget .standard-group {
+  width: max-content;
+}
+
+.obs-widget .limited-pair {
+  --obs-we-overlay-size: var(--weapon-size);
+  --obs-we-char-overlap: var(--target-overlap);
+  position: relative;
+  width: var(--target-footprint-width);
+  height: var(--target-footprint-height);
+  margin: 0;
+  gap: 0;
+}
+
+.obs-widget .limited-pair__slot {
+  margin: 0;
+  gap: 4px;
+}
+
+.obs-widget .limited-pair__character-slot {
+  position: relative;
+  z-index: 1;
+  width: var(--target-size);
+  height: 100%;
+}
+
+.obs-widget .limited-pair__character-slot .avatar-shape--limited {
+  width: var(--target-size);
+  height: var(--target-size);
+}
+
+.obs-widget .limited-pair__engine-slot {
+  position: absolute;
+  z-index: 4;
+  left: calc(var(--target-size) - var(--target-overlap));
+  top: calc(var(--target-size) - var(--weapon-size));
+  bottom: auto;
+  width: var(--weapon-size);
+  height: calc(var(--weapon-size) + var(--pair-counter-reserve));
+}
+
+.obs-widget .limited-pair__engine-slot .wengine-shape--overlay {
+  position: relative;
+  inset: auto;
+  width: var(--weapon-size);
+  height: var(--weapon-size);
+}
+
+.obs-widget .limited-pair__counter,
+.obs-widget .limited-pair__count-slot--char,
+.obs-widget .limited-pair__count-slot--engine {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  flex: none;
+  margin: 0;
+}
+
+.obs-widget .limited-pair__character-slot > .limited-pair__count-slot--char {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 5;
+}
+
+.obs-widget .limited-pair__engine-slot > .limited-pair__count-slot--engine {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 6;
+}
