@@ -1,0 +1,8 @@
+/* Shared responsive OBS core + per-game visual systems (GI / HSR / ZZZ / WW). */
+@import "./obs-css/obs.tokens.css";
+@import "./obs-css/obs.components.css";
+@import "./obs-css/obs.game-gi.css";
+@import "./obs-css/obs.game-hsr.css";
+@import "./obs-css/obs.game-zzz.css";
+@import "./obs-css/obs.game-ww.css";
+@import "./obs-css/obs.effects.css";

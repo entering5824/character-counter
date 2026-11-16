@@ -1,0 +1,373 @@
+import { Link } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSelectedCharacters, useScores } from "./useDashboardState.js";
+import { getDefaultEquipmentForCharacter } from "@/shared/lib/games/catalog.js";
+import { useCharacterCatalog } from "@/features/catalog/useCharacterCatalog.js";
+import { applyScoreDelta } from "@/shared/lib/scoreUtils.js";
+import { useAuth } from "@/features/auth/AuthProvider.jsx";
+import { PRIVATE_CAPABILITIES } from "@/shared/lib/privateAccess.js";
+import { useGame } from "@/shared/lib/games/GameContext.jsx";
+import { useDashboardPreferences } from "./useDashboardPreferences.js";
+import { useDashboardTimeline } from "./useDashboardTimeline.js";
+import PageLayout from "@/features/shell/PageLayout.jsx";
+import SectionTitle from "@/shared/components/SectionTitle.jsx";
+import GameSwitcher from "@/shared/components/GameSwitcher.jsx";
+import ResetDialog from "@/shared/components/ResetDialog.jsx";
+import Toast from "@/shared/components/Toast.jsx";
+import StateMessage from "@/shared/components/StateMessage.jsx";
+import { buildObsPath } from "@/features/obs/obsUrl.js";
+import MainCounterPanel from "./MainCounterPanel.jsx";
+import { MemoLimitedCharacterCard, MemoStandardCharacterCard } from "./CharacterCounterCards.jsx";
+
+function equipmentKey(id) {
+  return `eq:${id}`;
+}
+
+function characterKey(character) {
+  return character?.slug || character?.name || "";
+}
+
+function uniqueKeys(keys) {
+  return [...new Set(keys.filter(Boolean))];
+}
+
+export default function DashboardScreen() {
+  const { user, hasPrivateCapability, isAuthenticated } = useAuth();
+  const canUseSettings = hasPrivateCapability(PRIVATE_CAPABILITIES.SETTINGS);
+  const canViewAnalytics = hasPrivateCapability(PRIVATE_CAPABILITIES.ANALYTICS);
+  const { gameId, gameConfig } = useGame();
+  const { catalog, loading: catalogLoading, error: catalogError, refetch: refetchCatalog } = useCharacterCatalog(gameId);
+  const availableCharacters = catalog.availableCharacters;
+  const defaultSelected = catalog.defaultSelected;
+  const [selected] = useSelectedCharacters(gameId);
+  const [scores, setScores] = useScores(gameId);
+  const storageScope = useMemo(() => ({ owner: user?.username, game: gameId }), [gameId, user?.username]);
+  const { preferences } = useDashboardPreferences({ owner: user?.username, gameId, authenticated: isAuthenticated });
+  const {
+    record: recordTimelineAction,
+    undo: undoTimelineAction,
+    redo: redoTimelineAction,
+    undoCount,
+    redoCount,
+  } = useDashboardTimeline({ scope: storageScope, setScores });
+  const [confirmReset, setConfirmReset] = useState(null);
+  const [toasts, setToasts] = useState([]);
+  const toastScope = `${user?.username ?? ""}:${gameId}`;
+  const dismissToast = useCallback((id) => {
+    setToasts((current) => current.filter((toast) => toast.id !== id));
+  }, []);
+  const notify = useCallback((message, tone = "success", options = {}) => {
+    setToasts((current) => [
+      ...current,
+      { id: `${Date.now()}:${Math.random().toString(36).slice(2)}`, message, tone, ...options, scope: toastScope },
+    ].slice(-3));
+  }, [toastScope]);
+
+  const { selectedChars, standardChars, limitedChars } = useMemo(() => {
+    const byKey = new Map(availableCharacters.map((character) => [characterKey(character), character]));
+    const chars = selected.map((key) => byKey.get(key)).filter(Boolean);
+    const byName = new Map(chars.map((character) => [characterKey(character), character]));
+    return {
+      selectedChars: chars,
+      standardChars: defaultSelected.map((name) => byName.get(name)).filter(Boolean),
+      limitedChars: chars.filter((character) => !defaultSelected.includes(characterKey(character))),
+    };
+  }, [availableCharacters, defaultSelected, selected]);
+
+  const limitedCharacterViews = useMemo(() => limitedChars.map((character) => ({
+    character,
+    equipment: character.equipment
+      ? {
+          id: character.equipment.slug,
+          slug: character.equipment.slug,
+          label: character.equipment.name,
+          image: character.equipment.image,
+        }
+      : getDefaultEquipmentForCharacter(gameId, characterKey(character)),
+  })), [gameId, limitedChars]);
+
+  const updateScore = useCallback((key, delta) => {
+    setScores((previous) => {
+      const before = Number(previous[key] ?? 0);
+      const next = applyScoreDelta(gameId, previous, key, delta);
+      const after = Number(next[key] ?? 0);
+      if (after !== before) {
+        recordTimelineAction(previous, next, {
+          type: "score",
+          label: `${key}: ${before} → ${after}`,
+          groupKey: `score:${key}`,
+          meta: { key, delta: after - before },
+        });
+      }
+      return next;
+    });
+  }, [gameId, recordTimelineAction, setScores]);
+
+  const getEquipmentKeys = useCallback(() => {
+    const selectedEquipmentKeys = limitedCharacterViews
+      .map(({ equipment }) => equipment)
+      .filter((equipment) => equipment?.id)
+      .map((equipment) => equipmentKey(equipment.id));
+    return uniqueKeys(selectedEquipmentKeys);
+  }, [limitedCharacterViews]);
+
+  const resetScopes = useMemo(() => {
+    const mainKeys = ["win", "lose", "noDoi", "noBa"];
+    const limitedKeys = uniqueKeys([...limitedChars.map(characterKey), ...getEquipmentKeys()]);
+    const standardKeys = standardChars.map(characterKey);
+    const existingScoreKeys = Object.entries(scores)
+      .filter(([key, value]) => !["standardHistory", "limitedHistory"].includes(key) && Number.isFinite(Number(value)))
+      .map(([key]) => key);
+    const allKeys = uniqueKeys([...mainKeys, ...limitedKeys, ...standardKeys, ...existingScoreKeys]);
+    const makeScope = (id, label, keys, danger = false) => ({
+      id,
+      label,
+      keys,
+      danger,
+      affectedCount: keys.reduce((count, key) => count + (Number(scores[key] ?? 0) !== 0 ? 1 : 0), 0),
+    });
+    return [
+      makeScope("main", "Đếm chính", mainKeys),
+      makeScope("limited", "Nhân vật giới hạn đang hiển thị và trang bị", limitedKeys),
+      makeScope("standard", "Nhân vật thường", standardKeys),
+      makeScope("all", "Tỷ số gacha", allKeys, true),
+    ];
+  }, [getEquipmentKeys, limitedChars, scores, standardChars]);
+
+  const requestResetScope = useCallback((scope) => {
+    if (!scope?.keys?.length) return;
+    setConfirmReset(scope);
+  }, []);
+
+  const resetKeys = useCallback((keys, label = `${keys.length} bộ đếm`) => {
+    const unique = uniqueKeys(keys);
+    if (!unique.length) return;
+    setConfirmReset({
+      id: "selection",
+      label,
+      keys: unique,
+      danger: false,
+      affectedCount: unique.reduce((count, key) => count + (Number(scores[key] ?? 0) !== 0 ? 1 : 0), 0),
+    });
+  }, [scores]);
+
+  const performReset = useCallback(() => {
+    const scope = confirmReset;
+    if (!scope?.keys?.length) return;
+    const restoredValues = {};
+    let affectedCount = 0;
+    setScores((previous) => {
+      let next = previous;
+      for (const key of scope.keys) {
+        const value = Number(previous[key] ?? 0);
+        if (!value) continue;
+        restoredValues[key] = value;
+        affectedCount += 1;
+        next = applyScoreDelta(gameId, next, key, -value);
+      }
+      recordTimelineAction(previous, next, {
+        type: "reset",
+        label: `Đặt lại ${scope.label}`,
+        meta: { keys: scope.keys, affectedCount },
+      });
+      return next;
+    });
+    setConfirmReset(null);
+    notify(`Đã đặt lại ${affectedCount} bộ đếm.`, "warning", {
+      durationMs: 12_000,
+      action: {
+        label: "Hoàn tác",
+        onClick: () => {
+          setScores((current) => {
+            let next = current;
+            for (const [key, value] of Object.entries(restoredValues)) next = applyScoreDelta(gameId, next, key, value);
+            recordTimelineAction(current, next, { type: "restore", label: `Hoàn tác đặt lại ${scope.label}` });
+            return next;
+          });
+        },
+      },
+    });
+  }, [confirmReset, gameId, notify, recordTimelineAction, setScores]);
+
+  const undoLastChange = useCallback(() => {
+    undoTimelineAction();
+  }, [undoTimelineAction]);
+
+  const redoLastChange = useCallback(() => {
+    redoTimelineAction();
+  }, [redoTimelineAction]);
+
+  const { wins, loses } = useMemo(() => {
+    const manualWins = Number(scores.win ?? 0);
+    const manualLoses = Number(scores.lose ?? 0);
+    return {
+      wins: manualWins,
+      loses: manualLoses,
+    };
+  }, [scores]);
+
+  useEffect(() => {
+    const shortcuts = preferences.keyboardShortcuts;
+    const onKeyDown = (event) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.matches("input, textarea, select, button, [contenteditable='true']") || target.isContentEditable)) return;
+      if (event.ctrlKey || event.metaKey) return;
+      const key = event.key.toLowerCase();
+      if (key === shortcuts.win) updateScore("win", 1);
+      if (key === shortcuts.lose) updateScore("lose", 1);
+      if (key === shortcuts.undo) undoLastChange();
+      if (key === shortcuts.redo) redoLastChange();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [preferences.keyboardShortcuts, redoLastChange, undoLastChange, updateScore]);
+
+  const resetAllScope = resetScopes.find((scope) => scope.id === "all");
+  const renderMainSection = () => (
+    <MainCounterPanel
+      key="main"
+      win={wins}
+      lose={loses}
+      x2={Number(scores.noDoi ?? 0)}
+      x3={Number(scores.noBa ?? 0)}
+      onScoreChange={updateScore}
+      onResetAll={() => requestResetScope(resetAllScope)}
+      resetScopes={resetScopes}
+      onResetScope={requestResetScope}
+      resetDisabled={!resetAllScope || resetAllScope.affectedCount === 0}
+      onUndo={undoLastChange}
+      onRedo={redoLastChange}
+      keyboardShortcuts={preferences.keyboardShortcuts}
+      undoDisabled={undoCount === 0}
+      redoDisabled={redoCount === 0}
+      hiddenCounters={preferences.hiddenCounters}
+      counterFeedbackSound={preferences.counterFeedbackSound}
+    />
+  );
+
+  const renderLimitedSection = () => {
+    return (
+      <section key="limited" className="cc-home-module cc-home-module--limited">
+        <div className="cc-home-module__header">
+          <div className="cc-home-module__title-group">
+            <span className="cc-home-module__icon cc-home-module__icon--limited" aria-hidden="true">★</span>
+            <h2 className="cc-home-module__title">Nhân vật giới hạn</h2>
+            <span className="cc-home-module__badge">{limitedCharacterViews.length}</span>
+          </div>
+          {canUseSettings ? (
+            <Link to={`/setting/${gameId}/display`} className="cc-home-module__action-link" title="Quản lý nhân vật hiển thị">
+              Chọn nhân vật
+            </Link>
+          ) : null}
+          <button type="button" className="cc-home-panel-reset" disabled={resetScopes.find((scope) => scope.id === "limited")?.affectedCount === 0} onClick={() => requestResetScope(resetScopes.find((scope) => scope.id === "limited"))}>↻ Đặt lại nhóm này</button>
+        </div>
+
+        {availableCharacters.length === 0 ? (
+          <StateMessage type="empty" title={`Chưa có dữ liệu cho ${gameConfig.label}`} description="Chưa có danh mục nhân vật cho game này." />
+        ) : selectedChars.length === 0 ? (
+          <StateMessage type="empty" title="Chưa chọn nhân vật" description={canUseSettings ? "Mở Thiết lập hiển thị để chọn nhân vật cho Home và OBS." : "Chưa có nhân vật được chọn để hiển thị."} action={canUseSettings ? <Link to={`/setting/${gameId}/display`} className="cc-button-accent inline-flex rounded-xl px-6 py-3 text-sm font-semibold">Thiết lập hiển thị</Link> : null} />
+        ) : (
+          <div className="cc-home-character-grid cc-home-character-grid--limited">
+            {limitedCharacterViews.map(({ character, equipment }) => (
+              <MemoLimitedCharacterCard
+                key={characterKey(character)}
+                character={character}
+                equipment={equipment}
+                equipmentLabel={gameConfig.equipmentLabel}
+                characterValue={Number(scores[characterKey(character)] ?? 0)}
+                equipmentValue={equipment ? Number(scores[equipmentKey(equipment.id)] ?? 0) : 0}
+                onScoreChange={updateScore}
+                onRequestReset={resetKeys}
+                counterFeedbackSound={preferences.counterFeedbackSound}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    );
+  };
+
+  const renderStandardSection = () => {
+    return (
+      <section key="standard" className="cc-home-module cc-home-module--standard">
+        <div className="cc-home-module__header">
+          <div className="cc-home-module__title-group">
+            <span className="cc-home-module__icon cc-home-module__icon--standard" aria-hidden="true">✦</span>
+            <h2 className="cc-home-module__title">Nhân vật thường</h2>
+            <span className="cc-home-module__badge">{standardChars.length}</span>
+          <button type="button" className="cc-home-panel-reset" disabled={resetScopes.find((scope) => scope.id === "standard")?.affectedCount === 0} onClick={() => requestResetScope(resetScopes.find((scope) => scope.id === "standard"))}>↻ Đặt lại nhóm này</button>
+          </div>
+        </div>
+
+        {standardChars.length === 0 ? (
+          <StateMessage type="empty" title="Không có nhân vật phù hợp" description="Chọn thêm nhân vật thường trong Cài đặt." compact />
+        ) : (
+          <div className="cc-home-character-grid cc-home-character-grid--standard">
+            {standardChars.map((character) => (
+              <MemoStandardCharacterCard
+                key={characterKey(character)}
+                character={character}
+                value={Number(scores[characterKey(character)] ?? 0)}
+                onScoreChange={updateScore}
+                onRequestReset={resetKeys}
+                counterFeedbackSound={preferences.counterFeedbackSound}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    );
+  };
+
+  return (
+    <>
+      <PageLayout
+        isHome
+      title="Character Counter"
+      subtitle="Bảng điều khiển livestream"
+        actions={(
+          <>
+            <GameSwitcher compact />
+            <details className="cc-home-secondary-actions group relative">
+              <summary className="cc-button-minimal cursor-pointer list-none whitespace-nowrap px-3 py-1.5 text-xs font-semibold">Công cụ <span aria-hidden="true">⌄</span></summary>
+              <div className="cc-panel cc-home-admin-menu absolute right-0 top-9 z-50 grid min-w-44 gap-1 p-2 shadow-[var(--cc-shadow-lg)]">
+                {canUseSettings ? <Link to={`/setting/${gameId}/display`} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">Thiết lập</Link> : null}
+                {canViewAnalytics ? <Link to="/admin/analytics" className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">Thống kê</Link> : null}
+                <Link to={buildObsPath(gameId, { owner: user?.username })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">Overlay OBS</Link>
+              </div>
+            </details>
+          </>
+        )}
+      >
+        {catalogLoading ? (
+            <div className="cc-home-loading" role="status" aria-live="polite"><span className="cc-home-loading__line" /><div>{[0,1,2,3].map((item) => <span key={item} />)}</div></div>
+        ) : null}
+        {catalogError ? <StateMessage type="error" title="Không tải được danh mục nhân vật" description="Dữ liệu danh mục đang tạm thời không sẵn sàng. Hãy thử tải lại." action={<button type="button" className="cc-button-accent rounded-full px-5 py-2 text-sm font-bold" onClick={() => refetchCatalog().catch(() => {})}>Thử lại</button>} /> : null}
+        {!catalogLoading && !catalogError ? (
+          <>
+            <div className="cc-home-dashboard-grid">
+              <div className="cc-home-counter-column">
+                {renderMainSection()}
+              </div>
+              <div className="cc-home-modules">
+                {renderLimitedSection()}
+                {renderStandardSection()}
+              </div>
+            </div>
+          </>
+        ) : null}
+      </PageLayout>
+
+      <ResetDialog
+        open={Boolean(confirmReset)}
+        label={confirmReset?.label || "các bộ đếm"}
+        affectedCount={confirmReset?.keys?.reduce((count, key) => count + (Number(scores[key] ?? 0) !== 0 ? 1 : 0), 0) ?? 0}
+        totalCount={confirmReset?.keys?.length ?? 0}
+        requirePhrase={Boolean(confirmReset?.danger && preferences.confirmDestructiveActions)}
+        onCancel={() => setConfirmReset(null)}
+        onConfirm={performReset}
+      />
+      <Toast toasts={toasts} activeScope={toastScope} onDismiss={dismissToast} />
+    </>
+  );
+}

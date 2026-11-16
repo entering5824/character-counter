@@ -1,0 +1,323 @@
+/* ---------------------------------------------------------
+   WUTHERING WAVES — resonant minimalism / waveform / cold teal
+   --------------------------------------------------------- */
+
+.obs-widget[data-game="ww"] {
+  --obs-status-live: var(--ww-teal);
+  --obs-status-sync: #9abed0;
+  --obs-status-aging: #d5c27a;
+  --obs-status-warning: #ddb66f;
+  --obs-status-critical: var(--ww-red);
+  --obs-signal-positive: var(--ww-teal-hot);
+  --obs-signal-negative: var(--ww-red);
+  --obs-signal-balanced: #a9cbd0;
+  --ww-black: #080d0f;
+  --ww-panel: #10181b;
+  --ww-fog: #d7e3e3;
+  --ww-muted: #7f9293;
+  --ww-teal: var(--cc-game-accent-2);
+  --ww-teal-hot: #b3fff2;
+  --ww-slate: #6c8590;
+  --ww-red: #e98b8b;
+
+  position: relative;
+  isolation: isolate;
+  border: 1px solid rgba(176, 217, 214, 0.22);
+  border-radius: clamp(8px, 0.72cqw, 12px);
+  background:
+    radial-gradient(circle at 92% 18%, rgba(117, 224, 210, 0.09), transparent 24%),
+    linear-gradient(106deg, rgba(255, 255, 255, 0.018), transparent 22% 76%, rgba(117, 224, 210, 0.025)),
+    linear-gradient(180deg, rgba(12, 19, 22, 0.88), rgba(5, 10, 12, 0.84));
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(220, 244, 241, 0.055),
+    inset 3px 0 0 rgba(117, 224, 210, 0.08);
+  color: var(--ww-fog);
+  font-family: "Rajdhani", ui-sans-serif, sans-serif;
+}
+
+/* Resonance waveform rail. */
+.obs-widget[data-game="ww"]::before {
+  position: absolute;
+  top: 5px;
+  left: clamp(11px, 1cqw, 17px);
+  z-index: 20;
+  width: clamp(82px, 8.3cqw, 126px);
+  height: 7px;
+  pointer-events: none;
+  content: "";
+  background:
+    linear-gradient(90deg, var(--ww-teal) 0 18%, transparent 18% 24%, var(--ww-teal) 24% 37%, transparent 37% 43%, var(--ww-teal) 43% 68%, transparent 68% 74%, var(--ww-teal) 74% 100%) 0 50% / 100% 1px no-repeat,
+    linear-gradient(115deg, transparent 43%, var(--ww-teal-hot) 44% 48%, transparent 49%) 42% 50% / 12px 7px no-repeat;
+  opacity: 0.82;
+}
+
+/* A cropped resonance ring is enough to identify the language without adding a logo. */
+.obs-widget[data-game="ww"]::after {
+  position: absolute;
+  right: -9px;
+  bottom: -12px;
+  z-index: 0;
+  width: 48px;
+  height: 48px;
+  pointer-events: none;
+  content: "";
+  border: 1px solid rgba(117, 224, 210, 0.22);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 7px rgba(117, 224, 210, 0.025),
+    0 0 0 8px rgba(117, 224, 210, 0.018);
+}
+
+.obs-widget[data-game="ww"] .match-stats {
+  position: relative;
+  overflow: hidden;
+  padding-top: clamp(14px, 1.75cqh, 18px);
+  border: 1px solid rgba(117, 224, 210, 0.18);
+  border-left: 2px solid var(--ww-teal);
+  border-radius: clamp(6px, 0.52cqw, 9px);
+  background:
+    linear-gradient(90deg, rgba(117, 224, 210, 0.045), transparent 48%),
+    rgba(5, 11, 13, 0.68);
+  box-shadow: inset 0 1px 0 rgba(215, 227, 227, 0.035);
+}
+
+.obs-widget[data-game="ww"] .match-stats::before {
+  position: absolute;
+  top: 4px;
+  left: 7px;
+  z-index: 3;
+  content: "RESONANCE DATA";
+  color: var(--ww-teal);
+  font-size: clamp(7px, 0.6cqw, 9px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.obs-widget[data-game="ww"] .match-stats::after {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  width: 28px;
+  height: 5px;
+  content: "";
+  background: linear-gradient(90deg, transparent 0 5%, var(--ww-muted) 5% 12%, transparent 12% 20%, var(--ww-teal) 20% 70%, transparent 70%);
+  opacity: 0.78;
+}
+
+.obs-widget[data-game="ww"] .stat {
+  border-bottom: 1px solid rgba(127, 146, 147, 0.09);
+}
+
+.obs-widget[data-game="ww"] .stat:last-child { border-bottom: 0; }
+
+.obs-widget[data-game="ww"] .stat__label {
+  color: var(--ww-muted);
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+.obs-widget[data-game="ww"] .stat__value {
+  color: var(--ww-fog);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  text-shadow: 0 0 12px rgba(117, 224, 210, 0.09), 0 2px 8px rgba(0, 0, 0, 0.52);
+}
+
+.obs-widget[data-game="ww"] .stat.win .stat__value { color: var(--ww-teal-hot); }
+.obs-widget[data-game="ww"] .stat.lose .stat__value { color: var(--ww-red); }
+.obs-widget[data-game="ww"] .stat.rate .stat__value,
+.obs-widget[data-game="ww"] .stat.multi .stat__value { color: #a9cbd0; }
+
+.obs-widget[data-game="ww"] .avatar-stack,
+.obs-widget[data-game="ww"] .limited-pair {
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.44));
+}
+
+.obs-widget[data-game="ww"] .portrait-frame,
+.obs-widget[data-game="ww"] .portrait-frame__rail,
+.obs-widget[data-game="ww"] .portrait-frame__inner,
+.obs-widget[data-game="ww"] .equipment-separator {
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 6px);
+}
+
+.obs-widget[data-game="ww"] .portrait-frame {
+  padding: 1px;
+  background: #050a0c;
+}
+
+.obs-widget[data-game="ww"] .portrait-frame__rail {
+  padding: 2px;
+  background:
+    linear-gradient(145deg,
+      rgba(215, 227, 227, 0.8) 0 5%,
+      color-mix(in srgb, var(--frame-color) 68%, var(--ww-slate)) 5% 76%,
+      var(--ww-teal) 76% 84%,
+      rgba(108, 133, 144, 0.78) 84% 100%);
+}
+
+.obs-widget[data-game="ww"] .portrait-frame__rail::after {
+  inset: 1px;
+  box-shadow:
+    inset 1px 1px 0 rgba(215, 227, 227, 0.18),
+    inset -1px -1px 0 rgba(4, 10, 12, 0.48);
+}
+
+.obs-widget[data-game="ww"] .portrait-frame__inner {
+  padding: 2px;
+  background: #0a1114;
+}
+
+.obs-widget[data-game="ww"] .portrait-frame--character::before {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 5;
+  width: 24px;
+  height: 3px;
+  pointer-events: none;
+  content: "";
+  background: linear-gradient(90deg, var(--ww-teal) 0 36%, transparent 36% 48%, var(--ww-teal) 48% 72%, transparent 72%);
+  opacity: 0.86;
+}
+
+.obs-widget[data-game="ww"] .portrait-frame--equipment .portrait-frame__rail {
+  padding: 2px;
+  background:
+    linear-gradient(145deg, rgba(215, 227, 227, 0.75) 0 9%, var(--frame-color) 9% 80%, var(--ww-teal) 80% 100%);
+}
+
+.obs-widget[data-game="ww"] .obs-count-badge {
+  min-width: 1.8em;
+  min-height: 1.24em;
+  padding: 0.06em 0.28em;
+  border: 1px solid rgba(117, 224, 210, 0.42);
+  border-radius: 999px;
+  background: rgba(5, 12, 14, 0.94);
+  color: var(--ww-fog);
+  font-family: "Rajdhani", ui-sans-serif, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  box-shadow:
+    inset 0 0 0 1px rgba(215, 227, 227, 0.025),
+    0 2px 7px rgba(0, 0, 0, 0.36);
+}
+
+.obs-widget[data-game="ww"] .obs-count-badge::before {
+  display: inline-block;
+  width: 0.22em;
+  height: 0.22em;
+  margin-right: 0.18em;
+  border-radius: 50%;
+  content: "";
+  background: var(--ww-teal);
+  box-shadow: 0 0 0 2px rgba(117, 224, 210, 0.08);
+}
+
+.obs-widget[data-game="ww"] .limited-pair__count-slot--engine .obs-count-badge {
+  color: var(--ww-teal-hot);
+  border-color: rgba(117, 224, 210, 0.3);
+}
+
+
+/* ---------- Responsive preservation ---------- */
+@container obs (max-width: 920px) {
+  .obs-widget[data-game="ww"] .match-stats {
+    border-left: 1px solid rgba(117, 224, 210, 0.18);
+    border-bottom: 2px solid var(--ww-teal);
+  }
+
+  .obs-widget[data-game="ww"] .stat { border-bottom: 0; }
+}
+
+@container obs (max-height: 420px) and (min-width: 721px) {
+  .obs-widget[data-game="ww"] .match-stats {
+    border-left: 2px solid var(--ww-teal);
+    border-bottom: 1px solid rgba(117, 224, 210, 0.18);
+  }
+}
+
+@container obs (max-width: 500px) {
+  .obs-widget[data-game="ww"] .match-stats::before { content: "RESONANCE"; }
+  .obs-widget[data-game="ww"]::before { width: 64px; }
+}
+
+@container obs (max-height: 260px) {
+  .obs-widget[data-game="ww"] .match-stats::before { content: "RESONANCE"; }
+  .obs-widget[data-game="ww"]::before { width: 64px; }
+}
+
+/* ---------- V5: state + decision language ---------- */
+.obs-widget[data-game="ww"] .obs-stats-meta { right: 38px; }
+
+.obs-widget[data-game="ww"] .obs-decision-signal,
+.obs-widget[data-game="ww"] .obs-link-state {
+  border-color: rgba(117, 224, 210, 0.28);
+  border-radius: 999px;
+  background: rgba(5, 12, 14, 0.82);
+  color: var(--ww-muted);
+  box-shadow: inset 0 0 0 1px rgba(215, 227, 227, 0.02);
+}
+
+.obs-widget[data-game="ww"] .obs-decision-signal.is-positive { color: var(--ww-teal-hot); }
+.obs-widget[data-game="ww"] .obs-decision-signal.is-negative { color: var(--ww-red); }
+.obs-widget[data-game="ww"] .obs-decision-signal.is-balanced { color: #a9cbd0; }
+.obs-widget[data-game="ww"] .obs-link-state.is-live { color: var(--ww-teal); }
+.obs-widget[data-game="ww"] .obs-link-state.is-stale { color: #d5c27a; }
+.obs-widget[data-game="ww"] .obs-link-state.is-offline { color: var(--ww-red); }
+
+.obs-widget[data-game="ww"] .obs-link-state__dot {
+  box-shadow: 0 0 7px currentColor, 0 0 0 2px color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.obs-widget[data-game="ww"] .obs-state-panel__progress { color: var(--ww-teal); }
+.obs-widget[data-game="ww"] .obs-state-avatar {
+  border-color: rgba(117, 224, 210, 0.18);
+  border-radius: 0;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 6px);
+  background:
+    linear-gradient(105deg, transparent 16%, rgba(117, 224, 210, 0.12) 46%, transparent 72%) -120% 0 / 220% 100% no-repeat,
+    radial-gradient(circle at 80% 18%, rgba(117, 224, 210, 0.08), transparent 32%),
+    rgba(5, 12, 14, 0.72);
+}
+
+@keyframes obs-stat-tick-ww {
+  0% { opacity: 0.42; transform: scale(0.97); filter: blur(1px); }
+  52% { opacity: 1; transform: scale(1.035); filter: blur(0); text-shadow: 0 0 10px rgba(117, 224, 210, 0.34); }
+  100% { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+
+html[data-obs-animate="1"] .obs-widget[data-game="ww"] .stat__value--motion {
+  animation: obs-stat-tick-ww 230ms cubic-bezier(.2, .8, .2, 1);
+}
+.obs-widget[data-game="ww"][data-signal-tone="positive"] .stat.rate .stat__value { color: var(--ww-teal-hot); }
+.obs-widget[data-game="ww"][data-signal-tone="negative"] .stat.rate .stat__value { color: var(--ww-red); }
+.obs-widget[data-game="ww"][data-signal-tone="balanced"] .stat.rate .stat__value { color: #a9cbd0; }
+
+/* ---------- V6: predictive + freshness language ---------- */
+
+.obs-widget[data-game="ww"] .obs-next-outcome {
+  border-color: rgba(117, 224, 210, 0.2);
+  border-radius: 999px;
+  background: rgba(5, 12, 14, 0.72);
+  color: rgba(215, 227, 227, 0.58);
+  box-shadow: inset 0 0 0 1px rgba(215, 227, 227, 0.015);
+}
+
+.obs-widget[data-game="ww"] .obs-link-state.is-stale.is-aging { color: var(--obs-status-aging); }
+.obs-widget[data-game="ww"] .obs-link-state.is-stale.is-warning { color: var(--obs-status-warning); }
+.obs-widget[data-game="ww"] .obs-link-state.is-stale.is-critical { color: var(--obs-status-critical); }
+.obs-widget[data-game="ww"] .obs-link-state.is-retrying { color: var(--obs-status-sync); }
+
+@keyframes obs-freshness-ww {
+  0%, 100% { opacity: 0.4; transform: scaleX(0.96); transform-origin: left center; }
+  50% { opacity: 0.92; transform: scaleX(1); transform-origin: left center; }
+}
+html[data-obs-animate="1"] .obs-widget[data-game="ww"][data-connection-state="stale"]::before {
+  animation: obs-freshness-ww 1.6s ease-in-out 3;
+}
+
+
+

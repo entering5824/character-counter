@@ -1,0 +1,179 @@
+:root {
+  color-scheme: dark;
+
+  /* Canonical design-system contract. Feature tokens may alias these values. */
+  --cc-color-canvas: #08090d;
+  --cc-color-surface: #14151a;
+  --cc-color-surface-muted: #0e0f14;
+  --cc-color-surface-raised: #1b1c22;
+  --cc-color-surface-interactive: #23242b;
+  --cc-color-border: rgba(255, 255, 255, 0.13);
+  --cc-color-border-muted: rgba(255, 255, 255, 0.075);
+  --cc-color-text: #f7f5ef;
+  --cc-color-text-secondary: #b8b4ab;
+  --cc-color-text-tertiary: #b0b8c1;
+  --cc-color-text-muted: #a7afb8;
+  --cc-color-accent: #f0b94e;
+  --cc-color-accent-secondary: #9d8cff;
+  --cc-color-danger: #f43f5e;
+  --cc-color-warning: #e7a83c;
+  --cc-color-success: #70d996;
+  --cc-color-info: #38bdf8;
+  --cc-status-win: #86efac;
+  --cc-status-lose: #fda4af;
+  --cc-color-focus: #d9bd87;
+  --cc-focus-ring: 0 0 0 3px color-mix(in srgb, var(--cc-color-focus) 34%, transparent);
+  --cc-focus-ring-offset: 2px;
+  --cc-font-ui-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --cc-font-display: Rajdhani, "Chakra Petch", "Space Grotesk", Inter, ui-sans-serif, system-ui, sans-serif;
+  --cc-font-size-xs: 12px;
+  --cc-font-size-sm: 14px;
+  --cc-font-size-md: 16px;
+  --cc-font-size-lg: 18px;
+  --cc-font-weight-medium: 600;
+  --cc-font-weight-bold: 750;
+  --cc-font-weight-black: 900;
+  --cc-control-height-sm: 36px;
+  --cc-control-height-md: 44px;
+  --cc-control-height-lg: 48px;
+  --cc-touch-target: 44px;
+  --cc-obs-max-width: 1200px;
+  --cc-obs-min-readable-size: 12px;
+  --cc-radius-sm: 8px;
+  --cc-radius-md: 10px;
+  --cc-radius-lg: 12px;
+  --cc-radius-xl: 16px;
+  --cc-radius-pill: 999px;
+  --cc-bg-base: var(--cc-color-canvas);
+  --cc-bg-muted: var(--cc-color-surface-muted);
+  --cc-bg-surface: var(--cc-color-surface);
+  --cc-bg-elevated: var(--cc-color-surface-raised);
+  --cc-bg-glass: rgba(255, 255, 255, 0.04);
+  --cc-border-default: var(--cc-color-border);
+  --cc-border-soft: var(--cc-color-border-muted);
+  --cc-border-active: color-mix(in srgb, var(--cc-game-accent) 46%, transparent);
+  --cc-text-primary: var(--cc-color-text);
+  --cc-text-secondary: var(--cc-color-text-secondary);
+  --cc-text-tertiary: var(--cc-color-text-tertiary);
+  --cc-text-muted: var(--cc-color-text-muted);
+  --cc-accent-violet: #9d8cff;
+  --cc-accent-violet-soft: rgba(157, 140, 255, 0.14);
+  --cc-accent-rose: #ed8585;
+  --cc-accent-rose-soft: rgba(237, 133, 133, 0.13);
+  --cc-accent-success: #70d996;
+  --cc-accent-success-soft: rgba(121, 216, 173, 0.1);
+  --cc-accent-info: #38bdf8;
+  --cc-accent-info-soft: color-mix(in srgb, var(--cc-accent-info) 10%, transparent);
+  --cc-accent-gold: var(--cc-color-accent);
+  --cc-accent: var(--cc-game-accent);
+  --cc-accent-counter: color-mix(in srgb, var(--cc-game-accent) 72%, white);
+  --cc-game-accent: var(--cc-accent-gold);
+  --cc-game-accent-2: var(--cc-accent-violet);
+  --cc-game-accent-soft: color-mix(in srgb, var(--cc-game-accent) 14%, transparent);
+  --cc-game-accent-2-soft: color-mix(in srgb, var(--cc-game-accent-2) 14%, transparent);
+  --cc-font-body-family: var(--cc-font-ui-family);
+  --cc-font-display-family: var(--cc-font-display);
+  --cc-danger: #f43f5e;
+  --cc-success: var(--cc-accent-success);
+  --cc-warning: #e7a83c;
+  --cc-text-danger: #fecdd3;
+  --cc-text-success: #bbf7d0;
+  --cc-text-info: color-mix(in srgb, var(--cc-accent-info) 45%, white);
+  --cc-text-magic: color-mix(in srgb, var(--cc-accent-violet) 45%, white);
+  --cc-bg-popover: rgba(17, 19, 27, 0.98);
+  --cc-text-accent: var(--cc-text-magic);
+  --cc-icon-accent: var(--cc-accent-violet);
+  --cc-shadow-color-strong: rgba(0, 0, 0, 0.6);
+  --cc-space-1: 4px;
+  --cc-space-2: 8px;
+  --cc-space-3: 12px;
+  --cc-space-4: 16px;
+  --cc-space-5: 20px;
+  --cc-space-6: 24px;
+  --cc-space-8: 32px;
+  --cc-density-grid-gap: 14px;
+  --cc-density-card-padding: 12px;
+  --cc-radius-1: 8px;
+  --cc-radius-2: 10px;
+  --cc-radius-3: 12px;
+  --cc-radius-4: 16px;
+  --cc-radius-card: 14px;
+  --cc-motion-fast: 140ms;
+  --cc-motion-normal: 220ms;
+  --cc-motion-slow: 360ms;
+  --cc-motion-feedback: var(--cc-motion-fast);
+  --cc-ease-out: cubic-bezier(.16,1,0.3,1);
+  /* Counter flash is intentionally asymmetric: gains stay visible longer than reductions during live tracking. */
+  --cc-counter-flash-inc: 760ms;
+  --cc-counter-flash-dec: 190ms;
+  --cc-shadow-sm: 0 10px 22px rgba(0,0,0,.18);
+  --cc-shadow-lg: 0 18px 42px rgba(0,0,0,.3);
+  --cc-shadow-float: 0 14px 34px rgba(0,0,0,.22);
+  --cc-font-label: 12px;
+  --cc-font-body: 14px;
+  --cc-font-caption: clamp(10px,0.75vw,12px);
+  --cc-font-heading-sm: clamp(12px,0.9vw,14px);
+  --cc-font-heading-md: clamp(14px,1vw,16px);
+  --cc-font-stat: clamp(26px,2.4vw,40px);
+  --cc-font-title: clamp(24px,2.4vw,34px);
+  --cc-header-height: 68px;
+  --cc-ring-game: 0 0 0 1px color-mix(in srgb, var(--cc-game-accent) 22%, transparent);
+  --asi2-radius-md: var(--cc-radius-md);
+
+  /* ASI2 command-center semantic palette. */
+  --asi2-canvas: #070a0f;
+  --asi2-canvas-elevated: #0a0f16;
+  --asi2-surface-subtle: #0d1219;
+  --asi2-surface-default: #11171f;
+  --asi2-surface-raised: #151b23;
+  --asi2-surface-interactive: #19212b;
+  --asi2-border-subtle: rgba(255, 255, 255, .065);
+  --asi2-border-default: rgba(255, 255, 255, .105);
+  --asi2-border-strong: rgba(255, 255, 255, .17);
+  --asi2-border-gold: rgba(221, 194, 143, .42);
+  --asi2-text-primary: #eee8dc;
+  --asi2-text-secondary: #b9b2a7;
+  --asi2-text-muted: #a7afb8;
+  --asi2-text-disabled: #555860;
+  --asi2-accent: #d9bd87;
+  --asi2-accent-strong: #efd7a3;
+  --asi2-accent-soft: rgba(217, 189, 135, .12);
+  --asi2-success: #9fe672;
+  --asi2-danger: #ff7468;
+  --asi2-warning: #e3b56a;
+
+  /* Canonical surface aliases used by shared primitives and page styles. */
+  --cc-surface-1: var(--asi2-surface-subtle);
+  --cc-surface-2: var(--asi2-surface-default);
+  --cc-surface-3: var(--asi2-surface-raised);
+  --cc-surface-hover: var(--asi2-surface-interactive);
+}
+
+.cc-density-compact {
+  --cc-density-grid-gap: 12px;
+  --cc-density-card-padding: 10px;
+}
+
+.cc-density-spacious {
+  --cc-density-grid-gap: 20px;
+  --cc-density-card-padding: 16px;
+}
+
+/* Astryx themes only map their component contract to the app tokens. */
+[data-astryx-theme="gothic"] {
+  --color-background-body: var(--cc-bg-base);
+  --color-background-surface: var(--cc-bg-surface);
+  --color-background-card: var(--cc-bg-elevated);
+  --color-background-muted: var(--cc-bg-glass);
+  --color-background-popover: var(--cc-bg-popover);
+  --color-text-primary: var(--cc-text-primary);
+  --color-text-secondary: var(--cc-text-secondary);
+  --color-text-disabled: var(--cc-text-muted);
+  --color-accent: var(--cc-game-accent);
+  --color-accent-muted: var(--cc-game-accent-soft);
+  --color-text-accent: var(--cc-text-accent);
+  --color-icon-accent: var(--cc-icon-accent);
+  --color-border: var(--cc-border-default);
+  --color-border-emphasized: var(--cc-border-active);
+  --color-shadow: var(--cc-shadow-color-strong);
+}

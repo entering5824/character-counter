@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: character-counter
+    env: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        value: GachaCounter
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: VITE_ASSET_BASE_URL
+        sync: false
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_BUCKET
+        value: GachaCounter
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false

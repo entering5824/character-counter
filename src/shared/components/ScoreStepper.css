@@ -1,0 +1,108 @@
+.cc-score-stepper.cc-score-stepper--score.cc-counter--compact {
+  grid-template-columns: 34px minmax(0, 1fr) 34px;
+  min-height: 40px;
+  gap: 3px;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(13, 18, 26, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.cc-score-stepper.cc-score-stepper--score.cc-counter--compact:hover,
+.cc-score-stepper.cc-score-stepper--score.cc-counter--compact:focus-within {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.cc-score-stepper.cc-score-stepper--score.cc-counter--compact > .cc-counter-button {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  border: 0;
+  box-shadow: none;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  color: rgba(241, 217, 141, 0.92);
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    color 120ms ease,
+    transform 80ms ease,
+    opacity 120ms ease;
+}
+
+.cc-score-stepper.cc-score-stepper--score.cc-counter--compact > .cc-counter-button:not(:disabled):active {
+  transform: scale(0.92);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.cc-score-stepper.cc-score-stepper--score.cc-counter--compact > .cc-counter-button::before,
+.cc-score-stepper.cc-score-stepper--score.cc-counter--compact > .cc-counter-button::after {
+  content: none;
+}
+
+.cc-score-stepper.cc-score-stepper--score.cc-counter--compact
+  > .cc-counter-button:not(:disabled):hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff4c7;
+}
+
+.cc-score-stepper.cc-score-stepper--score.cc-counter--compact
+  > .cc-counter-button:disabled {
+  color: rgba(184, 180, 171, 0.28);
+  background: transparent;
+  opacity: 1;
+  cursor: default;
+}
+
+.cc-score-stepper.cc-score-stepper--score.cc-counter--compact .cc-counter-value,
+.cc-score-stepper.cc-score-stepper--score.cc-counter--compact input {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #f8fafc;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 34px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.cc-score-stepper--equipment.cc-counter--compact {
+  grid-template-columns: 28px minmax(0, 1fr) 28px;
+  min-height: 34px;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgba(8, 12, 18, 0.7);
+}
+
+.cc-score-stepper--equipment.cc-counter--compact > .cc-counter-button {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  font-size: 15px;
+  border-radius: 6px;
+}
+
+.cc-score-stepper--equipment.cc-counter--compact .cc-counter-value,
+.cc-score-stepper--equipment.cc-counter--compact input {
+  height: 28px;
+  min-width: 0;
+  padding-inline: 2px;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 28px;
+}
