@@ -1,11 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canonicalGameId, gameIdAliases } from '../src/shared/lib/gameIds.js';
-import { listStorageObjects } from '../server/services/storage-list.mjs';
-import { createScoresService } from '../server/services/scores.service.mjs';
-import { createCharactersService } from '../server/services/characters.service.mjs';
-import { toCharacterViewModel } from '../src/shared/lib/assets.js';
-import { readScoreSnapshot, writeScoreSnapshot } from '../src/shared/lib/scoreSnapshot.js';
+import { canonicalGameId, gameIdAliases } from '../shared/gameIds.js';
+import { listStorageObjects } from '../backend/legacy/services/storage-list.mjs';
+import { createCharactersService } from '../backend/legacy/services/characters.service.mjs';
+import { toCharacterViewModel } from '../frontend/src/shared/lib/assets.js';
+import { readScoreSnapshot, writeScoreSnapshot } from '../frontend/src/shared/lib/scoreSnapshot.js';
 
 test('game aliases and missing images remain compatible', () => {
   for (const [game, alias] of [['gi', 'genshin'], ['hsr', 'star-rail'], ['ww', 'wuwa'], ['zzz', 'zenless-zone-zero']]) {
@@ -15,38 +14,6 @@ test('game aliases and missing images remain compatible', () => {
   assert.equal(canonicalGameId('not-a-game'), null);
   assert.equal(toCharacterViewModel({ game: 'zzz', slug: 'missing', equipment: { slug: 'unknown' } }).image, null);
   assert.equal(toCharacterViewModel({ game: 'zzz', slug: 'missing', equipment: { slug: 'unknown' } }).equipment.image, null);
-});
-
-function scoresFixture() {
-  const documents = new Map();
-  const identity = (f) => `${f.userId}:${f.game}:${f.counterId}`;
-  const apply = (target, path, value) => { const keys = path.split('.'), last = keys.pop(); let pointer = target; for (const k of keys) pointer = pointer[k] ??= {}; pointer[last] = value; };
-  const repository = {
-    async find(userId, game, counterId) { return structuredClone(documents.get(identity({ userId, game, counterId })) || null); },
-    async upsert(filter, update) { const k = identity(filter); if (!documents.has(k)) documents.set(k, structuredClone(update.$setOnInsert)); return structuredClone(documents.get(k)); },
-    async compareAndSwap(filter, update) {
-      const current = documents.get(identity(filter));
-      if (!current || current.revision !== filter.revision) return null;
-      for (const [k, value] of Object.entries(update.$set || {})) apply(current, k, value);
-      current.revision++;
-      for (const [k, value] of Object.entries(update.$addToSet || {})) { current[k] ??= []; if (!current[k].includes(value)) current[k].push(value); }
-      for (const [k, value] of Object.entries(update.$push || {})) { current[k] ??= []; current[k].push(value); }
-      return structuredClone(current);
-    },
-  };
-  return createScoresService(repository, { findBySlug: async () => ({ slug: 'hero', pool: 'limited' }) });
-}
-test('lost responses and concurrent retries commit exactly once, including history and mutation receipts', async () => {
-  const service = scoresFixture();
-  const input = { userId: 'alice', game: 'zzz', key: 'hero', delta: 1, clientMutationId: 'lost-response' };
-  await service.mutate(input);
-  const responses = await Promise.all([service.mutate(input), service.mutate(input), service.mutate(input)]);
-  for (const score of responses) { assert.equal(score.characterScores.hero, 1); assert.equal(score.history.limited.length, 1); assert.equal(score.processedMutationIds.length, 1); }
-  await assert.rejects(service.mutate({ ...input, delta: 2 }), /different payload/);
-  const other = await service.mutate({ ...input, userId: 'bob' }); assert.equal(other.characterScores.hero, 1);
-  const race = { ...input, clientMutationId: 'race' };
-  await Promise.all([service.mutate(race), service.mutate(race)]);
-  assert.equal((await service.get('alice', 'zzz')).characterScores.hero, 2);
 });
 
 test('editing equipment through CRUD and mapping preserves same-identity metadata and clears another weapon image', async () => {

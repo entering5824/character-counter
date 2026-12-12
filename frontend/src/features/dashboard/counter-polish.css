@@ -1,0 +1,50 @@
+/* Dashboard polish; accent is inherited from the active game. */
+.cc-home-shell .cc-character-card__portrait { position: relative; overflow: hidden; }
+.cc-home-shell .cc-character-card__overlay {
+  position: absolute; inset: auto 0 0; z-index: 2; display: flex; flex-direction: column;
+  gap: 6px; padding: 28px 10px 10px; pointer-events: none;
+  background: linear-gradient(to top, rgb(8 10 14 / .94), rgb(8 10 14 / .70) 40%, transparent);
+  text-shadow: 0 1px 8px rgb(0 0 0 / .85);
+}
+.cc-home-shell .cc-character-card__overlay button,
+.cc-home-shell .cc-character-card__overlay input { pointer-events: auto; }
+.cc-home-shell .cc-character-card--standard .cc-character-card__overlay .cc-character-card__name {
+  position: static; inset: auto; transform: none; margin: 0; padding: 0; min-height: 0;
+  background: none; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+}
+.cc-home-shell .cc-character-card--standard .cc-character-card__overlay .cc-character-counter-rail--overlay {
+  position: static; inset: auto; margin: 0; padding: 0; border: 0; background: none; box-shadow: none;
+}
+.cc-home-shell .cc-character-card__overlay .cc-score-stepper.cc-counter--compact > .cc-counter-button {
+  background: rgb(0 0 0 / .5); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+.cc-home-shell .cc-main-total strong.is-zero,
+.cc-home-shell .cc-score-stepper.is-zero.cc-counter--compact .cc-counter-value { color: rgb(255 255 255 / .38); text-shadow: none; }
+.cc-home-shell .cc-character-card__overlay .cc-score-stepper.is-zero.cc-counter--compact .cc-counter-value {
+  color: rgb(255 255 255 / .55); text-shadow: 0 1px 8px rgb(0 0 0 / .9);
+}
+.cc-home-shell .cc-home-counter .cc-main-counter-card {
+  grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr); align-items: center; column-gap: 8px; padding-right: 12px;
+}
+.cc-home-shell .cc-main-counter-card__meta { min-width: 0; }
+.cc-home-shell .cc-home-counter .cc-main-counter-card .cc-score-stepper { justify-self: stretch; font-variant-numeric: tabular-nums; overflow: visible; }
+.cc-home-shell .cc-home-counter .cc-main-counter-card .cc-score-stepper.cc-counter--compact { grid-template-columns: minmax(24px, 1fr) 32px 32px; gap: 6px; border: 0; background: none; box-shadow: none; }
+.cc-home-shell .cc-home-counter .cc-main-counter-card .cc-score-stepper.cc-counter--compact > .cc-counter-button {
+  width: 32px; height: 32px; min-width: 0; min-height: 32px; padding: 0; border-radius: 6px;
+}
+.cc-home-shell .cc-main-rate__empty-state { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; }
+.cc-home-shell .cc-home-counter .cc-main-rate strong.cc-main-rate__empty { color: rgb(255 255 255 / .3); text-shadow: none; }
+.cc-home-shell .cc-main-rate__hint { font-size: 12px; font-weight: 600; color: rgb(255 255 255 / .45); }
+@media (max-width: 480px) {
+  .cc-home-shell .cc-home-counter .cc-main-counter-card { grid-template-columns: minmax(0, 6rem) minmax(0, 1fr); }
+}
+
+.cc-home-shell .cc-character-card--standard .cc-character-card__overlay {
+  padding: 48px 10px 10px;
+  background: linear-gradient(to top, #080a0e 0%, rgb(8 10 14 / .97) 40%, rgb(8 10 14 / 0) 100%);
+}
+.cc-home-shell .cc-character-card .cc-score-stepper.cc-score-stepper--score.cc-counter--compact > .cc-counter-button,
+.cc-home-shell .cc-home-counter .cc-main-counter-card .cc-score-stepper.cc-counter--compact > .cc-counter-button { border-radius: 6px; }
+.cc-home-shell .cc-home-counter .cc-main-summary-bar .cc-main-total:first-child strong.is-zero { color: #a7b0bb; text-shadow: none; }
+.cc-home-shell .cc-home-counter .cc-main-rate strong.cc-main-rate__empty { font-size: 28px; }
+.cc-home-shell .cc-topbar__logo img { object-fit: contain; }

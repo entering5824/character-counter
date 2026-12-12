@@ -1,7 +1,7 @@
 import "dotenv/config";
-import { closeDB, getDB } from "../server/db.mjs";
-import { loginSchema } from "../server/validation/auth.schemas.mjs";
-import { hashPasswordString } from "../rebuild/server/auth/passwords.mjs";
+import { closeDB, getDB } from "../backend/legacy/db.mjs";
+import { loginSchema } from "../backend/legacy/validation/auth.schemas.mjs";
+import { hashPasswordString } from "../backend/src/modules/auth/passwords.mjs";
 const [, , usernameArg, passwordArg, roleArg = "admin"] = process.argv;
 const role = roleArg === "user" ? "user" : roleArg === "admin" ? "admin" : null;
 if (!role) { console.error("Usage: npm run user:set -- <username> <password> [admin|user]"); process.exit(1); }

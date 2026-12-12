@@ -1,6 +1,6 @@
 import "dotenv/config";
-import { ALLOWED_COLLECTIONS } from "../server/config.mjs";
-import { closeDB, getDB } from "../server/db.mjs";
+import { ALLOWED_COLLECTIONS } from "../backend/legacy/config.mjs";
+import { closeDB, getDB } from "../backend/legacy/db.mjs";
 try {
   const db = await getDB();
   await db.command({ ping: 1 });

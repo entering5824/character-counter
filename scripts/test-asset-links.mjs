@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getCharacterImagePath, getEquipmentImagePath, toCharacterViewModel } from "../src/shared/lib/assets.js";
-import { serializeCharacter } from "../server/services/characters.service.mjs";
+import { getCharacterImagePath, getEquipmentImagePath, toCharacterViewModel } from "../frontend/src/shared/lib/assets.js";
+import { serializeCharacter } from "../backend/legacy/services/characters.service.mjs";
 
 test("asset paths follow the Supabase game folders", () => {
   assert.equal(getCharacterImagePath("gi", "ayaka"), "assets/games/genshin-impact/characters/kamisato-ayaka.webp");

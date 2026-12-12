@@ -1,0 +1,136 @@
+import { memo, useMemo } from "react";
+import ScoreStepper from "@/shared/components/ScoreStepper.jsx";
+import { BarChart3, Check, Sparkles, Star, Trophy, X } from "lucide-react";
+
+function UndoIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 7v6h6" />
+      <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
+    </svg>
+  );
+}
+
+function RedoIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 7v6h-6" />
+      <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13" />
+    </svg>
+  );
+}
+
+function ResetIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+      <path d="M3 3v5h5" />
+    </svg>
+  );
+}
+
+function MainCounterPanel({
+  win,
+  lose,
+  x2,
+  x3,
+  onScoreChange,
+  onReset,
+  resetStatus,
+  resetDisabled = false,
+  onUndo,
+  onRedo,
+  keyboardShortcuts = {},
+  undoDisabled = false,
+  redoDisabled = false,
+  hiddenCounters = [],
+  counterFeedbackSound = false,
+}) {
+  const judgedPulls = win + lose;
+  const winRate = judgedPulls > 0 ? Math.round((win / judgedPulls) * 100) : null;
+  const shortcuts = {
+    win: keyboardShortcuts.win || "w",
+    lose: keyboardShortcuts.lose || "l",
+    undo: keyboardShortcuts.undo || "z",
+    redo: keyboardShortcuts.redo || "y",
+  };
+
+  const scoreTiles = useMemo(() => {
+    const hidden = new Set(hiddenCounters);
+    return [
+      { key: "win", label: "Thắng", shortcut: shortcuts.win.toUpperCase(), value: win, priority: "primary" },
+      { key: "lose", label: "Thua", shortcut: shortcuts.lose.toUpperCase(), value: lose, priority: "primary" },
+      { key: "noDoi", label: "X2", value: x2, priority: "secondary", description: "Số lần ghi nhận kết quả hệ số 2" },
+      { key: "noBa", label: "X3", value: x3, priority: "secondary", description: "Số lần ghi nhận kết quả hệ số 3" },
+    ].filter((item) => !hidden.has(item.key));
+  }, [hiddenCounters, lose, shortcuts.lose, shortcuts.win, win, x2, x3]);
+
+  const primaryTiles = scoreTiles.filter((item) => item.priority === "primary");
+  const secondaryTiles = scoreTiles.filter((item) => item.priority === "secondary");
+
+  return (
+    <section className="cc-home-counter" aria-label="Đếm chính">
+      <div className="cc-main-control-panel">
+        <div className="cc-main-summary-bar">
+          <div className="cc-main-summary-heading">
+            <span className="cc-main-summary-label"><Trophy aria-hidden="true" />Tổng kết quả</span>
+            <div className="cc-main-summary-tools" aria-label="Lịch sử thay đổi">
+              <button type="button" className="cc-main-icon-action" disabled={undoDisabled} onClick={onUndo} aria-label={`Hoàn tác (Phím ${shortcuts.undo.toUpperCase()})`} title={`Hoàn tác (${shortcuts.undo.toUpperCase()})`}><UndoIcon /><span className="cc-main-key-hint">Z</span></button>
+              <button type="button" className="cc-main-icon-action" disabled={redoDisabled} onClick={onRedo} aria-label={`Làm lại (Phím ${shortcuts.redo.toUpperCase()})`} title={`Làm lại (${shortcuts.redo.toUpperCase()})`}><RedoIcon /><span className="cc-main-key-hint">Y</span></button>
+            </div>
+          </div>
+
+          <div className="cc-main-total cc-main-rate" title={winRate === null ? "Chưa có lượt thắng hoặc thua" : `Tỷ lệ thắng: ${win}/${judgedPulls}`}>
+            <span className="cc-main-summary-label"><BarChart3 aria-hidden="true" />Tỷ lệ thắng</span>
+            {winRate === null ? <div className="cc-main-rate__empty-state"><strong className="cc-main-rate__empty">—</strong><span className="cc-main-rate__hint">Chưa có kết quả</span></div> : <strong>{winRate}%</strong>}
+          </div>
+        </div>
+
+        <div className="cc-main-counter-stack">
+          {[...primaryTiles, ...secondaryTiles].map((item) => (
+            <div
+              key={item.key}
+              title={item.description}
+              className={`cc-main-counter-card cc-main-counter-card--${item.key} cc-main-counter-card--${item.priority}`}
+            >
+              <div className="cc-main-counter-card__meta">
+                <span className="cc-main-counter-card__label"><CounterIcon kind={item.key} />{item.label}</span>
+                {item.shortcut ? (
+                  <span className="cc-main-counter-card__shortcut" title={`Phím tắt: ${item.shortcut}`}>
+                    {item.shortcut}
+                  </span>
+                ) : null}
+              </div>
+              <ScoreStepper
+                size="compact"
+                value={item.value}
+                onChange={(delta) => onScoreChange(item.key, delta)}
+                ariaLabel={item.label}
+                feedbackSound={counterFeedbackSound}
+              />
+            </div>
+          ))}
+        </div>
+
+        <div className="cc-main-action-row">
+          <button type="button" className="cc-main-reset-trigger" disabled={resetDisabled}
+            aria-haspopup="dialog" onClick={onReset}>
+            <ResetIcon />
+            <span aria-live="polite">{resetStatus || "Đặt lại bộ đếm"}</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function CounterIcon({ kind }) {
+  if (kind === "win" || kind === "lose") {
+    const StatusIcon = kind === "win" ? Check : X;
+    return <span className={`cc-main-counter-card__icon cc-main-counter-card__icon-badge cc-main-counter-card__icon-badge--${kind}`} aria-hidden="true"><StatusIcon /></span>;
+  }
+  const Icon = kind === "noDoi" ? Sparkles : Star;
+  return <Icon className="cc-main-counter-card__icon" aria-hidden="true" />;
+}
+
+export default memo(MainCounterPanel);

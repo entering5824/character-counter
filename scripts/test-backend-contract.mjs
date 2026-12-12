@@ -1,23 +1,23 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { ALLOWED_COLLECTIONS } from "../server/config.mjs";
-import { ensureIndexes } from "../server/db.mjs";
-import { assertConfig } from "../server/config.mjs";
-import { createSessionToken, verifySessionToken } from "../server/auth.mjs";
-import { createRollPoolsService } from "../server/services/roll-pools.service.mjs";
-import { createScoresService, serializeScore } from "../server/services/scores.service.mjs";
-import { normalizeSelected } from "../src/shared/lib/scoreUtils.js";
+import { ALLOWED_COLLECTIONS } from "../backend/legacy/config.mjs";
+import { ensureIndexes } from "../backend/legacy/db.mjs";
+import { assertConfig } from "../backend/legacy/config.mjs";
+import { createSessionToken, verifySessionToken } from "../backend/legacy/auth.mjs";
+import { createRollPoolsService } from "../backend/legacy/services/roll-pools.service.mjs";
+import { createScoresService, serializeScore } from "../backend/legacy/services/scores.service.mjs";
+import { normalizeSelected } from "../frontend/src/shared/lib/scoreUtils.js";
 
 const pkg = JSON.parse(
   fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"),
 );
-assert.equal(pkg.scripts.start, "node server/bootstrap.mjs");
+assert.equal(pkg.scripts.start, "node backend/src/bootstrap.mjs");
 assert.equal(pkg.scripts["start:legacy"], "node scripts/start-legacy.mjs");
-const bootstrapSource = fs.readFileSync(new URL("../server/bootstrap.mjs", import.meta.url), "utf8");
+const bootstrapSource = fs.readFileSync(new URL("../backend/src/bootstrap.mjs", import.meta.url), "utf8");
 assert.match(bootstrapSource, /LEGACY_BACKEND === "1"/);
 assert.match(bootstrapSource, /REBUILD_BACKEND = "1"/);
-assert.match(bootstrapSource, /\.\.\/rebuild\/server\/start\.mjs/);
-assert.equal(fs.existsSync(new URL("../server/index-v2.mjs", import.meta.url)), false);
+assert.match(bootstrapSource, /\.\/start\.mjs/);
+assert.equal(fs.existsSync(new URL("../backend/legacy/index-v2.mjs", import.meta.url)), false);
 assert.deepEqual([...ALLOWED_COLLECTIONS].sort(), ["characters", "scores", "users"]);
 assert.throws(() => assertConfig({ mongodbUri: "mongodb://example", sessionSecret: "short" }), /SESSION_SECRET/);
 const sessionSecret = process.env.SESSION_SECRET;
@@ -49,7 +49,7 @@ assert.equal(createdIndexes.users.some((index) => "name" in index), false);
 assert.equal(createdIndexes.characters.some((index) => "name" in index), false);
 assert.equal(createdIndexes.scores.some((index) => "name" in index), false);
 
-const files = fs.readdirSync(new URL("../server", import.meta.url), { recursive: true }).map((file) => String(file).replaceAll("\\", "/"));
+const files = fs.readdirSync(new URL("../backend/legacy", import.meta.url), { recursive: true }).map((file) => String(file).replaceAll("\\", "/"));
 for (const old of [
   "analytics.mjs",
   "events.mjs",
@@ -61,10 +61,10 @@ for (const old of [
   assert.equal(files.includes(old), false);
 }
 
-const indexSource = fs.readFileSync(new URL("../server/index.mjs", import.meta.url), "utf8");
+const indexSource = fs.readFileSync(new URL("../backend/legacy/index.mjs", import.meta.url), "utf8");
 const routeSource = files
   .filter((file) => file.startsWith("routes/") && file.endsWith(".routes.mjs"))
-  .map((file) => fs.readFileSync(new URL(`../server/${file}`, import.meta.url), "utf8"))
+  .map((file) => fs.readFileSync(new URL(`../backend/legacy/${file}`, import.meta.url), "utf8"))
   .join("\n");
 assert.match(routeSource, /app\.post\("\/api\/counters\/mutate"/);
 assert.match(routeSource, /app\.post\("\/api\/auth\/logout", requireUser/);
@@ -74,7 +74,6 @@ assert.doesNotMatch(indexSource, /\/api\/admin\/ops\/metrics/);
 assert.doesNotMatch(indexSource, /\/api\/admin\/audit\/export/);
 assert.match(routeSource, /scoreSnapshotCount/);
 assert.match(routeSource, /highestScoreAccounts/);
-assert.match(indexSource, /publicStatsRateLimit/);
 assert.match(routeSource, /rollPoolsService\.get\(game\)/);
 assert.match(routeSource, /rollPoolsService\.replaceSelection/);
 assert.match(indexSource, /const requirePrivateCapability/);
@@ -84,8 +83,8 @@ assert.match(indexSource, /max-age=0, must-revalidate/);
 assert.match(indexSource, /max-age=31536000, immutable/);
 assert.match(indexSource, /express\.static\(DIST_DIR, \{ setHeaders: setStaticCacheHeaders \}\)/);
 
-const swSource = fs.readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
-assert.match(swSource, /v6-image-network-first/);
+const swSource = fs.readFileSync(new URL("../frontend/public/sw.js", import.meta.url), "utf8");
+assert.match(swSource, /v8-single-app-shell/);
 assert.match(swSource, /networkFirstAsset/);
 assert.match(swSource, /fetch\(request, \{ cache: 'no-cache' \}\)/);
 

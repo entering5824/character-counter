@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
-import { createCharactersService, serializeCharacter } from "../server/services/characters.service.mjs";
-import { registerCatalogRoutes } from "../server/routes/catalog.routes.mjs";
-import { restrictCollections } from "../server/db.mjs";
-import { createCharactersRepository } from "../server/repositories/characters.repository.mjs";
-import { createScoresRepository } from "../server/repositories/scores.repository.mjs";
-import { createUsersRepository } from "../server/repositories/users.repository.mjs";
+import { createCharactersService, serializeCharacter } from "../backend/legacy/services/characters.service.mjs";
+import { registerCatalogRoutes } from "../backend/legacy/routes/catalog.routes.mjs";
+import { restrictCollections } from "../backend/legacy/db.mjs";
+import { createCharactersRepository } from "../backend/legacy/repositories/characters.repository.mjs";
+import { createScoresRepository } from "../backend/legacy/repositories/scores.repository.mjs";
+import { createUsersRepository } from "../backend/legacy/repositories/users.repository.mjs";
 
 test("runtime database boundary rejects collections outside the V3 schema", () => {
   const accessed = [];

@@ -1,0 +1,45 @@
+.cc-home-shell .cc-home-module__header button.cc-home-panel-reset {
+  width: auto;
+  flex: none;
+  gap: 6px;
+  padding-inline: 10px;
+  font-size: 12px;
+}
+.cc-home-shell button.cc-main-reset-trigger:disabled { opacity: .52; cursor: default; }
+.cc-reset-choices { display: grid; gap: 8px; margin: 18px 0; }
+.cc-reset-choices button {
+  --choice: #f2cb72;
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  border: 1px solid #ffffff24;
+  background: #ffffff05;
+  border-radius: 12px;
+  color: #edeff6;
+  padding: 12px;
+  cursor: pointer;
+}
+.cc-reset-choices [data-kind="standard"] { --choice: #cdb7ff; }
+.cc-reset-choices [data-kind="all"] { --choice: #ff998d; color: var(--choice); }
+.cc-reset-choices button:disabled, .cc-reset-buttons button:disabled { opacity: .45; cursor: default; }
+.cc-reset-choices button:hover:enabled, .cc-reset-choices button[aria-pressed="true"] {
+  border-color: var(--choice);
+  background: color-mix(in srgb, var(--choice) 9%, transparent);
+}
+.cc-reset-check { display:grid; place-items:center; width:19px; height:19px; border:1px solid #ffffff56; border-radius:50%; }
+.cc-reset-choices [aria-pressed="true"] .cc-reset-check { background:var(--choice); border-color:var(--choice); color:#12151b; }
+.cc-reset-choices strong { font-size: 14px; }
+.cc-reset-choices small { display:block; margin-top:2px; color:#b1bbca; font-size:12px; }
+.cc-reset-choices b { color: var(--choice); font-variant-numeric:tabular-nums; }
+.cc-reset-note { margin: 14px 0; font-size: 14px; color: #cbd5e1; }
+.cc-reset-buttons { display:flex; justify-content:flex-end; gap:10px; }
+.cc-reset-buttons button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px; border-radius:10px; padding:0 16px; color:#e5e7eb; font-weight:700; background:#ffffff0c; cursor:pointer; }
+.cc-reset-buttons .cc-reset-apply { background:#ff998d; color:#231619; }
+.cc-reset-buttons button:hover:enabled { filter:brightness(1.12); }
+.cc-toast-stack .cc-toast { pointer-events:none; }
+.cc-toast-stack .cc-toast button { pointer-events:auto; }
+@media (max-width: 640px) {
+  .cc-home-shell .cc-home-module__header button.cc-home-panel-reset span { display:none; }
+}

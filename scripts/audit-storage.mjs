@@ -1,8 +1,8 @@
 import 'dotenv/config';
 import { MongoClient } from 'mongodb';
-import { getConfig } from '../server/config.mjs';
-import { assetPrefix } from '../server/assets.config.mjs';
-import { listStorageFiles, listStorageObjects, listStorageTreeFiles } from '../server/services/storage-list.mjs';
+import { getConfig } from '../backend/legacy/config.mjs';
+import { assetPrefix } from '../backend/legacy/assets.config.mjs';
+import { listStorageFiles, listStorageObjects, listStorageTreeFiles } from '../backend/legacy/services/storage-list.mjs';
 
 // Read-only report. The proposed paths are not created and nothing is moved.
 const config = getConfig();

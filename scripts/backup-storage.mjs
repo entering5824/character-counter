@@ -1,8 +1,8 @@
 import 'dotenv/config';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { getConfig } from '../server/config.mjs';
-import { listStorageTreeFiles } from '../server/services/storage-list.mjs';
+import { getConfig } from '../backend/legacy/config.mjs';
+import { listStorageTreeFiles } from '../backend/legacy/services/storage-list.mjs';
 import { inventoryChanges, sha256 } from './lib/storage-backup.mjs';
 
 const config = getConfig();

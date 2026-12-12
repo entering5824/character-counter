@@ -1,0 +1,456 @@
+/* Self-contained presentation layer for the Limited Character Card & Equipment Counter. */
+
+.cc-home-shell .cc-home-module--limited .cc-home-character-card:has(.cc-limited-card) {
+  --cc-limited-accent: #F2CB72;
+  --cc-limited-accent-soft: rgba(242, 203, 114, 0.16);
+  --cc-limited-border: rgba(242, 203, 114, 0.44);
+  --cc-limited-border-hover: rgba(242, 203, 114, 0.74);
+  --cc-limited-surface: #11151f;
+  --cc-game-accent: #F2CB72;
+  --cc-game-accent-2: #fff1c2;
+  --cc-pull-accent: #F2CB72;
+  --cc-count-glow: rgba(242, 203, 114, 0.25);
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-home-character-card .cc-limited-card {
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(160px, 1fr) auto auto auto;
+  align-items: stretch;
+  row-gap: 0;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--cc-limited-border);
+  border-radius: 15px;
+  background: var(--cc-limited-surface);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 206, 0.18),
+    0 10px 24px rgba(0, 0, 0, 0.34);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-home-character-card .cc-limited-card::before {
+  content: none;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-home-character-card:hover .cc-limited-card,
+.cc-home-shell .cc-home-module--limited .cc-home-character-card.is-active .cc-limited-card {
+  border-color: var(--cc-limited-border-hover);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 206, 0.24),
+    0 0 18px rgba(242, 203, 114, 0.14),
+    0 10px 24px rgba(0, 0, 0, 0.36);
+}
+
+/* 1. Full-bleed artwork with smooth vertical blend */
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__portrait {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  width: 100%;
+  height: 100%;
+  min-height: 160px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px 14px 0 0;
+  background: radial-gradient(ellipse at 50% 28%, rgba(242, 203, 114, 0.14), var(--cc-limited-surface) 76%);
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__placeholder,
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__art::after,
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__placeholder::after {
+  content: none;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__placeholder span {
+  color: rgba(242, 203, 114, 0.28);
+  font-size: clamp(56px, 28cqi, 96px);
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: none;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center 18%;
+  transform: none;
+  opacity: 1;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(17, 21, 31, 0) 64%,
+    rgba(17, 21, 31, 0.24) 82%,
+    rgba(17, 21, 31, 0.68) 96%,
+    var(--cc-limited-surface) 100%
+  );
+}
+
+/* 2. Character Name */
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__identity {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  min-width: 0;
+  padding: 20px 18px 4px;
+  box-sizing: border-box;
+  text-align: left;
+  background: none;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__name {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__name-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  font-size: clamp(20px, 1.45vw, 28px);
+  font-weight: 750;
+  font-style: italic;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: #f8f6f0;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.72);
+  overflow-wrap: anywhere;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__element {
+  color: var(--cc-limited-accent);
+  margin-right: 6px;
+  font-style: normal;
+}
+
+/* 3. Character Counter */
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__counter {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 18px 12px;
+  box-sizing: border-box;
+  background: var(--cc-limited-surface);
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__counter .cc-score-stepper.cc-score-stepper--score.cc-counter--compact {
+  --button-size: clamp(36px, 15cqi, 42px);
+  display: grid;
+  grid-template-columns: var(--button-size) minmax(0, 1fr) var(--button-size);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--button-size);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  box-sizing: border-box;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__counter .cc-score-stepper.cc-score-stepper--score.cc-counter--compact > .cc-counter-button {
+  width: var(--button-size);
+  min-width: var(--button-size);
+  height: var(--button-size);
+  min-height: var(--button-size);
+  padding: 0;
+  border-radius: 9px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__counter .cc-score-stepper.cc-score-stepper--score.cc-counter--compact > .cc-counter-button:first-of-type {
+  border: 1px solid rgba(226, 232, 240, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__counter .cc-score-stepper.cc-score-stepper--score.cc-counter--compact > .cc-counter-button:last-of-type {
+  border: 1px solid rgba(242, 203, 114, 0.82);
+  background: var(--cc-limited-accent-soft);
+  color: var(--cc-limited-accent);
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__counter .cc-score-stepper.cc-score-stepper--score.cc-counter--compact .cc-counter-value,
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__counter .cc-score-stepper.cc-score-stepper--score.cc-counter--compact input.cc-counter-value {
+  width: 100%;
+  min-width: 0;
+  height: var(--button-size);
+  line-height: var(--button-size);
+  padding: 0;
+  text-align: center;
+  font-family: var(--cc-font-display-family, inherit);
+  font-size: clamp(26px, 14cqi, 40px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: #f6f4ee;
+  opacity: 1;
+  text-shadow: none;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__counter .cc-score-stepper.cc-score-stepper--score.cc-counter--compact.has-pulls .cc-counter-value {
+  color: var(--cc-limited-accent);
+}
+
+/* Divider with 14px horizontal inset */
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__divider {
+  height: 1px;
+  margin: 0 14px;
+  background: rgba(242, 203, 114, 0.22);
+}
+
+/* 4. Equipment Counter */
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment {
+  --equipment-icon-size: clamp(48px, 17cqi, 54px);
+  display: grid;
+  grid-template-columns: var(--equipment-icon-size) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 14px 12px;
+  box-sizing: border-box;
+  background: var(--cc-limited-surface);
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment-icon {
+  display: grid;
+  place-items: center;
+  width: var(--equipment-icon-size);
+  height: var(--equipment-icon-size);
+  overflow: hidden;
+  border: 1px solid rgba(242, 203, 114, 0.28);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  box-sizing: border-box;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment-fallback {
+  color: var(--cc-limited-accent);
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment-content {
+  display: grid;
+  grid-template-rows: auto auto;
+  gap: 5px;
+  min-width: 0;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment-label {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  justify-self: start;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: #d8dee8;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment-controls {
+  width: 100%;
+  min-width: 0;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment-controls .cc-score-stepper.cc-score-stepper--equipment.cc-counter--compact {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  box-sizing: border-box;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment-controls .cc-score-stepper.cc-score-stepper--equipment.cc-counter--compact > .cc-counter-button {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 7px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment-controls .cc-score-stepper.cc-score-stepper--equipment.cc-counter--compact > .cc-counter-button:first-of-type {
+  border: 1px solid rgba(226, 232, 240, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment-controls .cc-score-stepper.cc-score-stepper--equipment.cc-counter--compact > .cc-counter-button:last-of-type {
+  border: 1px solid rgba(242, 203, 114, 0.82);
+  background: var(--cc-limited-accent-soft);
+  color: var(--cc-limited-accent);
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment-controls .cc-score-stepper.cc-score-stepper--equipment.cc-counter--compact .cc-counter-value,
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment-controls .cc-score-stepper.cc-score-stepper--equipment.cc-counter--compact input.cc-counter-value {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  line-height: 28px;
+  padding: 0;
+  text-align: center;
+  font-family: var(--cc-font-display-family, inherit);
+  font-size: clamp(18px, 8.5cqi, 22px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: #f6f4ee;
+  opacity: 1;
+  text-shadow: none;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment-controls .cc-score-stepper.cc-score-stepper--equipment.cc-counter--compact.has-pulls .cc-counter-value {
+  color: var(--cc-limited-accent);
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment-empty {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 60px;
+  padding: 8px 14px 12px;
+  box-sizing: border-box;
+  background: var(--cc-limited-surface);
+  color: #b8c1ce;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Shared button hover/disabled/focus states inside Limited Card */
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-score-stepper.cc-counter--compact > .cc-counter-button:first-of-type:not(:disabled):hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(226, 232, 240, 0.36);
+  color: #fff;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-score-stepper.cc-counter--compact > .cc-counter-button:last-of-type:not(:disabled):hover {
+  background: rgba(242, 203, 114, 0.26);
+  border-color: var(--cc-limited-accent);
+  color: #fff5d6;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-score-stepper.cc-counter--compact > .cc-counter-button:disabled {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: rgba(203, 213, 225, 0.45);
+  opacity: 1;
+  cursor: default;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-counter-value:focus-visible,
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-counter-button:focus-visible {
+  outline: 2px solid var(--cc-limited-accent);
+  outline-offset: 2px;
+}
+
+/* Corner reset action */
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__reset {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  background: rgba(12, 16, 24, 0.78);
+  color: #e4ebf3;
+  opacity: 0;
+  transition: opacity 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__reset:disabled {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-home-character-card:hover .cc-limited-card__reset:not(:disabled),
+.cc-home-shell .cc-home-module--limited .cc-home-character-card:focus-within .cc-limited-card__reset:not(:disabled) {
+  opacity: 1;
+}
+
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__reset:not(:disabled):hover {
+  border-color: var(--cc-limited-accent);
+  color: var(--cc-limited-accent);
+}
+
+@media (hover: none) {
+  .cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__reset:not(:disabled) {
+    opacity: 1;
+  }
+}

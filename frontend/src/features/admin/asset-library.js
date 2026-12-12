@@ -1,0 +1,14 @@
+export const ASSET_USAGE = { used: "Đang dùng", source: "Nguồn nhập", unused: "Chưa dùng", unknown: "Chưa đối chiếu" };
+
+export function assetUsage(asset) {
+  return asset.usage || (asset.referenceCount > 0 ? "used" : asset.manifestReferences?.length ? "source" : asset.manifestChecked ? "unused" : "unknown");
+}
+
+export function filterLibrary(assets, { kind, scope = "used", query = "", newPaths = [] } = {}) {
+  const recent = new Set(newPaths);
+  const term = query.trim().toLocaleLowerCase();
+  return assets.filter((asset) => (!kind || asset.kind === kind) && asset.ready &&
+    (scope === "all" || (scope === "new" ? recent.has(asset.storagePath) : assetUsage(asset) === scope)) &&
+    `${asset.storagePath} ${(asset.assignedTo || []).map((ref) => ref.characterName).join(" ")}`.toLocaleLowerCase().includes(term))
+    .sort((a, b) => Number(recent.has(b.storagePath)) - Number(recent.has(a.storagePath)) || a.storagePath.localeCompare(b.storagePath));
+}

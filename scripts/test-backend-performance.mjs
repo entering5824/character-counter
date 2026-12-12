@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createCharactersService } from "../server/services/characters.service.mjs";
-import { createRollPoolsService } from "../server/services/roll-pools.service.mjs";
+import { createCharactersService } from "../backend/legacy/services/characters.service.mjs";
+import { createRollPoolsService } from "../backend/legacy/services/roll-pools.service.mjs";
 
 test("reference services cache warm reads and invalidate writes", async () => {
   let catalogReads = 0;

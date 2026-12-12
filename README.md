@@ -11,7 +11,7 @@
 
 ## Chức năng chính
 
-- Đăng nhập, duy trì phiên và đăng xuất. Đăng ký công khai hiện **đã đóng**; quản trị viên cấp tài khoản.
+- Đăng ký tài khoản người dùng, đăng nhập, duy trì phiên và đăng xuất.
 - Theo dõi bộ đếm theo tài khoản và trò chơi; cập nhật kết quả nhân vật, trang bị và thống kê.
 - Trang hồ sơ công khai và overlay cho OBS.
 - Quản lý danh mục nhân vật, trang bị và hình ảnh; tìm kiếm, lọc, sắp xếp và thao tác hàng loạt trong khu vực phù hợp.
@@ -55,9 +55,11 @@ PORT=8787
 
 `MONGODB_URI` và `SESSION_SECRET` là bắt buộc; secret phải có ít nhất 32 ký tự. `MONGODB_DB` mặc định là `GachaCounter`, `PORT` mặc định là `8787`. Có thể cấu hình thêm `SESSION_TTL_SECONDS` (mặc định 28800 giây) và `REQUEST_BODY_LIMIT` (mặc định `2mb`). `SUPABASE_SECRET_KEY` cũng được hỗ trợ thay cho `SUPABASE_SERVICE_ROLE_KEY`. Không đưa `.env` hoặc khóa server vào Git; các biến `VITE_` được đưa vào frontend khi build và không được chứa bí mật.
 
+Cấu hình TRUST_PROXY theo proxy thực tế. Ứng dụng không giới hạn tần suất đăng nhập hay API. /ready kiểm tra MongoDB. Restore thu hồi phiên hiện tại.
+
 ### 3. Chuẩn bị MongoDB
 
-Tạo database riêng với **đúng ba collection** `users`, `characters` và `scores` trước khi khởi động backend. Ví dụ với `mongosh` và database mới:
+Tạo users, characters và scores trước khi khởi động backend tích hợp.
 
 ```javascript
 use GachaCounter
@@ -66,7 +68,7 @@ db.createCollection('characters')
 db.createCollection('scores')
 ```
 
-Backend kiểm tra ba collection này, từ chối database có collection khác ngoài collection hệ thống và tạo các index cần thiết khi khởi động. Với database đang sử dụng, hãy sao lưu và kiểm tra dữ liệu trước khi thay đổi; không xóa collection chỉ để vượt qua kiểm tra. Xem [MIGRATION_V3_FINAL.md](MIGRATION_V3_FINAL.md) để biết các giới hạn migration còn chưa xác minh.
+Backup và restore cần MongoDB hỗ trợ transaction. Kiểm tra role admin đang hoạt động trước khi chuyển phiên bản.
 
 Tạo tài khoản ban đầu sau khi cấu hình MongoDB và secret:
 
@@ -82,7 +84,7 @@ Dùng `user` thay cho `admin` để cấp tài khoản thường. Lệnh này t�
 npm run dev
 ```
 
-Vite thường chạy tại [http://localhost:5173](http://localhost:5173), backend tại [http://localhost:8787](http://localhost:8787). Nếu cổng 5173 đã được sử dụng, xem địa chỉ Vite in ra trong terminal. Vite chuyển tiếp `/api` tới backend ở cổng **8787**; nếu đổi `PORT`, cần điều chỉnh proxy trong `vite.config.js` khi phát triển.
+Vite thường chạy tại [http://localhost:5173](http://localhost:5173), backend tại [http://localhost:8787](http://localhost:8787). Nếu cổng 5173 đã được sử dụng, xem địa chỉ Vite in ra trong terminal. Vite chuyển tiếp `/api` tới backend ở cổng **8787**; nếu đổi `PORT`, cần điều chỉnh proxy trong `frontend/vite.config.js` khi phát triển.
 
 Có thể chạy riêng trong hai terminal:
 
@@ -105,6 +107,7 @@ Express phục vụ frontend từ `dist/` cùng API tại cổng `PORT`. Các l�
 - Có thể chạy frontend/backend viết lại độc lập bằng `npm run dev:rebuild-web` và `npm run dev:rebuild-api` với các biến `REBUILD_*` trỏ tới database thử riêng.
 
 ```bash
+npm run test:architecture # Kiểm tra đường dẫn và entry point
 npm run lint          # Kiểm tra mã nguồn
 npm run test:rebuild  # Kiểm thử backend/frontend rebuild
 npm run test:backend  # Kiểm thử hợp đồng backend cũ
@@ -117,26 +120,42 @@ npm run backup:data   # Xuất bản sao dữ liệu theo script của dự án
 
 ```text
 character-counter/
-├── public/              # Tài nguyên tĩnh
-├── src/
-│   ├── app/             # Router và khởi tạo ứng dụng
-│   ├── features/        # Dashboard, xác thực, quản trị, catalog, OBS…
-│   ├── pages/           # Các trang
-│   ├── shared/          # API client, component và tiện ích dùng chung
-│   └── assets/          # Tài nguyên frontend
-├── server/
-│   ├── routes/          # Định nghĩa API
-│   ├── services/        # Xử lý nghiệp vụ
-│   ├── repositories/    # Truy cập MongoDB
-│   ├── validation/      # Schema kiểm tra dữ liệu
-│   ├── migrations/      # Mã migration
-│   ├── config.mjs       # Cấu hình môi trường
-│   └── bootstrap.mjs    # Điểm khởi động backend
-├── scripts/             # Kiểm tra, sao lưu và quản lý tài khoản
-├── render.yaml          # Cấu hình triển khai Render
-├── vite.config.js       # Cấu hình Vite và proxy API
-└── package.json         # Dependencies và các lệnh npm
+├── frontend/
+│   ├── public/                 # Ảnh, font và service worker
+│   ├── src/
+│   │   ├── app/                # Router và entry admin/preview
+│   │   ├── features/           # Dashboard, OBS, admin, catalog, public…
+│   │   ├── pages/              # Route adapters
+│   │   ├── shared/             # API client, component, CSS, config, hooks
+│   │   ├── assets/
+│   │   └── main.jsx            # Entry React chính
+│   ├── index.html
+│   ├── admin.html              # Entry quản trị độc lập
+│   ├── preview/               # Giao diện thử nghiệm cô lập
+│   ├── jsconfig.json
+│   └── vite.config.js
+├── backend/
+│   ├── src/                   # Express 5 chạy mặc định
+│   │   ├── bootstrap.mjs      # Chọn runtime / rollback
+│   │   ├── start.mjs          # Khởi tạo MongoDB, service và HTTP server
+│   │   ├── app.mjs            # Express app và endpoint
+│   │   ├── db/                # Index MongoDB
+│   │   └── modules/           # auth, assets, catalog, counters,
+│   │                          # management, public, read, roster
+│   └── legacy/                # Backend cũ, chỉ chạy khi rollback
+├── shared/                    # Mã thuần dùng được ở cả browser và Node
+├── scripts/                   # Vận hành, backup và kiểm thử tương thích
+├── tests/                     # Kiểm thử kiến trúc
+├── docs/                      # Tài liệu kiến trúc và lịch sử
+├── backups/                   # Snapshot có sẵn (giữ nguyên)
+├── dist/                      # Output production (sinh khi build)
+├── render.yaml
+├── .env.example
+├── package.json
+└── package-lock.json
 ```
+
+Một package npm gốc điều phối cả frontend và backend; không cần cài dependency hai lần. Vite lấy `frontend/` làm root, alias `@` trỏ đến `frontend/src/`, đọc biến `VITE_*` từ `.env` gốc và xuất build vào `dist/` gốc. Backend cũ được giữ để tương thích với script vận hành và rollback; không phải runtime mặc định. Chi tiết tại [docs/architecture.md](docs/architecture.md).
 
 ## Quản lý ảnh
 
@@ -148,15 +167,20 @@ Chạy `npm run --silent audit:storage` để tạo báo cáo JSON chỉ đọc 
 
 Trước khi chuyển đổi dữ liệu, chạy `npm run backup:data` để sao lưu MongoDB và các ảnh đang được hồ sơ tham chiếu, rồi chạy `npm run backup:storage` để sao lưu toàn bộ bucket vào một thư mục mới trong `.backups.local`. Lệnh Storage kiểm tra mã băm của từng tệp và so sánh danh sách, phiên bản đối tượng trước/sau; nếu bucket thay đổi trong lúc chạy, bản sao được đánh dấu chưa hoàn tất. Có thể kiểm tra lại các tệp đã lưu bằng `npm run verify:storage-backup -- <thư-mục-sao-lưu>`. Hai bản sao được tạo riêng, không phải ảnh chụp đồng thời giữa MongoDB và Storage; cần đối chiếu lại trạng thái ngay trước khi chuyển đổi. Các bản sao chứa dữ liệu ứng dụng và không được đưa vào Git.
 
+Backup MongoDB gồm ba collection, tối đa 44 MiB cho web. Giữ tệp ở nơi riêng tư. Cảnh báo tham chiếu cũ không chặn khôi phục.
+
+Chạy node scripts/verify-archive.mjs combined.ndjson records.json để kiểm tra checksum và tách MongoDB cho màn hình xem trước. Kho ảnh chỉ bao gồm hai thư mục ảnh của mỗi game trong bucket đích.
+
 ## API
 
-Các endpoint dưới đây là những điểm truy cập chính; danh sách đầy đủ nằm trong `server/routes/`. Phần lớn API dùng tiền tố `/api`. Những endpoint yêu cầu đăng nhập nhận header `Authorization: Bearer <token>`; các endpoint quản trị còn kiểm tra quyền tương ứng. Có thể chỉ định game bằng query `game` hoặc header `X-Game` (`zzz`, `gi`, `hsr`, `ww`), tùy endpoint.
+Các endpoint dưới đây là những điểm truy cập chính; runtime mặc định đăng ký endpoint trong `backend/src/app.mjs`; backend rollback dùng `backend/legacy/routes/`. Phần lớn API dùng tiền tố `/api`. Những endpoint yêu cầu đăng nhập nhận header `Authorization: Bearer <token>`; các endpoint quản trị còn kiểm tra quyền tương ứng. Có thể chỉ định game bằng query `game` hoặc header `X-Game` (`zzz`, `gi`, `hsr`, `ww`), tùy endpoint.
 
 | Method | Endpoint | Mục đích | Quyền |
 |---|---|---|---|
 | GET | `/health` | Kiểm tra trạng thái HTTP | Công khai |
+| GET | `/ready` | Kiểm tra kết nối MongoDB | Công khai |
 | POST | `/api/auth/login` | Đăng nhập, trả về user và token | Công khai |
-| POST | `/api/auth/register` | Đăng ký | Hiện trả về 403 |
+| POST | `/api/auth/register` | Đăng ký tài khoản người dùng | Công khai, có giới hạn số lần gửi |
 | GET | `/api/auth/session` | Lấy phiên hiện tại | Đăng nhập |
 | POST | `/api/auth/logout` | Thu hồi phiên | Đăng nhập |
 | GET | `/api/characters?game=zzz` | Lấy danh mục nhân vật | Công khai |
@@ -205,7 +229,9 @@ Dự án không cung cấp tài khoản demo cố định hay ảnh chụp giao 
 
 ## Triển khai
 
-Repository có sẵn `render.yaml` cho Render: build bằng `npm ci && npm run build`, chạy bằng `npm start`, kiểm tra `/health`. Tạo web service từ repository, cấu hình MongoDB và các biến môi trường trong Render; `SESSION_SECRET` có thể được Render tạo theo cấu hình. Đặt các biến `VITE_` trước bước build để frontend nhận đúng cấu hình. Nếu sử dụng Supabase Storage, cấu hình URL, bucket và khóa server tương ứng.
+Repository có sẵn `render.yaml` cho Render: build bằng `npm ci && npm run build`, chạy bằng `npm start`, kiểm tra `/ready`. Tạo web service từ repository, cấu hình MongoDB và các biến môi trường trong Render; `SESSION_SECRET` có thể được Render tạo theo cấu hình. Đặt các biến `VITE_` trước bước build để frontend nhận đúng cấu hình. Nếu sử dụng Supabase Storage, cấu hình URL, bucket và khóa server tương ứng.
+
+Đóng tab cũ, đối chiếu hàng đợi và dừng ghi trước khi chuyển phiên bản. Không tự gửi lại thao tác đếm khi mất phản hồi. Đối chiếu số đã lưu trước khi đếm tiếp.
 
 Với VPS hoặc nền tảng Node.js khác, cài dependencies, build, đặt biến môi trường rồi chạy lệnh backend đã chọn; đảm bảo dịch vụ nhận cổng qua `PORT`, MongoDB cho phép kết nối và reverse proxy/HTTPS được cấu hình phù hợp. Static hosting đơn thuần không chạy được Express: cần backend Node.js riêng và cấu hình định tuyến `/api` phù hợp. Backend mới đã là lệnh khởi động mặc định; vẫn cần xác minh trên MongoDB/Storage staging trước khi xem là đã xác nhận triển khai.
 
@@ -218,3 +244,11 @@ File [LICENSE](LICENSE) ghi nhận bản quyền của **HxR_Entering**. Reposit
 ## Giấy phép
 
 Dự án sử dụng giấy phép [MIT](LICENSE).
+
+## Chuyển dữ liệu có kiểm soát
+
+Dùng SUPABASE_URL và SUPABASE_SECRET_KEY trên backend cho gachaCharacterCounter. Giữ ASSET_CUTOVER chưa đặt đến khi đã kiểm tra staging, URL công khai và toàn bộ ảnh. Giữ nguyên cấu hình nguồn đọc cũ.
+
+Đặt MIGRATION_URI và MIGRATION_DB riêng cho từng môi trường. Chạy node scripts/migrate-minimal.mjs paths plan.json hoặc thay paths bằng cleanup với tệp riêng. Giữ kế hoạch ngoài repository ở nơi bảo mật vì có thể chứa dữ liệu gốc. Xem lại mọi đường dẫn, checksum, tệp thiếu và index. Thử restore bản sao đầy đủ trên môi trường cô lập trước khi xin duyệt.
+
+Dừng mọi ghi, kiểm tra lại đích và sao lưu. Chỉ sau khi được duyệt mới đặt CONFIRM_DATABASE, APPROVED_PLAN_SHA256 và VERIFIED_BACKUP_SHA256 rồi thêm apply vào lệnh trên. Digest bản sao là xác nhận của người vận hành. Chỉ đặt ASSET_CUTOVER=gachaCharacterCounter sau khi cập nhật đường dẫn trong cửa sổ bảo trì. Kiểm tra Home, OBS và Admin trước khi mở ghi. Để quay lại, dừng ghi, dùng rollback với cùng tệp theo thứ tự ngược, gỡ ASSET_CUTOVER và khôi phục phiên bản trước. Nếu có xung đột, dùng bản sao đã kiểm chứng.

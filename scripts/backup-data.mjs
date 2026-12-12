@@ -4,7 +4,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { BSON, MongoClient } from 'mongodb';
-import { ALLOWED_COLLECTIONS, getConfig } from '../server/config.mjs';
+import { ALLOWED_COLLECTIONS, getConfig } from '../backend/legacy/config.mjs';
+import { requireCollections, requireAvailableObjects } from './lib/backup-validation.mjs';
 
 const hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 const destination = path.resolve(process.argv[2] || `.backups.local/${new Date().toISOString().replace(/[:.]/g, '-')}`);
@@ -19,11 +20,11 @@ const client = new MongoClient(process.env.MONGODB_URI, { maxPoolSize: 2, server
 try {
   await client.connect();
   const db = client.db(getConfig().databaseName);
+  const allMetadata = await db.listCollections().toArray();
+  const backupNames = ALLOWED_COLLECTIONS;
   if (!manifest) {
-    const allMetadata = await db.listCollections().toArray();
-    const unexpected = allMetadata.filter(({ name }) => !ALLOWED_COLLECTIONS.includes(name) && !name.startsWith('system.'));
-    if (unexpected.length) throw new Error(`Unexpected collections: ${unexpected.map(({ name }) => name).join(', ')}`);
-    const metadata = allMetadata.filter(({ name }) => ALLOWED_COLLECTIONS.includes(name));
+    const metadata = allMetadata.filter(({ name }) => backupNames.includes(name));
+    requireCollections(metadata.map((item) => item.name), backupNames);
     const documents = {};
     const session = client.startSession();
     try {
@@ -53,7 +54,7 @@ try {
     manifest.objects = [...paths].sort().map((storagePath) => ({ storagePath }));
     await saveManifest();
   }
-  if (manifest.database !== db.databaseName || manifest.collections.some(({ name }) => !ALLOWED_COLLECTIONS.includes(name))) throw new Error('Backup manifest does not match the configured V3 database');
+  if (manifest.database !== db.databaseName || manifest.collections.some(({ name }) => !backupNames.includes(name)) || backupNames.some((name) => !manifest.collections.some((entry) => entry.name === name))) throw new Error('Backup manifest does not match the configured database');
   // Verify the complete MongoDB backup before downloading or changing anything.
   for (const entry of manifest.collections) {
     const bytes = await fs.readFile(path.join(destination, entry.file));
@@ -91,6 +92,10 @@ try {
   for (const entry of manifest.objects.filter((x) => x.file)) if (hash(await fs.readFile(path.join(destination, entry.file))) !== entry.sha256) throw new Error('Storage backup checksum mismatch');
   manifest.finishedAt = new Date().toISOString();
   manifest.summary = { collections: manifest.collections.length, documents: manifest.collections.reduce((n, x) => n + x.count, 0), referencedObjects: manifest.objects.length, downloaded: manifest.objects.filter((x) => x.file).length, bytes: manifest.objects.reduce((n, x) => n + (x.bytes || 0), 0), zeroByte: manifest.objects.filter((x) => x.file && x.bytes === 0).length, unavailable: manifest.objects.filter((x) => !x.file).length };
+  if (manifest.summary.unavailable) {
+    await saveManifest();
+    requireAvailableObjects(manifest.objects);
+  }
   await saveManifest();
   console.log(JSON.stringify({ stage: 'backup-verified', destination, ...manifest.summary }));
 } catch (error) { console.error(JSON.stringify({ error: error.name, code: error.code, message: 'Backup failed; no remote data was changed.' })); process.exitCode = 1; }

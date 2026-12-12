@@ -5,7 +5,7 @@ services:
     plan: free
     buildCommand: npm ci && npm run build
     startCommand: npm start
-    healthCheckPath: /health
+    healthCheckPath: /ready
     envVars:
       - key: MONGODB_URI
         sync: false
@@ -19,5 +19,9 @@ services:
         sync: false
       - key: VITE_SUPABASE_BUCKET
         value: GachaCounter
-      - key: SUPABASE_SERVICE_ROLE_KEY
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_BUCKET
+        value: gachaCharacterCounter
+      - key: SUPABASE_SECRET_KEY
         sync: false

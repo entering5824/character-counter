@@ -1,0 +1,26 @@
+html.obs-overlay-document, body.obs-overlay, body.obs-overlay #root {
+  background: transparent !important;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+}
+.obs-overlay .obs-page {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: Arial, sans-serif;
+}
+.obs-page > svg.obs-widget { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.obs-page .obs-shadow { filter:drop-shadow(0 6px 5px rgb(0 0 0 / 30%)); }
+.obs-page .obs-glint { filter:drop-shadow(0 0 6px #d9a657); }
+.obs-page .obs-wave { filter:brightness(0) invert(1); opacity:.19; }
+.obs-page .obs-state {
+  background:#1a222d; color:white; padding:3vmin 5vmin;
+  font-size:min(5vw,10vh); border:1px solid #ae9260; border-radius:1vmin;
+}
+.obs-page .obs-state strong { display:block; color:#e0c27c; font-size:.65em; }
+@media (prefers-reduced-motion:no-preference) {
+  html[data-obs-animate="1"] .obs-page .live-value { animation:obs-value-in .28s ease-out; }
+}
+@keyframes obs-value-in { from { opacity:.55; } to { opacity:1; } }

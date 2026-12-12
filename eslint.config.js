@@ -7,7 +7,7 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 export default defineConfig([
   globalIgnores(['dist', 'dist-rebuild']),
   {
-    files: ['server/**/*.mjs', 'scripts/*.mjs'],
+    files: ['backend/**/*.mjs', 'scripts/*.mjs'],
     languageOptions: {
       ecmaVersion: 'latest',
       globals: globals.node,
@@ -38,7 +38,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/shared/**/*.{js,jsx}'],
+    files: ['frontend/src/shared/**/*.{js,jsx}'],
     rules: {
       'no-restricted-imports': ['error', {
         patterns: [{
@@ -49,7 +49,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/pages/**/*.{js,jsx}'],
+    files: ['frontend/src/pages/**/*.{js,jsx}'],
     rules: {
       'no-restricted-imports': ['error', {
         patterns: [{
@@ -60,7 +60,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/features/**/*.{js,jsx}'],
+    files: ['frontend/src/features/**/*.{js,jsx}'],
     rules: {
       'no-restricted-imports': ['error', {
         patterns: [{
