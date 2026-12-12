@@ -33,7 +33,9 @@ test('entry points and static files exist in new layout', () => {
   }
   for (const legacy of ['frontend/admin.html', 'frontend/src/app/admin-main.jsx', 'frontend/preview/admin.html', 'frontend/preview/admin-main.jsx']) assert.ok(!existsSync(at(legacy)), `${legacy} should be removed`);
   for (const file of ['frontend/public/sw.js', 'backend/src/bootstrap.mjs', 'backend/src/start.mjs', 'backend/legacy/index.mjs', 'frontend/vite.config.js', 'frontend/preview/vite.config.mjs']) assert.ok(exists(at(file)), file);
-  for (const old of ['src', 'server', 'rebuild', 'public']) assert.ok(!existsSync(at(old)), old);
+  for (const old of ['src', 'rebuild', 'public']) assert.ok(!existsSync(at(old)), old);
+  assert.deepEqual(readdirSync(at('server')), ['index.mjs']);
+  assert.ok(read(at('server/index.mjs')).includes('import "../backend/src/bootstrap.mjs"'));
 });
 
 test('relative imports, aliases, declared packages and boundaries', () => {
