@@ -1,3 +1,4 @@
+import { translate } from "../../shared/i18n/language.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { applyScoreDelta } from "@/shared/lib/scoreUtils.js";
 import { diffScoreMutations } from "./counterMutationQueue.js";
@@ -59,7 +60,7 @@ export function useDashboardTimeline({ scope, setScores }) {
   const restore = useCallback((currentScores, targetScores, meta = {}) => {
     const action = record(currentScores, targetScores, {
       type: "restore",
-      label: "Khôi phục mốc lịch sử",
+      label: translate("Khôi phục mốc lịch sử"),
       ...meta,
       groupKey: null,
     });

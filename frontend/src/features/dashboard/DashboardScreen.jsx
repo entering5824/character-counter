@@ -1,3 +1,4 @@
+import { translate } from "../../shared/i18n/language.js";
 import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Grid2X2, RotateCcw } from "lucide-react";
@@ -136,10 +137,10 @@ export default function DashboardScreen() {
       affectedCount: keys.reduce((count, key) => count + (Number(scores[key] ?? 0) !== 0 ? 1 : 0), 0),
     });
     return [
-      makeScope("main", "Đếm chính", mainKeys),
-      makeScope("limited", "Nhân vật giới hạn đang hiển thị và trang bị", limitedKeys),
-      makeScope("standard", "Nhân vật thường", standardKeys),
-      makeScope("all", "Tỷ số gacha", allKeys),
+      makeScope("main", translate("Đếm chính"), mainKeys),
+      makeScope("limited", translate("Nhân vật giới hạn đang hiển thị và trang bị"), limitedKeys),
+      makeScope("standard", translate("Nhân vật thường"), standardKeys),
+      makeScope("all", translate("Tỷ số gacha"), allKeys),
     ];
   }, [getEquipmentKeys, limitedChars, scores, standardChars]);
 
@@ -148,7 +149,7 @@ export default function DashboardScreen() {
     setConfirmReset({ ...scope, gameId });
   }, [resetBusy, gameId]);
 
-  const resetKeys = useCallback((keys, label = `${keys.length} bộ đếm`) => {
+  const resetKeys = useCallback((keys, label = translate("{} bộ đếm", keys.length)) => {
     const unique = uniqueKeys(keys);
     if (resetBusy || !unique.length) return;
     setConfirmReset({
@@ -172,7 +173,7 @@ export default function DashboardScreen() {
         const resetScope = scope.id === "all" ? "all" : scope.id === "main" ? "summary" : "selection";
         ({ previous, next } = await resetServerScores(resetScope, scope.keys));
       } catch (error) {
-        notify(error.message || "Không thể đồng bộ thao tác đặt lại.", "error", { durationMs: 6000 });
+        notify(error.message || translate("Không thể đồng bộ thao tác đặt lại."), "error", { durationMs: 6000 });
         return;
       } finally {
         setPendingReset(null);
@@ -190,23 +191,23 @@ export default function DashboardScreen() {
         return next;
       });
       if (!applied) {
-        notify("Không thể lưu thao tác đặt lại trên thiết bị.", "error");
+        notify(translate("Không thể lưu thao tác đặt lại trên thiết bị."), "error");
         return;
       }
     }
     const changed = scope.keys.filter(key => Number(previous[key]) > 0);
     recordTimelineAction(previous, next, {
-      type: "reset", label: `Đặt lại ${scope.label}`,
+      type: "reset", label: translate("Đặt lại {}", scope.label),
       meta: { keys: scope.keys, affectedCount: changed.length },
     });
-    notify(`Đã đặt lại ${changed.length} bộ đếm.`, "warning", {
+    notify(translate("Đã đặt lại {} bộ đếm.", changed.length), "warning", {
       durationMs: 8000,
       action: {
-        label: "Hoàn tác",
+        label: translate("Hoàn tác"),
         onClick: () => setScores(current => {
           let restored = current;
           for (const key of changed) restored = applyScoreDelta(gameId, restored, key, previous[key]);
-          recordTimelineAction(current, restored, { type: "restore", label: `Hoàn tác đặt lại ${scope.label}` });
+          recordTimelineAction(current, restored, { type: "restore", label: translate("Hoàn tác đặt lại {}", scope.label) });
           return restored;
         }),
       },
@@ -259,7 +260,7 @@ export default function DashboardScreen() {
       x3={Number(scores.noBa ?? 0)}
       onScoreChange={updateScore}
       onReset={() => setConfirmReset({ id: "choose", gameId })}
-      resetStatus={resetBusy ? sync.pendingCount ? `Đang lưu ${sync.pendingCount} thay đổi…` : "Đang đặt lại…" : null}
+      resetStatus={resetBusy ? sync.pendingCount ? translate("Đang lưu {} thay đổi…", sync.pendingCount) : translate("Đang đặt lại…") : null}
       resetDisabled={resetBusy || !resetAllScope || resetAllScope.affectedCount === 0}
       onUndo={undoLastChange}
       onRedo={redoLastChange}
@@ -277,21 +278,21 @@ export default function DashboardScreen() {
         <div className="cc-home-module__header">
           <div className="cc-home-module__title-group">
             <span className="cc-home-module__icon cc-home-module__icon--limited" aria-hidden="true">★</span>
-            <h2 className="cc-home-module__title">Nhân vật giới hạn</h2>
-            <span className="cc-home-module__badge">{limitedCharacterViews.length} nhân vật · {gameConfig.equipmentLabel}</span>
+            <h2 className="cc-home-module__title">{translate("Nhân vật giới hạn")}</h2>
+            <span className="cc-home-module__badge">{limitedCharacterViews.length} {translate("nhân vật ·")} {gameConfig.equipmentLabel}</span>
           </div>
           {canUseSettings ? (
-            <Link to={`/admin/${gameId}/settings`} className="cc-home-module__action-link" title="Quản lý nhân vật hiển thị">
-              Chọn nhân vật
+            <Link to={`/admin/${gameId}/settings`} className="cc-home-module__action-link" title={translate("Quản lý nhân vật hiển thị")}>
+              {translate("Chọn nhân vật")}
             </Link>
           ) : null}
-          <button type="button" className="cc-home-panel-reset" disabled={resetScopes.find((scope) => scope.id === "limited")?.affectedCount === 0} onClick={() => requestResetScope(resetScopes.find((scope) => scope.id === "limited"))} aria-label="Đặt lại nhóm nhân vật giới hạn" title="Đặt lại nhóm nhân vật giới hạn"><RotateCcw size={16} aria-hidden="true"/><span>Đặt lại</span></button>
+          <button type="button" className="cc-home-panel-reset" disabled={resetScopes.find((scope) => scope.id === "limited")?.affectedCount === 0} onClick={() => requestResetScope(resetScopes.find((scope) => scope.id === "limited"))} aria-label={translate("Đặt lại nhóm nhân vật giới hạn")} title={translate("Đặt lại nhóm nhân vật giới hạn")}><RotateCcw size={16} aria-hidden="true"/><span>{translate("Đặt lại")}</span></button>
         </div>
 
         {availableCharacters.length === 0 ? (
-          <StateMessage type="empty" title={`Chưa có dữ liệu cho ${gameConfig.label}`} description="Chưa có danh mục nhân vật cho game này." />
+          <StateMessage type="empty" title={translate("Chưa có dữ liệu cho {}", gameConfig.label)} description={translate("Chưa có danh mục nhân vật cho game này.")} />
         ) : selectedChars.length === 0 ? (
-          <StateMessage type="empty" title="Chưa chọn nhân vật" description={canUseSettings ? "Mở Thiết lập hiển thị để chọn nhân vật cho Home và OBS." : "Chưa có nhân vật được chọn để hiển thị."} action={canUseSettings ? <Link to={`/admin/${gameId}/settings`} className="cc-button-accent inline-flex rounded-xl px-6 py-3 text-sm font-semibold">Thiết lập hiển thị</Link> : null} />
+          <StateMessage type="empty" title={translate("Chưa chọn nhân vật")} description={canUseSettings ? translate("Mở Thiết lập hiển thị để chọn nhân vật cho Home và OBS.") : translate("Chưa có nhân vật được chọn để hiển thị.")} action={canUseSettings ? <Link to={`/admin/${gameId}/settings`} className="cc-button-accent inline-flex rounded-xl px-6 py-3 text-sm font-semibold">{translate("Thiết lập hiển thị")}</Link> : null} />
         ) : (
           <div className="cc-home-character-grid cc-home-character-grid--limited">
             {limitedCharacterViews.map(({ character, equipment }) => (
@@ -322,14 +323,14 @@ export default function DashboardScreen() {
         <div className="cc-home-module__header">
           <div className="cc-home-module__title-group">
             <span className="cc-home-module__icon cc-home-module__icon--standard" aria-hidden="true">✦</span>
-            <h2 className="cc-home-module__title">Nhân vật thường</h2>
-            <span className="cc-home-module__badge">{standardChars.length} nhân vật</span>
+            <h2 className="cc-home-module__title">{translate("Nhân vật thường")}</h2>
+            <span className="cc-home-module__badge">{standardChars.length} {translate("nhân vật")}</span>
           </div>
-          <button type="button" className="cc-home-panel-reset" disabled={resetScopes.find((scope) => scope.id === "standard")?.affectedCount === 0} onClick={() => requestResetScope(resetScopes.find((scope) => scope.id === "standard"))} aria-label="Đặt lại nhóm nhân vật thường" title="Đặt lại nhóm nhân vật thường"><RotateCcw size={16} aria-hidden="true"/><span>Đặt lại</span></button>
+          <button type="button" className="cc-home-panel-reset" disabled={resetScopes.find((scope) => scope.id === "standard")?.affectedCount === 0} onClick={() => requestResetScope(resetScopes.find((scope) => scope.id === "standard"))} aria-label={translate("Đặt lại nhóm nhân vật thường")} title={translate("Đặt lại nhóm nhân vật thường")}><RotateCcw size={16} aria-hidden="true"/><span>{translate("Đặt lại")}</span></button>
         </div>
 
         {standardChars.length === 0 ? (
-          <StateMessage type="empty" title="Không có nhân vật phù hợp" description="Chọn thêm nhân vật thường trong Cài đặt." compact />
+          <StateMessage type="empty" title={translate("Không có nhân vật phù hợp")} description={translate("Chọn thêm nhân vật thường trong Cài đặt.")} compact />
         ) : (
           <div className="cc-home-character-grid cc-home-character-grid--standard" style={{ "--cc-standard-columns": targetColumns }}>
             {standardChars.map((character) => (
@@ -353,15 +354,15 @@ export default function DashboardScreen() {
       <PageLayout
         isHome
       title="Character Counter"
-      subtitle="Bảng điều khiển livestream"
+      subtitle={translate("Bảng điều khiển livestream")}
         actions={(
           <>
             <GameSwitcher dropdown />
             <details className="cc-home-secondary-actions group relative">
-              <summary className="cc-button-minimal cursor-pointer list-none whitespace-nowrap px-3 py-1.5 text-xs font-semibold"><Grid2X2 aria-hidden="true" />Công cụ <span aria-hidden="true">⌄</span></summary>
+              <summary className="cc-button-minimal cursor-pointer list-none whitespace-nowrap px-3 py-1.5 text-xs font-semibold"><Grid2X2 aria-hidden="true" />{translate("Công cụ")} <span aria-hidden="true">⌄</span></summary>
               <div className="cc-panel cc-home-admin-menu absolute right-0 top-9 z-50 grid min-w-44 gap-1 p-2 shadow-[var(--cc-shadow-lg)]">
-                {canUseSettings ? <Link to={`/admin/${gameId}/settings`} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">Thiết lập</Link> : null}
-                {canViewAnalytics ? <Link to="/admin/analytics" className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">Thống kê</Link> : null}
+                {canUseSettings ? <Link to={`/admin/${gameId}/settings`} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("Thiết lập")}</Link> : null}
+                {canViewAnalytics ? <Link to="/admin/analytics" className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("Thống kê")}</Link> : null}
                 <Link to={buildObsPath(gameId, { owner: user?.username })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">Overlay OBS</Link>
                 <Link to={buildObsPath(gameId, { owner: user?.username }, { language: "en" })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">Overlay OBS (EN)</Link>
               </div>
@@ -369,11 +370,11 @@ export default function DashboardScreen() {
           </>
         )}
       >
-        {sync.failed ? <StateMessage type="error" title="Chưa đồng bộ với OBS" description={sync.storageFailure ? "Không thể lưu thay đổi trên thiết bị; số mới chưa được áp dụng. Hãy kiểm tra dung lượng hoặc quyền lưu trữ của trình duyệt." : !sync.pendingCount ? "Chưa xác nhận được kết quả. Hãy tải lại số từ máy chủ và kiểm tra trước khi đếm tiếp." : `Còn ${sync.pendingCount} thay đổi chưa được lưu trên máy chủ. OBS vẫn có thể hiển thị số cũ.`} action={<button type="button" className="cc-button-accent rounded-full px-5 py-2 text-sm font-bold" onClick={sync.retry}>Thử đồng bộ lại</button>} /> : null}
+        {sync.failed ? <StateMessage type="error" title={translate("Chưa đồng bộ với OBS")} description={sync.storageFailure ? translate("Không thể lưu thay đổi trên thiết bị; số mới chưa được áp dụng. Hãy kiểm tra dung lượng hoặc quyền lưu trữ của trình duyệt.") : !sync.pendingCount ? translate("Chưa xác nhận được kết quả. Hãy tải lại số từ máy chủ và kiểm tra trước khi đếm tiếp.") : translate("Còn {} thay đổi chưa được lưu trên máy chủ. OBS vẫn có thể hiển thị số cũ.", sync.pendingCount)} action={<button type="button" className="cc-button-accent rounded-full px-5 py-2 text-sm font-bold" onClick={sync.retry}>{translate("Thử đồng bộ lại")}</button>} /> : null}
         {catalogLoading && !hasCachedCatalog ? (
             <div className="cc-home-loading" role="status" aria-live="polite"><span className="cc-home-loading__line" /><div>{[0,1,2,3].map((item) => <span key={item} />)}</div></div>
         ) : null}
-        {catalogError ? <StateMessage type="error" title={hasCachedCatalog ? "Chưa cập nhật được danh mục nhân vật" : "Không tải được danh mục nhân vật"} description={hasCachedCatalog ? "Đang hiển thị danh mục đã tải gần nhất." : "Dữ liệu danh mục đang tạm thời không sẵn sàng. Hãy thử tải lại."} action={<button type="button" className="cc-button-accent rounded-full px-5 py-2 text-sm font-bold" onClick={() => refetchCatalog().catch(() => {})}>Thử lại</button>} /> : null}
+        {catalogError ? <StateMessage type="error" title={hasCachedCatalog ? translate("Chưa cập nhật được danh mục nhân vật") : translate("Không tải được danh mục nhân vật")} description={hasCachedCatalog ? translate("Đang hiển thị danh mục đã tải gần nhất.") : translate("Dữ liệu danh mục đang tạm thời không sẵn sàng. Hãy thử tải lại.")} action={<button type="button" className="cc-button-accent rounded-full px-5 py-2 text-sm font-bold" onClick={() => refetchCatalog().catch(() => {})}>{translate("Thử lại")}</button>} /> : null}
         {hasCachedCatalog || (!catalogLoading && !catalogError) ? (
           <>
             <div className="cc-home-dashboard-grid" inert={resetBusy} aria-busy={resetBusy}>

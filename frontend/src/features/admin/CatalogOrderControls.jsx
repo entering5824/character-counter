@@ -1,3 +1,4 @@
+import { translate } from "../../shared/i18n/language.js";
 import { useMemo, useState } from "react";
 import { ApiError, request } from "../../shared/management/api.js";
 import { saveCharacter } from "./catalog-api.js";
@@ -28,7 +29,7 @@ export default function CatalogOrderControls({ items, game, token, disabled, poo
       await request("/api/settings/characters/reorder", { token, method: "PATCH", body: { game, poolType: selected.pool, items: next.map((item, position) => ({ id: item.id, expectedRevision: item.revision, order: orders[position] })) } });
       onSaved();
     } catch (failure) {
-      setError(failure instanceof ApiError && failure.status === 409 ? "Danh mục đã thay đổi đồng thời. Tải lại trước khi sắp xếp tiếp." : "Không sắp xếp được danh mục. Hãy tải lại rồi thử lại.");
+      setError(failure instanceof ApiError && failure.status === 409 ? translate("Danh mục đã thay đổi đồng thời. Tải lại trước khi sắp xếp tiếp.") : translate("Không sắp xếp được danh mục. Hãy tải lại rồi thử lại."));
     } finally { setBusy(false); }
   }
 
@@ -39,17 +40,17 @@ export default function CatalogOrderControls({ items, game, token, disabled, poo
       await saveCharacter(token, selected, { pool: selected.pool === "limited" ? "standard" : "limited", expectedRevision: selected.revision });
       onSaved();
     } catch (failure) {
-      setError(failure instanceof ApiError && failure.status === 409 ? "Hồ sơ đã thay đổi đồng thời. Tải lại trước khi thử lại." : "Không chuyển được nhóm nhân vật.");
+      setError(failure instanceof ApiError && failure.status === 409 ? translate("Hồ sơ đã thay đổi đồng thời. Tải lại trước khi thử lại.") : translate("Không chuyển được nhóm nhân vật."));
     } finally { setBusy(false); }
   }
 
-  return <section className="catalog-order-controls" aria-label="Sắp xếp và phân nhóm nhân vật">
-    <label>Nhân vật<select value={selected?.id || ""} disabled={disabled || busy || !selectable.length} onChange={(event) => setItemId(event.target.value)}><option value="">Chọn nhân vật…</option>{selectable.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.pool === "standard" ? "Standard" : item.pool === "limited" ? "Limited" : item.pool}</option>)}</select></label>
-    <span>{selected ? `Nhóm ${selected.pool} · thứ tự ${selected.order}` : "Chọn hồ sơ để sắp xếp hoặc chuyển nhóm."}</span>
-    <button className="admin-secondary" disabled={disabled || busy || index <= 0} onClick={() => move(-1)}>↑ Lên</button>
-    <button className="admin-secondary" disabled={disabled || busy || index < 0 || index >= visibleSiblings.length - 1} onClick={() => move(1)}>↓ Xuống</button>
-    <button className="admin-secondary" disabled={disabled || busy || !selected || !["limited", "standard"].includes(selected.pool)} onClick={switchPool}>Đổi nhóm</button>
+  return <section className="catalog-order-controls" aria-label={translate("Sắp xếp và phân nhóm nhân vật")}>
+    <label>{translate("Nhân vật")}<select value={selected?.id || ""} disabled={disabled || busy || !selectable.length} onChange={(event) => setItemId(event.target.value)}><option value="">{translate("Chọn nhân vật…")}</option>{selectable.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.pool === "standard" ? "Standard" : item.pool === "limited" ? "Limited" : item.pool}</option>)}</select></label>
+    <span>{selected ? translate("Nhóm {} · thứ tự {}", selected.pool, selected.order) : translate("Chọn hồ sơ để sắp xếp hoặc chuyển nhóm.")}</span>
+    <button className="admin-secondary" disabled={disabled || busy || index <= 0} onClick={() => move(-1)}>{translate("↑ Lên")}</button>
+    <button className="admin-secondary" disabled={disabled || busy || index < 0 || index >= visibleSiblings.length - 1} onClick={() => move(1)}>{translate("↓ Xuống")}</button>
+    <button className="admin-secondary" disabled={disabled || busy || !selected || !["limited", "standard"].includes(selected.pool)} onClick={switchPool}>{translate("Đổi nhóm")}</button>
     {error && <span className="admin-error" role="alert">{error}</span>}
-    {(disabled || poolFilter === "all") && <span className="catalog-order-hint">Để sắp xếp, chọn một nhóm, trạng thái đang hoạt động, không tìm kiếm và thoát chế độ chọn nhiều.</span>}
+    {(disabled || poolFilter === "all") && <span className="catalog-order-hint">{translate("Để sắp xếp, chọn một nhóm, trạng thái đang hoạt động, không tìm kiếm và thoát chế độ chọn nhiều.")}</span>}
   </section>;
 }

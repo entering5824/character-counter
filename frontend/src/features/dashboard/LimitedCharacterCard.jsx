@@ -1,3 +1,4 @@
+import { translate } from "../../shared/i18n/language.js";
 import { memo, useCallback } from "react";
 import ScoreStepper from "@/shared/components/ScoreStepper.jsx";
 import { CharacterImage, EquipmentImage } from "@/shared/components/AssetImage.jsx";
@@ -75,7 +76,7 @@ function LimitedCharacterCard({
     () =>
       onRequestReset(
         [scoreKey, equipmentKey].filter(Boolean),
-        equipmentKey ? `${character.name} và ${equipmentLabel.toLowerCase()}` : character.name,
+        equipmentKey ? translate("{} và {}", character.name, equipmentLabel.toLowerCase()) : character.name,
       ),
     [scoreKey, equipmentKey, character.name, equipmentLabel, onRequestReset],
   );
@@ -107,7 +108,7 @@ function LimitedCharacterCard({
           <ScoreStepper
             value={characterValue}
             onChange={handleCharacterChange}
-            ariaLabel={`Bộ đếm ${character.name}`}
+            ariaLabel={translate("Bộ đếm {}", character.name)}
             feedbackSound={counterFeedbackSound}
             className={`cc-limited-card__stepper ${characterValue > 0 ? "has-pulls" : ""}`.trim()}
           />
@@ -154,9 +155,9 @@ function LimitedCharacterCard({
         ) : (
           <div
             className="cc-equipment-slot--empty cc-limited-card__equipment-empty"
-            aria-label={`Chưa có ${equipmentLabel} liên kết`}
+            aria-label={translate("Chưa có {} liên kết", equipmentLabel)}
           >
-            <span>Chưa liên kết {equipmentLabel.toLowerCase()}</span>
+            <span>{translate("Chưa liên kết")} {equipmentLabel.toLowerCase()}</span>
           </div>
         )}
 
@@ -166,8 +167,8 @@ function LimitedCharacterCard({
             className="cc-limited-card__reset"
             disabled={!showReset}
             onClick={handleReset}
-            title={`Đặt lại bộ đếm của ${character.name}`}
-            aria-label={`Đặt lại bộ đếm của ${character.name}`}
+            title={translate("Đặt lại bộ đếm của {}", character.name)}
+            aria-label={translate("Đặt lại bộ đếm của {}", character.name)}
           >
             <svg
               viewBox="0 0 24 24"

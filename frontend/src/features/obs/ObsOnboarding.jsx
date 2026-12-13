@@ -1,3 +1,4 @@
+import { translate } from "../../shared/i18n/language.js";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Dialog from "@/shared/components/Dialog.jsx";
@@ -82,9 +83,9 @@ export default function ObsOnboarding({ gameId, gameLabel, username, autoOpen = 
     setCopyStatus("");
     try {
       await navigator.clipboard.writeText(obsUrl);
-      if (request === copyRequestRef.current) setCopyStatus("Đã sao chép URL overlay.");
+      if (request === copyRequestRef.current) setCopyStatus(translate("Đã sao chép URL overlay."));
     } catch {
-      if (request === copyRequestRef.current) setCopyStatus("Không thể sao chép tự động. Hãy chọn và sao chép URL bên trên.");
+      if (request === copyRequestRef.current) setCopyStatus(translate("Không thể sao chép tự động. Hãy chọn và sao chép URL bên trên."));
     }
   };
 
@@ -94,10 +95,10 @@ export default function ObsOnboarding({ gameId, gameLabel, username, autoOpen = 
           <div className="bg-[var(--cc-bg-elevated)] p-7 sm:p-8">
             <div className="mb-5 text-xs font-bold uppercase tracking-[.06em] text-zinc-400">Overlay OBS</div>
             <h2 id="obs-onboarding-title" className="text-2xl font-black tracking-tight text-white sm:text-3xl">
-              Thiết lập overlay trong 2 bước
+              {translate("Thiết lập overlay trong 2 bước")}
             </h2>
             <p id="obs-onboarding-description" className="mt-3 text-sm leading-6 text-[var(--cc-text-secondary)]">
-              Mỗi tài khoản chỉ có một bộ dữ liệu mặc định. Bạn chỉ cần chọn game, sao chép URL overlay và dán vào OBS.
+              {translate("Mỗi tài khoản chỉ có một bộ dữ liệu mặc định. Bạn chỉ cần chọn game, sao chép URL overlay và dán vào OBS.")}
             </p>
             <OverlayIllustration />
           </div>
@@ -105,12 +106,12 @@ export default function ObsOnboarding({ gameId, gameLabel, username, autoOpen = 
           <div className="grid bg-[var(--cc-bg-base)] sm:grid-cols-2 lg:grid-cols-1">
             <section className="cc-onboarding-step p-6">
               <div className="cc-onboarding-step__index">01</div>
-              <h3 className="font-black text-white">Sao chép URL overlay</h3>
+              <h3 className="font-black text-white">{translate("Sao chép URL overlay")}</h3>
               <p className="mt-2 text-sm leading-6 text-[var(--cc-text-secondary)]">
-                Chọn ngôn ngữ hiển thị cho overlay {gameLabel}.
+                {translate("Chọn ngôn ngữ hiển thị cho overlay")} {gameLabel}.
               </p>
               <label className="mt-3 flex items-center gap-3 text-sm font-semibold text-white">
-                Ngôn ngữ overlay
+                {translate("Ngôn ngữ overlay")}
                 <select value={language} onChange={(event) => setLanguage(event.target.value)}
                   className="rounded-lg border border-white/20 bg-zinc-900 px-3 py-2">
                   <option value="vi">Tiếng Việt</option>
@@ -122,7 +123,7 @@ export default function ObsOnboarding({ gameId, gameLabel, username, autoOpen = 
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
                 <button type="button" onClick={copyObsUrl} className="cc-button-accent rounded-xl px-4 py-2 text-sm font-black">
-                  Sao chép URL
+                  {translate("Sao chép URL")}
                 </button>
               </div>
               <div className="cc-copy-status mt-2 min-h-4 text-xs font-bold" role="status" aria-live="polite">{copyStatus}</div>
@@ -130,21 +131,21 @@ export default function ObsOnboarding({ gameId, gameLabel, username, autoOpen = 
 
             <section className="cc-onboarding-step p-6">
               <div className="cc-onboarding-step__index is-violet">02</div>
-              <h3 className="font-black text-white">Dán vào OBS Browser Source</h3>
+              <h3 className="font-black text-white">{translate("Dán vào OBS Browser Source")}</h3>
               <p className="mt-2 text-sm leading-6 text-[var(--cc-text-secondary)]">
-                Tạo Browser Source ở 1920×1080, dán URL và để overlay tự co theo canvas. Overlay tự điều chỉnh theo kích thước nguồn và số nhân vật.
+                {translate("Tạo Browser Source ở 1920×1080, dán URL và để overlay tự co theo canvas. Overlay tự điều chỉnh theo kích thước nguồn và số nhân vật.")}
               </p>
               <Link to={obsPath} target="_blank" rel="noopener noreferrer" onClick={complete} className="cc-onboarding-link mt-5 inline-flex text-sm font-black hover:text-white">
-                Xem overlay ở tab mới →
+                {translate("Xem overlay ở tab mới →")}
               </Link>
             </section>
           </div>
         </div>
 
         <div className="flex flex-col gap-3 border-t border-white/10 bg-[var(--cc-bg-elevated)] px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <p className="text-xs text-[var(--cc-text-muted)]">Có thể mở lại hướng dẫn bằng nút trợ giúp ở thanh trên hoặc trong phần cài đặt.</p>
+          <p className="text-xs text-[var(--cc-text-muted)]">{translate("Có thể mở lại hướng dẫn bằng nút trợ giúp ở thanh trên hoặc trong phần cài đặt.")}</p>
           <button ref={closeRef} type="button" onClick={complete} className="cc-button-minimal rounded-xl px-6 py-3 text-sm font-black text-white">
-            Vào trang chủ
+            {translate("Vào trang chủ")}
           </button>
         </div>
     </Dialog>

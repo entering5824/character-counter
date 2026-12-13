@@ -1,17 +1,18 @@
+import { translate } from "../i18n/language.js";
 const STATE_COPY = {
   loading: {
-    title: "Đang tải dữ liệu",
-    description: "Vui lòng chờ trong giây lát.",
+    title: translate("Đang tải dữ liệu"),
+    description: translate("Vui lòng chờ trong giây lát."),
     tone: "loading",
   },
   error: {
-    title: "Không thể tải dữ liệu",
-    description: "Hãy thử tải lại trang hoặc kiểm tra kết nối server.",
+    title: translate("Không thể tải dữ liệu"),
+    description: translate("Hãy thử tải lại trang hoặc kiểm tra kết nối server."),
     tone: "error",
   },
   empty: {
-    title: "Chưa có nội dung phù hợp",
-    description: "Thử đổi bộ lọc, chọn thêm nhân vật hoặc kiểm tra lại cấu hình dữ liệu.",
+    title: translate("Chưa có nội dung phù hợp"),
+    description: translate("Thử đổi bộ lọc, chọn thêm nhân vật hoặc kiểm tra lại cấu hình dữ liệu."),
     tone: "empty",
   },
 };

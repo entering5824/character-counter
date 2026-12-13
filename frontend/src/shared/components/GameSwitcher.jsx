@@ -1,3 +1,4 @@
+import { translate } from "../i18n/language.js";
 import { useNavigate } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 import { useGame } from "@/shared/lib/games/GameContext.jsx";
@@ -29,8 +30,8 @@ export default function GameSwitcher({ value, routeBase = null, routeSuffix = ""
     return (
       <label className="cc-game-dropdown" style={{ "--cc-picker-accent": meta.accent }}>
         <span className="cc-game-dropdown__logo" aria-hidden="true"><img src={meta.logo} alt="" /></span>
-        <span className="cc-game-dropdown__caption" aria-hidden="true">Trò chơi</span>
-        <select value={gameId} onChange={(event) => selectGame(event.target.value)} aria-label="Chọn game">
+        <span className="cc-game-dropdown__caption" aria-hidden="true">{translate("Trò chơi")}</span>
+        <select value={gameId} onChange={(event) => selectGame(event.target.value)} aria-label={translate("Chọn game")}>
           {visibleGameIds.map((id) => {
             const { accent, logo } = getGameUiMeta(id);
             return <option key={id} value={id} style={{ "--cc-option-accent": accent, "--cc-option-logo": `url("${logo}")` }}>{getGameConfig(id).label}</option>;
@@ -46,7 +47,7 @@ export default function GameSwitcher({ value, routeBase = null, routeSuffix = ""
       className={["cc-game-switcher", compact ? "cc-game-switcher--compact" : ""].join(" ")}
       style={{ "--cc-game-count": visibleGameIds.length }}
       role="group"
-      aria-label="Chọn game"
+      aria-label={translate("Chọn game")}
     >
       {visibleGameIds.map((id) => {
         const config = getGameConfig(id);

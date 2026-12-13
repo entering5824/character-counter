@@ -1,3 +1,4 @@
+import { translate } from "../../shared/i18n/language.js";
 import { memo, useMemo } from "react";
 import ScoreStepper from "@/shared/components/ScoreStepper.jsx";
 import { BarChart3, Check, Sparkles, Star, Trophy, X } from "lucide-react";
@@ -58,10 +59,10 @@ function MainCounterPanel({
   const scoreTiles = useMemo(() => {
     const hidden = new Set(hiddenCounters);
     return [
-      { key: "win", label: "Thắng", shortcut: shortcuts.win.toUpperCase(), value: win, priority: "primary" },
-      { key: "lose", label: "Thua", shortcut: shortcuts.lose.toUpperCase(), value: lose, priority: "primary" },
-      { key: "noDoi", label: "X2", value: x2, priority: "secondary", description: "Số lần ghi nhận kết quả hệ số 2" },
-      { key: "noBa", label: "X3", value: x3, priority: "secondary", description: "Số lần ghi nhận kết quả hệ số 3" },
+      { key: "win", label: translate("Thắng"), shortcut: shortcuts.win.toUpperCase(), value: win, priority: "primary" },
+      { key: "lose", label: translate("Thua"), shortcut: shortcuts.lose.toUpperCase(), value: lose, priority: "primary" },
+      { key: "noDoi", label: "X2", value: x2, priority: "secondary", description: translate("Số lần ghi nhận kết quả hệ số 2") },
+      { key: "noBa", label: "X3", value: x3, priority: "secondary", description: translate("Số lần ghi nhận kết quả hệ số 3") },
     ].filter((item) => !hidden.has(item.key));
   }, [hiddenCounters, lose, shortcuts.lose, shortcuts.win, win, x2, x3]);
 
@@ -69,20 +70,20 @@ function MainCounterPanel({
   const secondaryTiles = scoreTiles.filter((item) => item.priority === "secondary");
 
   return (
-    <section className="cc-home-counter" aria-label="Đếm chính">
+    <section className="cc-home-counter" aria-label={translate("Đếm chính")}>
       <div className="cc-main-control-panel">
         <div className="cc-main-summary-bar">
           <div className="cc-main-summary-heading">
-            <span className="cc-main-summary-label"><Trophy aria-hidden="true" />Tổng kết quả</span>
-            <div className="cc-main-summary-tools" aria-label="Lịch sử thay đổi">
-              <button type="button" className="cc-main-icon-action" disabled={undoDisabled} onClick={onUndo} aria-label={`Hoàn tác (Phím ${shortcuts.undo.toUpperCase()})`} title={`Hoàn tác (${shortcuts.undo.toUpperCase()})`}><UndoIcon /><span className="cc-main-key-hint">Z</span></button>
-              <button type="button" className="cc-main-icon-action" disabled={redoDisabled} onClick={onRedo} aria-label={`Làm lại (Phím ${shortcuts.redo.toUpperCase()})`} title={`Làm lại (${shortcuts.redo.toUpperCase()})`}><RedoIcon /><span className="cc-main-key-hint">Y</span></button>
+            <span className="cc-main-summary-label"><Trophy aria-hidden="true" />{translate("Tổng kết quả")}</span>
+            <div className="cc-main-summary-tools" aria-label={translate("Lịch sử thay đổi")}>
+              <button type="button" className="cc-main-icon-action" disabled={undoDisabled} onClick={onUndo} aria-label={translate("Hoàn tác (Phím {})", shortcuts.undo.toUpperCase())} title={translate("Hoàn tác ({})", shortcuts.undo.toUpperCase())}><UndoIcon /><span className="cc-main-key-hint">Z</span></button>
+              <button type="button" className="cc-main-icon-action" disabled={redoDisabled} onClick={onRedo} aria-label={translate("Làm lại (Phím {})", shortcuts.redo.toUpperCase())} title={translate("Làm lại ({})", shortcuts.redo.toUpperCase())}><RedoIcon /><span className="cc-main-key-hint">Y</span></button>
             </div>
           </div>
 
-          <div className="cc-main-total cc-main-rate" title={winRate === null ? "Chưa có lượt thắng hoặc thua" : `Tỷ lệ thắng: ${win}/${judgedPulls}`}>
-            <span className="cc-main-summary-label"><BarChart3 aria-hidden="true" />Tỷ lệ thắng</span>
-            {winRate === null ? <div className="cc-main-rate__empty-state"><strong className="cc-main-rate__empty">—</strong><span className="cc-main-rate__hint">Chưa có kết quả</span></div> : <strong>{winRate}%</strong>}
+          <div className="cc-main-total cc-main-rate" title={winRate === null ? translate("Chưa có lượt thắng hoặc thua") : translate("Tỷ lệ thắng: {}/{}", win, judgedPulls)}>
+            <span className="cc-main-summary-label"><BarChart3 aria-hidden="true" />{translate("Tỷ lệ thắng")}</span>
+            {winRate === null ? <div className="cc-main-rate__empty-state"><strong className="cc-main-rate__empty">—</strong><span className="cc-main-rate__hint">{translate("Chưa có kết quả")}</span></div> : <strong>{winRate}%</strong>}
           </div>
         </div>
 
@@ -96,7 +97,7 @@ function MainCounterPanel({
               <div className="cc-main-counter-card__meta">
                 <span className="cc-main-counter-card__label"><CounterIcon kind={item.key} />{item.label}</span>
                 {item.shortcut ? (
-                  <span className="cc-main-counter-card__shortcut" title={`Phím tắt: ${item.shortcut}`}>
+                  <span className="cc-main-counter-card__shortcut" title={translate("Phím tắt: {}", item.shortcut)}>
                     {item.shortcut}
                   </span>
                 ) : null}
@@ -116,7 +117,7 @@ function MainCounterPanel({
           <button type="button" className="cc-main-reset-trigger" disabled={resetDisabled}
             aria-haspopup="dialog" onClick={onReset}>
             <ResetIcon />
-            <span aria-live="polite">{resetStatus || "Đặt lại bộ đếm"}</span>
+            <span aria-live="polite">{resetStatus || translate("Đặt lại bộ đếm")}</span>
           </button>
         </div>
       </div>

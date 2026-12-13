@@ -1,3 +1,4 @@
+import { translate } from "../i18n/language.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ShinyText from "./ShinyText.jsx";
 import "./Counter.css";
@@ -87,7 +88,7 @@ export default function Counter({
     const normalized = inputValue.trim();
     const parsed = Number(normalized);
     if (!normalized || !Number.isFinite(parsed)) {
-      setEditError("Nhập một số hợp lệ.");
+      setEditError(translate("Nhập một số hợp lệ."));
       setInputValue(String(value ?? min));
       setEditing(false);
       return;
@@ -115,7 +116,7 @@ export default function Counter({
     if (wasHolding) {
       isHoldingRef.current = false;
       setIsHolding(false);
-      setHoldAnnouncement(`${ariaLabelRef.current || "Bộ đếm"} ${valueRef.current}`);
+      setHoldAnnouncement(`${ariaLabelRef.current || translate("Bộ đếm")} ${valueRef.current}`);
     }
   }, []);
 
@@ -168,7 +169,7 @@ export default function Counter({
           e.preventDefault();
           if (!decDisabled) applyDelta(-step);
         }}
-        aria-label={`Giảm ${ariaLabel || "bộ đếm"}`}
+        aria-label={translate("Giảm {}", ariaLabel || translate("bộ đếm"))}
       >
         −
       </button>
@@ -185,7 +186,7 @@ export default function Counter({
             const nextValue = e.target.value;
             const parsed = Number(nextValue);
             setInputValue(nextValue);
-            setEditError(!nextValue.trim() || !Number.isFinite(parsed) || parsed < min || parsed > max ? "Giá trị sẽ được chuẩn hóa khi xác nhận." : "");
+            setEditError(!nextValue.trim() || !Number.isFinite(parsed) || parsed < min || parsed > max ? translate("Giá trị sẽ được chuẩn hóa khi xác nhận.") : "");
           }}
           onBlur={commitEdit}
           onKeyDown={(e) => {
@@ -209,7 +210,7 @@ export default function Counter({
             setInputValue(String(value ?? 0));
             setEditing(true);
           }}
-          aria-label={`Sửa trực tiếp ${ariaLabel || "bộ đếm"}`}
+          aria-label={translate("Sửa trực tiếp {}", ariaLabel || translate("bộ đếm"))}
         >
           <span className="cc-counter-value__number">
             {flash === "inc" ? (
@@ -238,8 +239,8 @@ export default function Counter({
           aria-live="polite"
         >
           {isHolding
-            ? `Đang ${holdDirection > 0 ? "tăng" : "giảm"} liên tục · thả để dừng`
-            : "Giữ để thay đổi liên tục"}
+            ? translate("Đang {} liên tục · thả để dừng", holdDirection > 0 ? translate("tăng") : translate("giảm"))
+            : translate("Giữ để thay đổi liên tục")}
         </span>
       ) : null}
 
@@ -263,7 +264,7 @@ export default function Counter({
           e.preventDefault();
           applyDelta(step);
         }}
-        aria-label={`Tăng ${ariaLabel || "bộ đếm"}`}
+        aria-label={translate("Tăng {}", ariaLabel || translate("bộ đếm"))}
       >
         +
       </button>

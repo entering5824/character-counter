@@ -1,3 +1,4 @@
+import { translate } from "../../shared/i18n/language.js";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   STORAGE_SELECTED,
@@ -123,7 +124,7 @@ export function useSelectedCharactersState(requestedGameId) {
       .catch((error) => {
         if (error.status === 409) {
           setWritableGameId(null);
-          window.alert("Danh sách nhân vật đã thay đổi ở phiên khác. Vui lòng tải lại trang trước khi lưu lại lựa chọn.");
+          window.alert(translate("Danh sách nhân vật đã thay đổi ở phiên khác. Vui lòng tải lại trang trước khi lưu lại lựa chọn."));
         }
         console.warn("[sync] selected characters saved locally only", error);
       })
@@ -396,7 +397,7 @@ export function useScores(requestedGameId) {
 
   const resetServerScores = useCallback(async (resetScope, keys) => {
     if (!isAuthenticated || !user?.username || writableGameId !== scopeKey || hydratedGameId !== scopeKey) {
-      throw new Error("Đăng nhập lại để đồng bộ thao tác đặt lại.");
+      throw new Error(translate("Đăng nhập lại để đồng bộ thao tác đặt lại."));
     }
     // Stop waiting for old writes without cancelling them. A timed-out
     // reset must never be dispatched later when that queue finally drains.
@@ -405,22 +406,22 @@ export function useScores(requestedGameId) {
       await Promise.race([
         flushQueue(),
         new Promise((_, reject) => {
-          timer = setTimeout(() => reject(new Error("Chưa đặt lại vì các lượt trước vẫn đang đồng bộ. Hãy thử lại sau.")), 5000);
+          timer = setTimeout(() => reject(new Error(translate("Chưa đặt lại vì các lượt trước vẫn đang đồng bộ. Hãy thử lại sau."))), 5000);
         }),
       ]);
     } finally {
       clearTimeout(timer);
     }
     if (readCounterMutationQueue(queueScope).length > 0) {
-      throw new Error("Các thay đổi trước đó chưa đồng bộ. Hãy thử lại sau.");
+      throw new Error(translate("Các thay đổi trước đó chưa đồng bộ. Hãy thử lại sau."));
     }
 
     const isCurrent = () => activeScopeRef.current === scopeKey && stateRef.current.scopeKey === scopeKey;
-    if (!isCurrent()) throw new Error("Đã chuyển tài khoản hoặc trò chơi.");
+    if (!isCurrent()) throw new Error(translate("Đã chuyển tài khoản hoặc trò chơi."));
     const expectedRevision = revisionRef.current?.scopeKey === scopeKey ? revisionRef.current.value : null;
     if (!Number.isSafeInteger(expectedRevision) || hydrationRequestsRef.current.has(scopeKey)) {
       setHydrationAttempt(n => n + 1);
-      throw new Error("Đang cập nhật số mới. Kiểm tra lại trước khi đặt lại.");
+      throw new Error(translate("Đang cập nhật số mới. Kiểm tra lại trước khi đặt lại."));
     }
 
     const previous = stateRef.current.value;
@@ -443,10 +444,10 @@ export function useScores(requestedGameId) {
     } catch (error) {
       if (isCurrent()) setHydrationAttempt(n => n + 1);
       throw new Error(error?.status === 409
-        ? "Dữ liệu đã thay đổi. Kiểm tra số mới trước khi đặt lại."
-        : "Chưa xác nhận được thao tác đặt lại. Đang kiểm tra lại với máy chủ.");
+        ? translate("Dữ liệu đã thay đổi. Kiểm tra số mới trước khi đặt lại.")
+        : translate("Chưa xác nhận được thao tác đặt lại. Đang kiểm tra lại với máy chủ."));
     }
-    if (!isCurrent()) throw new Error("Đã chuyển tài khoản hoặc trò chơi.");
+    if (!isCurrent()) throw new Error(translate("Đã chuyển tài khoản hoặc trò chơi."));
     if (stateRef.current.value !== previous || hydrationRequestsRef.current.has(scopeKey)) {
       setHydrationAttempt(n => n + 1);
     } else {

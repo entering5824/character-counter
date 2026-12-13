@@ -1,3 +1,4 @@
+import { translate } from "../../shared/i18n/language.js";
 import { normalizeGameId } from "@/shared/lib/games/registry.js";
 
 const STORAGE_PREFIX = "cc:dashboard-timeline";
@@ -33,7 +34,7 @@ function sanitizeAction(value) {
     id,
     ts: Number.isNaN(timestamp.getTime()) ? new Date().toISOString() : timestamp.toISOString(),
     type: String(value.type || "change").slice(0, 40),
-    label: String(value.label || "Thay đổi bộ đếm").slice(0, 160),
+    label: String(value.label || translate("Thay đổi bộ đếm")).slice(0, 160),
     groupKey: value.groupKey ? String(value.groupKey).slice(0, 180) : null,
     repeatCount: Math.max(1, Math.trunc(Number(value.repeatCount || 1))),
     before,

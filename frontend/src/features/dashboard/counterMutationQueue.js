@@ -1,3 +1,4 @@
+import { translate } from "../../shared/i18n/language.js";
 import { applyScoreDelta } from "@/shared/lib/scoreUtils.js";
 
 const STORAGE_PREFIX = "cc:counter-mutations";
@@ -93,7 +94,7 @@ export function readCounterMutationQueue(scope) {
       if (!old) seen.set(item.clientMutationId, { item, order });
     }
     return [...seen.values()].sort((a, b) => a.order.localeCompare(b.order)).map(({ item }) => ({ ...item, attempts: item.attempts }));
-  } catch { throw new Error("Không thể đọc hàng đợi thay đổi trên thiết bị."); }
+  } catch { throw new Error(translate("Không thể đọc hàng đợi thay đổi trên thiết bị.")); }
 }
 
 export function writeCounterMutationQueue(scope, queue) {
@@ -112,7 +113,7 @@ export function writeCounterMutationQueue(scope, queue) {
           localStorage.setItem(itemKey(scope, item.clientMutationId), JSON.stringify({ item, order: `${order}:${String(index).padStart(10, "0")}` }));
         });
       }
-    } catch { throw new Error("Không thể lưu hàng đợi thay đổi trên thiết bị."); }
+    } catch { throw new Error(translate("Không thể lưu hàng đợi thay đổi trên thiết bị.")); }
   }
   emitQueueChanged(scope, sanitized);
   return sanitized;
@@ -135,20 +136,20 @@ export function enqueueCounterMutations(scope, mutations) {
     }))
     .filter(Boolean);
   if (additions.length === 0) return readCounterMutationQueue(scope);
-  if (typeof localStorage === "undefined") throw new Error("Không thể lưu hàng đợi thay đổi trên thiết bị.");
+  if (typeof localStorage === "undefined") throw new Error(translate("Không thể lưu hàng đợi thay đổi trên thiết bị."));
   try {
     const order = batchId();
     additions.forEach((item, index) => {
       localStorage.setItem(itemKey(scope, item.clientMutationId), JSON.stringify({ item, order: `${order}:${String(index).padStart(10, "0")}` }));
     });
   }
-  catch { throw new Error("Không thể lưu hàng đợi thay đổi trên thiết bị."); }
+  catch { throw new Error(translate("Không thể lưu hàng đợi thay đổi trên thiết bị.")); }
   emitQueueChanged(scope, additions);
   return additions;
 }
 
 export function removeCounterMutation(scope, clientMutationId) {
-  if (typeof localStorage === "undefined") throw new Error("Không thể lưu trạng thái đồng bộ trên thiết bị.");
+  if (typeof localStorage === "undefined") throw new Error(translate("Không thể lưu trạng thái đồng bộ trên thiết bị."));
   try {
     const pendingItemKey = itemKey(scope, clientMutationId);
     if (localStorage.getItem(pendingItemKey) !== null) {
@@ -195,7 +196,7 @@ export function removeCounterMutation(scope, clientMutationId) {
         }
       }
     }
-  } catch { throw new Error("Không thể lưu trạng thái đồng bộ trên thiết bị."); }
+  } catch { throw new Error(translate("Không thể lưu trạng thái đồng bộ trên thiết bị.")); }
   const queue = readCounterMutationQueue(scope);
   emitQueueChanged(scope, queue);
   return queue;

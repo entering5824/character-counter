@@ -1,3 +1,4 @@
+import { translate } from "../i18n/language.js";
 import { useId } from "react";
 import { Button as AstryxButton } from "@astryxdesign/core/Button";
 
@@ -20,6 +21,6 @@ export function Input({ label, id, error, className = "", hideRequiredIndicator 
   );
 }
 
-export function PasswordInput({ label = "Mật khẩu", visible, onToggleVisibility, ...props }) {
-  return <div className="cc-ui-password"><Input label={label} type={visible ? "text" : "password"} {...props} /><button type="button" className="cc-ui-password__toggle" onClick={onToggleVisibility} aria-label={visible ? "Ẩn mật khẩu" : "Hiện mật khẩu"}>{visible ? "Ẩn" : "Hiện"}</button></div>;
+export function PasswordInput({ label = translate("Mật khẩu"), visible, onToggleVisibility, ...props }) {
+  return <div className="cc-ui-password"><Input label={label} type={visible ? "text" : "password"} {...props} /><button type="button" className="cc-ui-password__toggle" onClick={onToggleVisibility} aria-label={visible ? translate("Ẩn mật khẩu") : translate("Hiện mật khẩu")}>{visible ? translate("Ẩn") : translate("Hiện")}</button></div>;
 }

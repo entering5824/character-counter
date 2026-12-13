@@ -1,4 +1,5 @@
-export const SETTINGS_GROUPS = [["limited", "Limited"], ["standard", "Standard"], ["other", "Nhóm khác"]];
+import { translate } from "../../shared/i18n/language.js";
+export const SETTINGS_GROUPS = [["limited", "Limited"], ["standard", "Standard"], ["other", translate("Nhóm khác")]];
 export const settingsGroup = (item) => ["limited", "standard"].includes(item?.pool) ? item.pool : "other";
 export const canSelect = (item) => Number(item?.rarity) !== 4;
 export const weaponSlug = (name) => String(name).normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 160);

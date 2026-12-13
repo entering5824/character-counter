@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/language.js";
 /** @typedef {"zzz" | "gi" | "hsr" | "ww"} GameId */
 /** @typedef {{short: string, logo: string, wallpaper: string, accent: string, rarity: (value: unknown) => string, elements: Readonly<Record<string, string>>, weaponTerm: string, mark: string, tone: string, accent2: string, canvas: string, surface: string, surfaceRaised: string, glowHsl: string, label: string}} GameTheme */
 
@@ -36,7 +37,7 @@ export const GAME_THEMES = Object.freeze({
     surfaceRaised: "#1b281f",
     glowHsl: "158 64 52",
     label: "Verdant gold",
-    weaponTerm: "Vũ khí",
+    weaponTerm: translate("Vũ khí"),
     rarity: (rarity) => /^\d+$/.test(String(rarity ?? "").trim()) ? `${rarity}★` : "",
     elements: Object.freeze({ Pyro: "🔥", Hydro: "💧", Anemo: "🌀", Electro: "⚡", Dendro: "🌿", Cryo: "❄", Geo: "◆" }),
   }),
@@ -53,7 +54,7 @@ export const GAME_THEMES = Object.freeze({
     surfaceRaised: "#211b31",
     glowHsl: "255 92 76",
     label: "Stellar violet",
-    weaponTerm: "Nón Ánh Sáng",
+    weaponTerm: translate("Nón Ánh Sáng"),
     rarity: (rarity) => /^\d+$/.test(String(rarity ?? "").trim()) ? `${rarity}★` : "",
     elements: Object.freeze({ Fire: "🔥", Ice: "❄", Lightning: "⚡", Wind: "🌀", Quantum: "✦", Imaginary: "◈", Physical: "⚔" }),
   }),
@@ -70,7 +71,7 @@ export const GAME_THEMES = Object.freeze({
     surfaceRaised: "#19282e",
     glowHsl: "199 95 74",
     label: "Aero sky",
-    weaponTerm: "Vũ khí",
+    weaponTerm: translate("Vũ khí"),
     rarity: (rarity) => /^\d+$/.test(String(rarity ?? "").trim()) ? `${rarity}★` : "",
     elements: Object.freeze({ Fusion: "🔥", Glacio: "❄", Aero: "🌀", Electro: "⚡", Spectro: "☼", Havoc: "◉" }),
   }),

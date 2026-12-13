@@ -1,3 +1,4 @@
+import { translate } from "../../shared/i18n/language.js";
 import { request } from "../../shared/management/api.js";
 
 export async function loadCatalog(token, game, signal) {
@@ -5,7 +6,7 @@ export async function loadCatalog(token, game, signal) {
   let cursor = "";
   const seen = new Set();
   do {
-    if (cursor && seen.has(cursor)) throw new Error("Máy chủ trả lại cursor lặp.");
+    if (cursor && seen.has(cursor)) throw new Error(translate("Máy chủ trả lại cursor lặp."));
     if (cursor) seen.add(cursor);
     const params = new URLSearchParams({ game, limit: "100", ...(cursor ? { cursor } : {}) });
     const result = await request(`/api/settings/characters?${params}`, { token, signal });

@@ -1,3 +1,4 @@
+import { translate } from "../i18n/language.js";
 import { normalizeGameId } from "../lib/games/registry.js";
 import { apiRequest, dedupeGetRequest } from "./client.js";
 import { API_RETRYABLE_STATUS } from "@/shared/config/api.js";
@@ -46,7 +47,7 @@ export async function fetchAllSettingsCharacters(params = {}) {
   const seenCursors = new Set();
   let result = { items, total: 0, nextCursor: null, prevCursor: null };
   while (true) {
-    if (cursor && seenCursors.has(cursor)) throw new Error("Danh sách trả về cursor lặp; không thể tải hết dữ liệu.");
+    if (cursor && seenCursors.has(cursor)) throw new Error(translate("Danh sách trả về cursor lặp; không thể tải hết dữ liệu."));
     if (cursor) seenCursors.add(cursor);
     result = await fetchSettingsCharacters({ ...params, cursor, direction: "next", limit: 100 });
     items.push(...(result.items || []));

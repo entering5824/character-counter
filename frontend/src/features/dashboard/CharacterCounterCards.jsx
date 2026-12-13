@@ -1,3 +1,4 @@
+import { translate } from "../../shared/i18n/language.js";
 import { memo, useCallback } from "react";
 import ScoreStepper from "@/shared/components/ScoreStepper.jsx";
 import { CharacterImage } from "@/shared/components/AssetImage.jsx";
@@ -51,7 +52,7 @@ function StandardCharacterCard({
               <CharacterName character={character} gameTheme={gameTheme} />
             </div>
             <div className="cc-character-counter-rail cc-character-counter-rail--overlay">
-              <ScoreStepper value={value} onChange={changeCharacter} ariaLabel={`Bộ đếm ${character.name}`} feedbackSound={counterFeedbackSound} className={value > 0 ? "has-pulls" : ""} />
+              <ScoreStepper value={value} onChange={changeCharacter} ariaLabel={translate("Bộ đếm {}", character.name)} feedbackSound={counterFeedbackSound} className={value > 0 ? "has-pulls" : ""} />
             </div>
           </div>
         </div>
@@ -62,8 +63,8 @@ function StandardCharacterCard({
             className="cc-character-reset"
             disabled={!showReset}
             onClick={resetCharacter}
-            title={`Đặt lại bộ đếm của ${character.name}`}
-            aria-label={`Đặt lại bộ đếm của ${character.name}`}
+            title={translate("Đặt lại bộ đếm của {}", character.name)}
+            aria-label={translate("Đặt lại bộ đếm của {}", character.name)}
           >
             <svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />

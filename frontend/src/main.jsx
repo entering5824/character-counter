@@ -1,3 +1,4 @@
+import { language } from "./shared/i18n/language.js";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
@@ -17,6 +18,7 @@ import "@/features/dashboard/LimitedCharacterCard.css";
 
 // Fire-and-forget wake-up ping so the backend can spin up in the background
 // without blocking the UI behind a "Waking server..." screen.
+document.documentElement.lang = language;
 initClientSentry();
 pingHealth().catch(() => {});
 registerServiceWorker();
@@ -34,3 +36,4 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     </ToastViewport>
   </Theme>
 );
+

@@ -1,3 +1,4 @@
+import { translate } from "../i18n/language.js";
 import { Component } from "react";
 import { captureClientException } from "@/shared/lib/sentry.js";
 
@@ -21,8 +22,8 @@ export default class ErrorBoundary extends Component {
       return (
         <div className="app-canvas min-h-screen p-6 text-white">
           <div className="cc-error-panel mx-auto max-w-2xl rounded-3xl border p-6 shadow-2xl">
-            <div className="mb-2 text-xl font-black">Ứng dụng gặp lỗi hiển thị</div>
-            <p className="text-sm text-white/70">Hãy tải lại trang. Nếu lỗi lặp lại, kiểm tra console hoặc gửi log cho dev.</p>
+            <div className="mb-2 text-xl font-black">{translate("Ứng dụng gặp lỗi hiển thị")}</div>
+            <p className="text-sm text-white/70">{translate("Hãy tải lại trang. Nếu lỗi lặp lại, kiểm tra console hoặc gửi log cho dev.")}</p>
             <pre className="cc-error-log mt-4 max-h-52 overflow-auto rounded-2xl bg-black/40 p-4 text-xs">
               {String(this.state.error?.message || this.state.error)}
             </pre>
@@ -31,7 +32,7 @@ export default class ErrorBoundary extends Component {
               className="cc-error-reload mt-4 rounded-xl px-4 py-2 text-sm font-black text-white"
               onClick={() => window.location.reload()}
             >
-              Tải lại trang
+              {translate("Tải lại trang")}
             </button>
           </div>
         </div>

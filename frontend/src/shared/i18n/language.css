@@ -1,0 +1,23 @@
+button.cc-language-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: none;
+  min-height: 32px;
+  padding: 4px 9px;
+  border: 1px solid #ffffff38;
+  border-radius: 9px;
+  background: #ffffff09;
+  color: inherit;
+  font: 700 12px/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+button.cc-language-switch:hover { background: #ffffff1a; }
+button.cc-language-switch:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.cc-auth-form-header .cc-language-switch { float: right; }
+.public-header { gap: 12px; flex-wrap: wrap; }
+.public-header .cc-language-switch { margin-left: auto; }
+@media (max-width: 600px) {
+  .cc-topbar .cc-language-switch svg, .admin-topnav .cc-language-switch svg { display: none; }
+}

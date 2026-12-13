@@ -1,4 +1,5 @@
-export const ASSET_USAGE = { used: "Đang dùng", source: "Nguồn nhập", unused: "Chưa dùng", unknown: "Chưa đối chiếu" };
+import { translate } from "../../shared/i18n/language.js";
+export const ASSET_USAGE = { used: translate("Đang dùng"), source: translate("Nguồn nhập"), unused: translate("Chưa dùng"), unknown: translate("Chưa đối chiếu") };
 
 export function assetUsage(asset) {
   return asset.usage || (asset.referenceCount > 0 ? "used" : asset.manifestReferences?.length ? "source" : asset.manifestChecked ? "unused" : "unknown");
