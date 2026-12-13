@@ -50,8 +50,12 @@ try {
         if(holdReset) await holdReset
         else await delay(550)
         if(conflict||body.expectedRevision!==main.revision)return route.fulfill({status:409,json:{error:'stale'}})
-        if(body.scope==='all') main.scores={}
-        main.scores={...main.scores,win:0,lose:0,noDoi:0,noBa:0}
+        if(body.scope==='selection'){
+          for(const key of body.keys) main.scores[key]=0
+        }else{
+          if(body.scope==='all') main.scores={}
+          main.scores={...main.scores,win:0,lose:0,noDoi:0,noBa:0}
+        }
       }else{
         if(holdWrite) await holdWrite
         await delay(120)
@@ -80,7 +84,8 @@ try {
   }
   const obsScores=async values=>obs.waitForFunction(expected=>{
     const actual=[...document.querySelectorAll('.obs-widget .live-value')].map(el=>el.textContent)
-    return expected.every((v,i)=>v===actual[i])
+    const withBonus=[...expected.slice(0,3),'0','0',...expected.slice(3)]
+    return withBonus.every((v,i)=>v===actual[i])
   },values,{timeout:6500})
   await waitValue(limited,3)
   await obsScores(['8','4','67%','×3','×2','×6'])
@@ -90,9 +95,18 @@ try {
   await dashboard.getByRole('dialog').screenshot({path:'artifacts/dashboard-reset.png'})
   await click('Giữ nguyên')
   await waitValue(limited,3)
+  calls.length=0
   await group('giới hạn')
   await waitValue(limited,0)
   await obsScores(['8','4','67%','×0','×0','×6'])
+  assert.deepEqual(calls,['selection'])
+  assert.equal(main.scores.grace,6)
+  await click('Tăng '+limited)
+  await click('Đặt lại bộ đếm của Miyabi')
+  await dashboard.getByRole('dialog').getByRole('button',{name:'Đặt lại',exact:true}).click()
+  await dashboard.locator('.cc-home-dashboard-grid[aria-busy="false"]').waitFor()
+  await waitValue(limited,0)
+  assert.equal(main.scores.miyabi,0)
   assert.equal(main.scores.grace,6)
   await click('Tăng '+limited)
   await group('thường')

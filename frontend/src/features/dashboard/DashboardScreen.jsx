@@ -163,13 +163,14 @@ export default function DashboardScreen() {
     if (resetBusy || !scope?.keys?.length) return;
 
     setToasts(current => current.filter(toast => toast.scope !== toastScope));
-    const remote = scope.id === "all" || scope.id === "main";
+    const remote = isAuthenticated || scope.id === "all" || scope.id === "main";
     setConfirmReset(null);
     let previous, next;
     if (remote) {
       setPendingReset({ gameId, keys: scope.keys });
       try {
-        ({ previous, next } = await resetServerScores(scope.id === "all" ? "all" : "summary"));
+        const resetScope = scope.id === "all" ? "all" : scope.id === "main" ? "summary" : "selection";
+        ({ previous, next } = await resetServerScores(resetScope, scope.keys));
       } catch (error) {
         notify(error.message || "Không thể đồng bộ thao tác đặt lại.", "error", { durationMs: 6000 });
         return;
@@ -210,15 +211,17 @@ export default function DashboardScreen() {
         }),
       },
     });
-  }, [gameId, notify, recordTimelineAction, resetBusy, resetServerScores, setScores, toastScope]);
+  }, [gameId, isAuthenticated, notify, recordTimelineAction, resetBusy, resetServerScores, setScores, toastScope]);
 
   const undoLastChange = useCallback(() => {
     undoTimelineAction();
-  }, [undoTimelineAction]);
+    setToasts(current => current.filter(toast => toast.scope !== toastScope || !toast.action));
+  }, [undoTimelineAction, toastScope]);
 
   const redoLastChange = useCallback(() => {
     redoTimelineAction();
-  }, [redoTimelineAction]);
+    setToasts(current => current.filter(toast => toast.scope !== toastScope || !toast.action));
+  }, [redoTimelineAction, toastScope]);
 
   const { wins, loses } = useMemo(() => {
     const manualWins = Number(scores.win ?? 0);

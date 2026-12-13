@@ -257,7 +257,7 @@ export function createApp({ users, readModel, counters, adminCatalog, catalogImp
       try {
         if (req.body?.owner && String(req.body.owner).toLowerCase() !== req.user.username.toLowerCase()) return res.status(409).json({ error: "account changed; retry from the correct account" });
         const game = canonicalGame(req.headers["x-game"] || req.query.game || req.body?.game) || "zzz";
-        const score = await counters.reset({ userId: req.user._id, game, counterId: String(req.body?.counterId || "default"), scope: req.body?.scope, expectedRevision: req.body?.expectedRevision, clientMutationId: req.body?.clientMutationId });
+        const score = await counters.reset({ userId: req.user._id, game, counterId: String(req.body?.counterId || "default"), scope: req.body?.scope, keys: req.body?.keys, expectedRevision: req.body?.expectedRevision, clientMutationId: req.body?.clientMutationId });
         res.json({ ok: true, revision: score.revision, updatedAt: score.updatedAt });
       } catch (error) { next(error); }
     });

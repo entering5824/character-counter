@@ -24,3 +24,22 @@ html.obs-overlay-document, body.obs-overlay, body.obs-overlay #root {
   html[data-obs-animate="1"] .obs-page .live-value { animation:obs-value-in .28s ease-out; }
 }
 @keyframes obs-value-in { from { opacity:.55; } to { opacity:1; } }
+.obs-page .obs-aura { filter:drop-shadow(0 0 7px #89eaff70); }
+.obs-page .obs-fire { filter:drop-shadow(0 0 6px #ff540398); }
+.obs-page .obs-widget:not([data-game="zzz"]) [data-stat],
+.obs-page .obs-widget:is([data-game="gi"],[data-game="hsr"]) .obs-limited text:has(.live-value) {
+  filter:drop-shadow(0 0 7px #ffbb5080);
+  stroke:#ffefca70;
+  stroke-width:1px;
+  paint-order:stroke fill;
+}
+.obs-page .obs-widget:not([data-game="zzz"]) [data-stat="lose"] {
+  filter:drop-shadow(0 0 7px #ff808080);
+}
+.obs-page .obs-widget[data-game="zzz"] [data-stat="win"],
+.obs-page .obs-widget[data-game="zzz"] [data-stat="rate"] {
+  stroke:#ffcc66;
+  stroke-width:3px;
+  paint-order:stroke fill;
+  filter:drop-shadow(0 0 6px #ffcd67);
+}

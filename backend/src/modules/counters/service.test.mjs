@@ -68,8 +68,37 @@ test("reset scopes preserve unrelated values and reject stale revisions", async 
   result = await scores.find("alice", "gi", "default");
   assert.deepEqual(result.characterScores, {});
   assert.deepEqual(result.history, { standard: [], limited: [] });
-  await service.mutate({ ...input, clientMutationId: "hero" });
+  await service.mutate({ ...input, clientMutationId: "hero-after-reset" });
   assert.deepEqual((await scores.find("alice", "gi", "default")).characterScores, { hero: 1 });
+});
+
+test("retrying an acknowledged mutation does not apply it twice", async () => {
+  const { scores, service } = fixture();
+  const mutation = { userId: "alice", game: "gi", key: "hero", delta: 2, clientMutationId: "retry" };
+  await service.mutate(mutation);
+  await service.mutate(mutation);
+  const current = await scores.find("alice", "gi", "default");
+  assert.equal(current.characterScores.hero, 2);
+  assert.equal(current.revision, 1);
+});
+
+test("selection resets a limited card and equipment together at one revision", async () => {
+  const { scores, service } = fixture();
+  const base = { userId: "alice", game: "zzz" };
+  await service.patchMain({ ...base, scores: {
+    win: 8, miyabi: 2, "eq:shrine": 1, grace: 1, other: 1, "eq:other": 1,
+    limitedHistory: ["miyabi", "other", "eq:shrine", "eq:other", "miyabi"], standardHistory: ["grace"],
+  } });
+  const reset = { ...base, scope: "selection", expectedRevision: 1, clientMutationId: "card", keys: ["miyabi", "eq:shrine"] };
+  await assert.rejects(service.reset({ ...reset, expectedRevision: 0 }), { status: 409 });
+  await assert.rejects(service.reset({ ...reset, keys: ["miyabi", "eq:bad.key"] }), { status: 400 });
+  assert.equal((await scores.find("alice", "zzz", "default")).characterScores.miyabi, 2);
+  const result = await service.reset(reset);
+  assert.equal(result.revision, 2);
+  assert.equal(result.summary.win, 8);
+  assert.deepEqual(result.characterScores, { miyabi: 0, grace: 1, other: 1 });
+  assert.deepEqual(result.equipmentScores, { shrine: 0, other: 1 });
+  assert.deepEqual(result.history, { limited: ["character:other", "equipment:other"], standard: ["character:grace"] });
 });
 
 test("HTTP mutations require authentication and reject a stale owner", async () => {

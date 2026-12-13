@@ -209,7 +209,8 @@ export function useScores(requestedGameId) {
           const currentPendingMutations = user?.username
             ? readCounterMutationQueue(queueScope)
             : [];
-          const value = rebaseScoresWithPendingMutations(gameId, serverValue, currentPendingMutations);
+          const acknowledged = new Set(apiState?.main?.acknowledgedMutationIds || []);
+          const value = rebaseScoresWithPendingMutations(gameId, serverValue, currentPendingMutations.filter(item => !acknowledged.has(item.clientMutationId)));
           const nextState = { gameId, scopeKey, value };
           stateRef.current = nextState;
           setState(nextState);
@@ -300,13 +301,13 @@ export function useScores(requestedGameId) {
         if (!mutation) break;
 
         try {
-          removeCounterMutation(queueScope, mutation.clientMutationId);
           const response = await mutateCounter(gameId, {
             owner: queueScope.owner,
             key: mutation.key,
             delta: mutation.delta,
             clientMutationId: mutation.clientMutationId,
           });
+          removeCounterMutation(queueScope, mutation.clientMutationId);
           if (revisionRef.current?.scopeKey === scopeKey) {
             const current = revisionRef.current.value;
             // A gap can represent another device's edit. Do not use that
@@ -359,7 +360,7 @@ export function useScores(requestedGameId) {
     return true;
   }, [gameId, isAuthenticated, queueScope, user?.username, readScores, scopeKey]);
 
-  const resetServerScores = useCallback(async (resetScope) => {
+  const resetServerScores = useCallback(async (resetScope, keys) => {
     if (!isAuthenticated || !user?.username || writableGameId !== scopeKey || hydratedGameId !== scopeKey) {
       throw new Error("Đăng nhập lại để đồng bộ thao tác đặt lại.");
     }
@@ -389,13 +390,17 @@ export function useScores(requestedGameId) {
     }
 
     const previous = stateRef.current.value;
-    const value = normalizeScores(gameId, resetScope === "all" ? {} : {
-      ...previous, win: 0, lose: 0, noDoi: 0, noBa: 0,
-    });
+    const selected = new Set(keys);
+    const value = resetScope === "all" ? normalizeScores(gameId, {}) : {
+      ...previous,
+      ...Object.fromEntries(keys.map(key => [key, 0])),
+      limitedHistory: previous.limitedHistory.filter(key => !selected.has(key)),
+      standardHistory: previous.standardHistory.filter(key => !selected.has(key)),
+    };
     let response;
     try {
       response = await resetCounter(gameId, {
-        owner: queueScope.owner, scope: resetScope, expectedRevision, clientMutationId: createMutationId(),
+        owner: queueScope.owner, scope: resetScope, keys: resetScope === "selection" ? keys : undefined, expectedRevision, clientMutationId: createMutationId(),
       });
       if (!response?.ok || response.revision !== expectedRevision + 1) throw new Error("Invalid reset response");
     } catch (error) {

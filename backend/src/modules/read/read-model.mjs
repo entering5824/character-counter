@@ -65,6 +65,7 @@ export function scoreView(score, selected) {
       ...(score?.characterScores || {}),
       ...Object.fromEntries(Object.entries(score?.equipmentScores || {}).map(([key, value]) => [`eq:${key}`, value])),
     },
+    acknowledgedMutationIds: score?.acknowledgedMutationIds || [],
     revision: Number(score?.revision || 0), updatedAt: score?.updatedAt || null,
   };
 }

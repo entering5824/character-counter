@@ -66,15 +66,33 @@ export function createCounterService({ scores, characters }) {
       }
       throw error(409, "counter changed too frequently; retry the snapshot");
     },
-    async reset({ userId, game: gameValue, counterId = "default", scope, expectedRevision, clientMutationId }) {
+    async reset({ userId, game: gameValue, counterId = "default", scope, keys, expectedRevision, clientMutationId }) {
       const game = canonicalGame(gameValue);
-      if (!game || !validCounterId(counterId) || !["summary", "all"].includes(scope) || !Number.isInteger(expectedRevision) || expectedRevision < 0 || typeof clientMutationId !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(clientMutationId)) throw error(400, "invalid reset request");
+      if (!game || !validCounterId(counterId) || !["summary", "all", "selection"].includes(scope) || !Number.isInteger(expectedRevision) || expectedRevision < 0 || typeof clientMutationId !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(clientMutationId)) throw error(400, "invalid reset request");
       await scores.ensure(userId, game, counterId);
       const current = await scores.find(userId, game, counterId);
       if (!current) throw error(409, "counter changed; reload before resetting");
       if (Number(current.revision || 0) !== expectedRevision) throw error(409, "counter changed; reload before resetting");
-      const fields = { summary: { win: 0, lose: 0, x2: 0, x3: 0 }, updatedAt: new Date() };
+      const fields = { updatedAt: new Date() };
+      if (scope !== "selection") fields.summary = { win: 0, lose: 0, x2: 0, x3: 0 };
       if (scope === "all") Object.assign(fields, { characterScores: {}, equipmentScores: {}, history: { standard: [], limited: [] } });
+      if (scope === "selection") {
+        if (!Array.isArray(keys) || !keys.length || keys.length > 50000) throw error(400, "invalid reset selection");
+        const tokens = new Set();
+        for (const key of keys) {
+          if (typeof key !== "string" || !/^(?:eq:)?[a-z0-9]+(?:-[a-z0-9]+)*$/.test(key) || Object.hasOwn(SUMMARY, key)) {
+            throw error(400, "invalid reset key");
+          }
+          const equipment = key.startsWith("eq:");
+          const slug = equipment ? key.slice(3) : key;
+          const field = equipment ? "equipmentScores" : "characterScores";
+          if (Object.hasOwn(current[field] ?? {}, slug)) fields[field + "." + slug] = 0;
+          tokens.add((equipment ? "equipment:" : "character:") + slug);
+        }
+        for (const pool of ["limited", "standard"]) {
+          fields["history." + pool] = (current.history?.[pool] ?? []).filter(token => !tokens.has(token));
+        }
+      }
       const update = { $set: fields, $inc: { revision: 1 } };
       const saved = await scores.compareAndSwap({ userId, game, counterId, revision: current.revision }, update);
       if (saved) return saved;
@@ -92,10 +110,12 @@ export function createCounterService({ scores, characters }) {
       for (let attempt = 0; attempt < 5; attempt += 1) {
         const current = await scores.find(userId, game, counterId);
         if (!current) continue;
+        if (clientMutationId && (current.acknowledgedMutationIds || []).includes(clientMutationId)) return current;
         const summaryField = Object.hasOwn(SUMMARY, rawKey) ? SUMMARY[rawKey] : null;
         const character = !summaryField && type === "character" ? await characters.findActive(game, id) : null;
         if (!summaryField && type === "character" && !character) throw error(404, "character not found");
         const fields = { updatedAt: new Date() };
+        if (clientMutationId) fields.acknowledgedMutationIds = [...(current.acknowledgedMutationIds || []), clientMutationId].slice(-5000);
         if (summaryField) {
           fields[`summary.${summaryField}`] = bounded(bounded(current.summary?.[summaryField]) + amount);
         } else {

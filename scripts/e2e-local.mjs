@@ -51,7 +51,7 @@ app.get("/api/state", (req, res) => {
 });
 app.patch("/api/main", (req, res) => { const user = authUser(req); if (!user) return res.status(401).json({ error: "unauthorized" }); const game = req.headers["x-game"] || "gi"; const s = getState(user.username, game); if (Array.isArray(req.body?.selected)) { if (req.body.expectedPoolRevision !== s.poolRevision) return res.status(409).json({ error: "roster changed" }); s.selected = req.body.selected; s.poolRevision++; } Object.assign(s.scores, req.body?.scores || {}); s.revision++; res.json({ ok: true, main: s, poolRevision: s.poolRevision }); });
 app.post("/api/counters/mutate", (req, res) => { const user = authUser(req); if (!user) return res.status(401).json({ error: "unauthorized" }); const game = req.headers["x-game"] || "gi"; const s = getState(user.username, game); const m = req.body || {}; const key = m.key || m.counter || m.target; if (key) s.scores[key] = Math.max(0, (Number(s.scores[key]) || 0) + (Number(m.delta) || 0)); s.revision++; res.json({ ok: true, revision: s.revision, scores: s.scores }); });
-app.post("/api/counters/reset", (req, res) => { const user = authUser(req); if (!user) return res.status(401).json({ error: "unauthorized" }); const game = req.headers["x-game"] || "gi"; const s = getState(user.username, game); const { scope, expectedRevision } = req.body || {}; if (s.revision !== expectedRevision) return res.status(409).json({ error: "counter changed" }); for (const key of Object.keys(s.scores)) if (scope === "all" || ["win", "lose", "noDoi", "noBa"].includes(key)) s.scores[key] = 0; s.revision++; res.json({ ok: true, revision: s.revision }); });
+app.post("/api/counters/reset", (req, res) => { const user = authUser(req); if (!user) return res.status(401).json({ error: "unauthorized" }); const game = req.headers["x-game"] || "gi"; const s = getState(user.username, game); const { scope, expectedRevision } = req.body || {}; if (s.revision !== expectedRevision) return res.status(409).json({ error: "counter changed" }); for (const key of Object.keys(s.scores)) if (scope === "all" || (scope === "selection" ? req.body.keys.includes(key) : ["win", "lose", "noDoi", "noBa"].includes(key))) s.scores[key] = 0; s.revision++; res.json({ ok: true, revision: s.revision }); });
 app.get("/api/admin/equipment-links", (req, res) => { const game = req.headers["x-game"] || "gi"; res.json({ game, mapping: mappings.get(game), revision: 1, updatedAt: new Date().toISOString() }); });
 app.patch("/api/admin/equipment-links", (req, res) => { const game = req.headers["x-game"] || "gi"; const mapping = mappings.get(game); for (const op of req.body?.operations || []) { const name = op.name || op.character || op.key; if (name) mapping[name] = op.value ?? op.equipmentId ?? ""; } res.json({ game, mapping, revision: 2, updatedAt: new Date().toISOString() }); });
 app.get("/api/admin/roster-assets", (req, res) => { const game = req.query.game || req.headers["x-game"] || "gi"; const c = catalogs.get(game); res.json({ game, characters: [...c.limited, ...c.standard], weapons: c.weapons, sync: { status: "idle", lastSyncAt: new Date().toISOString(), history: [] }, assets: [] }); });
@@ -374,8 +374,17 @@ try {
     if (await winPlus.count()) await winPlus.click(); else await page.getByRole("button", { name: /Win.*tăng|Tăng.*Win/i }).first().click();
     for (let attempt = 0; attempt < 40 && getState("hxrmtgenter", game).scores.win !== previousWin + 1; attempt++) await delay(100);
     if (getState("hxrmtgenter", game).scores.win !== previousWin + 1) throw new Error(`${game}: counter update did not reach the fixture`);
-    await page.goto(`http://127.0.0.1:${webPort}/obs/${game}?owner=hxrmtgenter&animate=0`);
+    await page.goto(`http://127.0.0.1:${webPort}/obs/${game}?owner=hxrmtgenter&animate=1`);
     await page.locator("svg.obs-widget .obs-limited").first().waitFor();
+    const motion = page.locator("svg.obs-widget .obs-limited .obs-motion").first();
+    const effect = { gi: "obs-drift", hsr: "obs-prism-pass", zzz: "obs-tear", ww: "obs-ripple" }[game];
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    if (!await motion.evaluate((node, name) => node.getAnimations({ subtree: true }).some(a => a.animationName === name), effect)) {
+      throw new Error(`${game}: missing portrait animation`);
+    }
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    if (await motion.isVisible()) throw new Error(`${game}: motion visible with reduced motion`);
+    await page.emulateMedia({ reducedMotion: null });
     await page.waitForTimeout(500);
     const obs = await page.locator(".obs-widget").getAttribute("data-connection-state");
     await auditContrast('.stat__label, .stat__value, .obs-count-badge, .obs-decision-signal, .obs-next-outcome, .obs-link-state:not(.is-live)', `${game} OBS`);
@@ -413,6 +422,7 @@ try {
       await page.setViewportSize({ width: 1280, height: 720 });
       await page.goto(`http://127.0.0.1:${webPort}/obs/${game}?owner=hxrmtgenter&animate=0`);
       await page.waitForFunction((expected) => Number(document.querySelector('.obs-widget')?.dataset.rosterCount) === expected, count);
+      if (await page.locator('.obs-motion:visible').count()) throw new Error(`${game}: motion visible with animate=0`);
       for (const viewport of [{ width: 480, height: 270 }, { width: 920, height: 518 }, { width: 1280, height: 720 }, { width: 1920, height: 1080 }]) {
         await page.setViewportSize(viewport);
         const layout = await page.locator("svg.obs-widget").evaluate(svg => {
@@ -425,10 +435,10 @@ try {
           };
           const labels = [...svg.querySelectorAll(".live-value")];
           const overlap = stats.some((node,i) => i && node.getBoundingClientRect().left < stats[i-1].getBoundingClientRect().right);
-          return { cards: cards.length, stats: stats.length, visible: labels.every(visible), overlap, counters: cards.map(card => card.querySelectorAll(".live-value").length) };
+          return { cards: cards.length, stats: stats.map(node => node.dataset.stat).join(","), visible: labels.every(visible), overlap, counters: cards.map(card => card.querySelectorAll(".live-value").length) };
         });
         const limited = characters.filter(c => c.poolType === "limited");
-        if (layout.cards !== limited.length || layout.stats !== 3 || !layout.visible || layout.overlap || limited.some((c,i) => layout.counters[i] < (c.equipment ? 2 : 1))) throw Error(game + " SVG layout mismatch " + JSON.stringify(layout));
+        if (layout.cards !== limited.length || layout.stats !== "win,lose,rate,noDoi,noBa" || !layout.visible || layout.overlap || limited.some((c,i) => layout.counters[i] < (c.equipment ? 2 : 1))) throw Error(game + " SVG layout mismatch " + JSON.stringify(layout));
         if (game === "zzz" && distribution === "mixed" && count === 32 && viewport.width === 480) {
           const displayedBeforeOutage = Number(await page.locator('svg.obs-widget text[data-stat=win]').textContent());
           let offline = true;

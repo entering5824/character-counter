@@ -1,0 +1,66 @@
+.obs-motion {
+  display: none;
+  pointer-events: none;
+}
+
+.obs-standard .obs-motion { opacity: .58; }
+.obs-widget[data-game="hsr"] .obs-motion { opacity: .1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-obs-animate="1"] .obs-motion {
+    display: inline;
+    & .obs-mote {
+      animation: obs-drift var(--period) linear calc(var(--start) + var(--phase, 0s)) infinite;
+    }
+    & .obs-scanlines { animation: obs-scan 3s linear var(--phase) infinite; }
+    & .obs-hologram { animation: obs-prism-pass 5s ease-in-out var(--phase) infinite; }
+    & .obs-slice {
+      --shift: 3px;
+      animation: obs-tear 10s ease-in-out var(--phase) infinite;
+    }
+    & .obs-slice-echo {
+      --shift: -2px;
+      animation-delay: calc(var(--phase) + .18s);
+      animation-fill-mode: backwards;
+    }
+    & .obs-wavefront { animation: obs-ripple 6s ease-out var(--phase) infinite; }
+    & .obs-refraction { animation: obs-lens 6s ease-out var(--phase) infinite; }
+  }
+}
+
+@keyframes obs-drift {
+  0% { opacity: 0; transform: translate(-6px, 25px) scale(.5); }
+  23% { opacity: .8; }
+  43% { opacity: .45; }
+  60% { opacity: 1; transform: translate(8px, -15px) scale(1.15); }
+  100% { opacity: 0; transform: translate(15px, -48px) scale(.5); }
+}
+
+@keyframes obs-scan {
+  0%, 100% { opacity: .1; }
+  50% { opacity: .27; }
+  100% { transform: translateY(3px); }
+}
+
+@keyframes obs-prism-pass {
+  0% { transform: translateX(-68px); }
+  60%, 100% { transform: translateX(145px); }
+}
+
+@keyframes obs-tear {
+  0%, 10%, 100% { opacity: 0; transform: translateX(0); }
+  2%, 3.5% { opacity: .84; transform: translateX(var(--shift)); }
+  5% { opacity: .25; transform: translateX(0); }
+  6.5% { opacity: .62; transform: translateX(calc(var(--shift) * -.6)); }
+}
+
+@keyframes obs-ripple {
+  0% { opacity: 0; transform: scale(.04); }
+  13% { opacity: .54; }
+  60%, 100% { opacity: 0; transform: scale(1); }
+}
+
+@keyframes obs-lens {
+  0%, 60%, 100% { opacity: 0; }
+  13%, 30% { opacity: .85; }
+}
