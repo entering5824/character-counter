@@ -31,6 +31,7 @@ function OverlayIllustration() {
 
 export default function ObsOnboarding({ gameId, gameLabel, username, autoOpen = false }) {
   const storageKey = getStorageKey(username);
+  const [language, setLanguage] = useState("vi");
   const [isOpen, setIsOpen] = useState(false);
   const completedRef = useRef(null);
   const [copyStatus, setCopyStatus] = useState("");
@@ -66,7 +67,7 @@ export default function ObsOnboarding({ gameId, gameLabel, username, autoOpen = 
     return () => window.clearTimeout(timer);
   }, [autoOpen, storageKey]);
 
-  const obsPath = buildObsPath(gameId, { owner: username });
+  const obsPath = buildObsPath(gameId, { owner: username }, { language });
   const obsUrl = `${window.location.origin}${obsPath}`;
 
   if (copyContext !== obsUrl) {
@@ -106,8 +107,16 @@ export default function ObsOnboarding({ gameId, gameLabel, username, autoOpen = 
               <div className="cc-onboarding-step__index">01</div>
               <h3 className="font-black text-white">Sao chép URL overlay</h3>
               <p className="mt-2 text-sm leading-6 text-[var(--cc-text-secondary)]">
-                URL đã gắn game {gameLabel}. Không còn bước chọn phạm vi dữ liệu hay chọn nhân vật theo dõi.
+                Chọn ngôn ngữ hiển thị cho overlay {gameLabel}.
               </p>
+              <label className="mt-3 flex items-center gap-3 text-sm font-semibold text-white">
+                Ngôn ngữ overlay
+                <select value={language} onChange={(event) => setLanguage(event.target.value)}
+                  className="rounded-lg border border-white/20 bg-zinc-900 px-3 py-2">
+                  <option value="vi">Tiếng Việt</option>
+                  <option value="en">English</option>
+                </select>
+              </label>
               <div className="cc-onboarding-url mt-4 break-all rounded-2xl border border-white/[0.08] bg-white/[0.035] px-3 py-2 font-mono text-xs">
                 {obsUrl}
               </div>

@@ -49,14 +49,15 @@ function ObsStateWidget({gameId,state,message}) {
   </div>;
 }
 
-export default function ObsScreen() {
+export default function ObsScreen({ language = "vi" }) {
   const { game } = useParams();
   const { search } = useLocation();
   const owner = readObsScope(search)?.owner ?? "";
-  return <ObsGame key={JSON.stringify([game, owner])} gameId={game} />;
+  return <ObsGame language={language} key={JSON.stringify([game, owner])} gameId={game} />;
 }
 
-function ObsGame({ gameId }) {
+function ObsGame({ gameId, language }) {
+  const english = language === "en";
   const { search } = useLocation();
   const { catalog, loading: catalogLoading, error: catalogError } = useCharacterCatalog(gameId);
   const owner = readObsScope(search)?.owner;
@@ -74,20 +75,24 @@ function ObsGame({ gameId }) {
     const engines = params.get("engines") !== "0" && params.get("engines") !== "false";
     const animateEffects = params.get("animate") !== "0" && params.get("animate") !== "false";
     return {
+      language,
       stats,
       engines,
       animateEffects,
     };
-  }, [search]);
+  }, [search, language]);
 
   useLayoutEffect(() => {
+    const previousLanguage = document.documentElement.lang;
+    document.documentElement.lang = language;
     document.body.classList.add("obs-overlay");
     document.documentElement.classList.add("obs-overlay-document");
     return () => {
+      document.documentElement.lang = previousLanguage;
       document.body.classList.remove("obs-overlay");
       document.documentElement.classList.remove("obs-overlay-document");
     };
-  }, []);
+  }, [language]);
 
   useLayoutEffect(() => {
     document.documentElement.dataset.obsAnimate = obsConfig.animateEffects ? "1" : "0";
@@ -153,12 +158,12 @@ function ObsGame({ gameId }) {
             ? "RETRY"
             : "SYNC";
 
-  if (catalogLoading) return <ObsStateWidget gameId={gameId} state="loading" message="Đang chuẩn bị overlay…" />;
-  if (catalogError) return <ObsStateWidget gameId={gameId} state="error" message="Catalog tạm thời không khả dụng" />;
-  if (catalog.availableCharacters.length === 0) return <ObsStateWidget gameId={gameId} state="empty" message={`Chưa có dữ liệu cho ${catalog.config.label}`} />;
-  if (connectionState === "connecting") return <ObsStateWidget gameId={gameId} state="connecting" message="Đang đồng bộ dữ liệu…" />;
-  if (connectionState === "retrying") return <ObsStateWidget gameId={gameId} state="retrying" message="Đang kết nối lại…" />;
-  if (connectionState === "offline" && !lastSyncedAt) return <ObsStateWidget gameId={gameId} state="offline" message="Nguồn dữ liệu đang ngoại tuyến" />;
+  if (catalogLoading) return <ObsStateWidget gameId={gameId} state="loading" message={english ? `Preparing overlay…` : "Đang chuẩn bị overlay…"} />;
+  if (catalogError) return <ObsStateWidget gameId={gameId} state="error" message={english ? `Catalog temporarily unavailable` : "Catalog tạm thời không khả dụng"} />;
+  if (catalog.availableCharacters.length === 0) return <ObsStateWidget gameId={gameId} state="empty" message={english ? `No data for ${catalog.config.label}` : `Chưa có dữ liệu cho ${catalog.config.label}`} />;
+  if (connectionState === "connecting") return <ObsStateWidget gameId={gameId} state="connecting" message={english ? `Syncing data…` : "Đang đồng bộ dữ liệu…"} />;
+  if (connectionState === "retrying") return <ObsStateWidget gameId={gameId} state="retrying" message={english ? `Reconnecting…` : "Đang kết nối lại…"} />;
+  if (connectionState === "offline" && !lastSyncedAt) return <ObsStateWidget gameId={gameId} state="offline" message={english ? `Data source offline` : "Nguồn dữ liệu đang ngoại tuyến"} />;
   return <BroadcastOverlay game={gameId} limited={limitedChars} standard={standardChars}
     scores={scores} resolveEquipment={resolveEquipment} options={obsConfig} rate={winRate}
     connection={connectionState} status={connectionLabel}

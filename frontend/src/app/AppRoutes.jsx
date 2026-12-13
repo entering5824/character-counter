@@ -98,16 +98,17 @@ function AdminHomeRedirect() {
 }
 
 function InvalidGame() {
+  const english = useLocation().pathname.toLowerCase().startsWith("/en/");
   const { isAuthenticated } = useAuth();
   const { game } = useParams();
   return (
     <div className="app-canvas flex min-h-screen items-center justify-center p-6 text-white">
       <main className="cc-panel-strong w-full max-w-xl p-8 text-center">
         <p className="cc-eyebrow">GAME ROUTE</p>
-        <h1 className="mt-3 text-3xl font-black">Game không được hỗ trợ</h1>
-        <p className="mt-3 text-[var(--cc-text-secondary)]">Không tìm thấy game “{game}” trong đường dẫn này.</p>
+        <h1 className="mt-3 text-3xl font-black">{english ? "Unsupported game" : "Game không được hỗ trợ"}</h1>
+        <p className="mt-3 text-[var(--cc-text-secondary)]">{english ? `Game “${game}” was not found.` : `Không tìm thấy game “${game}” trong đường dẫn này.`}</p>
         <Link className="cc-button-accent mt-6 inline-flex" to={isAuthenticated ? "/" : "/showcase"}>
-          {isAuthenticated ? "Về trang chủ" : "Về Showcase"}
+          {english ? (isAuthenticated ? "Home" : "Showcase") : (isAuthenticated ? "Về trang chủ" : "Về Showcase")}
         </Link>
       </main>
     </div>
@@ -159,8 +160,10 @@ export default function AppRoutes() {
         <Route path="/u/:owner" element={<LegacyPublicProfileRedirect />} />
         <Route path="/u/:owner/:game" element={<RebuiltPublicApp />} />
 
+        <Route path="/en/obs" element={<LegacyGameRedirect route="/en/obs" />} />
         <Route path="/obs" element={<LegacyGameRedirect route="/obs" />} />
         <Route element={<RequireValidGame />}>
+          <Route path="/en/obs/:game" element={<LazyPage label="Loading OBS overlay…"><ObsPage language="en" /></LazyPage>} />
           <Route path="/obs/:game" element={<LazyPage label="Đang tải Overlay OBS…"><ObsPage /></LazyPage>} />
         </Route>
 

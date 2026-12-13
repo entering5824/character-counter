@@ -79,11 +79,11 @@ export default function BroadcastOverlay({game,limited,standard,scores,resolveEq
       <Surround game={game} w={w} h={h}/>
       {options.stats ? (
         <g transform={`scale(${w/1621})`}>
-          <OverlayHeader game={game} scores={scores} rate={rate} notice={notice}/>
+          <OverlayHeader language={options.language} game={game} scores={scores} rate={rate} notice={notice}/>
         </g>
       ) : (
         <>
-          {showPulls&&<MultiPulls game={game} scores={scores} x={w/2-235} y={58} compact/>}
+          {showPulls&&<MultiPulls language={options.language} game={game} scores={scores} x={w/2-235} y={58} compact/>}
           {notice&&<Label x={showPulls?180:w/2} center y={67} size={28} max={220} fill="#ebc67a">{notice}</Label>}
         </>
       )}

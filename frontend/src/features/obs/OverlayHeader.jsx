@@ -8,18 +8,18 @@ const palettes = {
 };
 
 const pullWidth = 470;
-const pulls = [["noDoi", "NỔ ĐÔI"], ["noBa", "NỔ BA"]];
+const pulls = [["noDoi", "NỔ ĐÔI", "DOUBLE"], ["noBa", "NỔ BA", "TRIPLE"]];
 
-export function MultiPulls({game, scores, x, y, compact = false}) {
+export function MultiPulls({language, game, scores, x, y, compact = false}) {
   const zzz = game === "zzz";
   const ink = zzz ? "#191817" : palettes[game][0];
   const height = compact ? 60 : 98;
   return <g transform={`translate(${x} ${y})`} fontFamily="Arial, sans-serif" fill={ink}>
     {zzz && <rect y={-height/2} width={pullWidth} height={height} rx={13} fill="#ebe5d7"/>}
     <path d={zzz ? "M243 -24L227 24" : "M235 -22V22"} stroke={ink} strokeWidth={zzz?5:2} opacity=".55"/>
-    {pulls.map(([key, label], i) => (
+    {pulls.map(([key, label, englishLabel], i) => (
       <g key={key} transform={`translate(${i*pullWidth/2} 0)`}>
-        <Label x={81} center y={13} size={34} width={i?107:122}>{label}</Label>
+        <Label x={81} center y={13} size={34} width={i?107:122}>{language === "en" ? englishLabel : label}</Label>
         <Label x={186} center y={compact?17:22} size={compact?48:62} max={76}
           font={zzz?"Impact, sans-serif":undefined} weight={zzz?400:700}
           fill={zzz?ink:palettes[game][2]} counter data-stat={key}>{scores[key]??0}</Label>
@@ -28,7 +28,7 @@ export function MultiPulls({game, scores, x, y, compact = false}) {
   </g>;
 }
 
-function Signal({values,left,scores,notice}) {
+function Signal({values,left,scores,notice,language}) {
   const width=(1583-left-pullWidth)/3;
   return <g fill="#080808" fontFamily="Impact, sans-serif">
     <rect x={27} y={18} width={1567} height={120} rx={17} fill="#ebe5d7"/>
@@ -47,15 +47,15 @@ function Signal({values,left,scores,notice}) {
       <Label counter data-stat={["win","lose","rate"][i]} x={width-23} y={85} size={92} weight={400} textAnchor="end"
         width={Math.min(width-168,String(values[i]).length*(i===2?46:44))} fill={i===1?"#eee8d9":"#050505"}>{values[i]}</Label>
     </g>)}
-    <MultiPulls game="zzz" scores={scores} x={1583-pullWidth} y={78}/>
+    <MultiPulls language={language} game="zzz" scores={scores} x={1583-pullWidth} y={78}/>
   </g>;
 }
 
-export default function OverlayHeader({game,scores,rate,notice}) {
+export default function OverlayHeader({language,game,scores,rate,notice}) {
   const values=[scores.win??0,scores.lose??0,rate==null?"—":rate+"%"];
   const gi=game==="gi",warp=game==="hsr",zzz=game==="zzz";
   const left=170;
-  if(zzz) return <Signal {...{values,left,scores,notice}}/>;
+  if(zzz) return <Signal {...{values,left,scores,notice,language}}/>;
   const width=(1560-left-pullWidth)/3;
   const size=gi?80:warp?91:67;
   return <>
@@ -81,7 +81,7 @@ export default function OverlayHeader({game,scores,rate,notice}) {
         </g>)}
         <path d="M1090 39V117" stroke="#a28f70" strokeWidth={2}/>
         <Star x={1560-pullWidth} y={78} size={9}/>
-        <MultiPulls game={game} scores={scores} x={1560-pullWidth} y={78}/>
+        <MultiPulls language={language} game={game} scores={scores} x={1560-pullWidth} y={78}/>
       </g>
   </>;
 }

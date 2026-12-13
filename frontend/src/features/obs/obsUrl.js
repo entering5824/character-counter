@@ -12,7 +12,8 @@ export function buildObsPath(gameId, scope = {}, options = {}) {
   if (options.animate != null) params.set("animate", boolParam(options.animate, false));
   if (scope?.owner) params.set("owner", scope.owner);
 
-  return `/obs/${gameId}?${params.toString()}`;
+  const prefix = options.language === "en" ? "/en" : "";
+  return `${prefix}/obs/${gameId}?${params.toString()}`;
 }
 
 export function readObsScope(search) {
