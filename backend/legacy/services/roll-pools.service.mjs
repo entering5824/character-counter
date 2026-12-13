@@ -11,7 +11,7 @@ export function createRollPoolsService(charactersRepository) {
     const selectedDocs = docs.filter((doc) => doc.rosterSelected === true)
       .sort((a, b) => (a.rosterOrder ?? Number.MAX_SAFE_INTEGER) - (b.rosterOrder ?? Number.MAX_SAFE_INTEGER) || Number(a.order || 0) - Number(b.order || 0) || a.slug.localeCompare(b.slug));
     const selected = selectedDocs.map((doc) => doc.slug);
-    const latest = docs.filter((doc) => doc.rosterUpdatedAt).sort((a, b) => new Date(b.rosterUpdatedAt) - new Date(a.rosterUpdatedAt))[0];
+    const latest = docs.filter((doc) => doc.rosterUpdatedAt).sort((a, b) => new Date(b.rosterUpdatedAt).getTime() - new Date(a.rosterUpdatedAt).getTime())[0];
     return { game, selected, limited: selectedDocs.filter((doc) => doc.pool !== "standard").map((doc) => doc.slug), standard: selectedDocs.filter((doc) => doc.pool === "standard").map((doc) => doc.slug), revision: docs.reduce((sum, doc) => sum + Number(doc.revision || 0), 0), updatedBy: latest?.rosterUpdatedBy || null, updatedAt: latest?.rosterUpdatedAt || null };
   }
   async function replaceSelection(value, selected, updatedBy, expectedRevision) {

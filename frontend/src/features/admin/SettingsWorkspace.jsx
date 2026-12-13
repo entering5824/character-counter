@@ -3,7 +3,7 @@ import { useEffect, useImperativeHandle, useMemo, useRef, useState } from "react
 import { request } from "../../shared/management/api.js";
 import CachedImage from "../../shared/components/CachedImage.jsx";
 import useModalDialog from "../../shared/components/useModalDialog.js";
-import { SETTINGS_GROUPS, settingsGroup, groupSelection, addToGroup, reorderSettings, equipmentChanges, weaponSlug, canSelect } from "./settings-draft.js";
+import { SETTINGS_GROUPS, settingsGroup, groupSelection, addToGroup, reorderSettings, equipmentChanges, weaponSlug, canSelect } from "./settingsDraft.js";
 import AssetLibraryPicker from "./AssetLibraryPicker.jsx";
 import "./SettingsWorkspace.css";
 

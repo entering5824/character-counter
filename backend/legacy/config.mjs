@@ -23,6 +23,7 @@ export function getConfig(env = process.env) {
   };
 }
 
+/** @param {Pick<ReturnType<typeof getConfig>, "mongodbUri" | "sessionSecret">} [config] */
 export function assertConfig(config = getConfig()) {
   if (!config.mongodbUri) throw new Error("Missing MONGODB_URI environment variable.");
   if (config.sessionSecret.length < 32) throw new Error("SESSION_SECRET must contain at least 32 characters.");

@@ -1,15 +1,16 @@
+const worker = /** @type {ServiceWorkerGlobalScope} */ (/** @type {WorkerGlobalScope} */ (self));
 const CACHE_VERSION = 'v8-single-app-shell';
 const STATIC_CACHE = `character-counter-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `character-counter-runtime-${CACHE_VERSION}`;
 const CORE_ASSETS = ['/', '/index.html'];
 const MAX_RUNTIME_ITEMS = 160;
 
-self.addEventListener('install', (event) => {
+worker.addEventListener('install', (event) => {
   event.waitUntil(caches.open(STATIC_CACHE).then((cache) => cache.addAll(CORE_ASSETS)).catch(() => undefined));
-  self.skipWaiting();
+  worker.skipWaiting();
 });
 
-self.addEventListener('activate', (event) => {
+worker.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
       keys
@@ -17,7 +18,7 @@ self.addEventListener('activate', (event) => {
         .map((key) => caches.delete(key)),
     )),
   );
-  self.clients.claim();
+  worker.clients.claim();
 });
 
 function isApiRequest(url) {
@@ -27,7 +28,7 @@ function isApiRequest(url) {
 function shouldRuntimeCache(request) {
   const url = new URL(request.url);
   if (request.method !== 'GET') return false;
-  if (url.origin !== self.location.origin) {
+  if (url.origin !== worker.location.origin) {
     return false;
   }
   if (isApiRequest(url)) return false;
@@ -87,7 +88,7 @@ async function networkFirstNavigation(request) {
   }
 }
 
-self.addEventListener('fetch', (event) => {
+worker.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (isApiRequest(url)) return;

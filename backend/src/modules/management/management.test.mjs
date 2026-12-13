@@ -5,6 +5,7 @@ import { createApp } from "../../app.mjs";
 import { createSessionCodec } from "../auth/sessions.mjs";
 
 test("analytics preserves snapshot semantics, filters and empty-owner isolation", async () => {
+  /** @type {{ $match: { userId: unknown, updatedAt: { $lte: Date } } }[]} */
   let pipeline;
   const service = createManagementService({ repository: {
     findOwner: async (name) => name === "alice" ? { _id: "alice-id" } : null,

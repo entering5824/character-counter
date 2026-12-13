@@ -1,7 +1,7 @@
 import { assetPrefix, assetPublicUrl } from "../assets.config.mjs";
 import { listStorageObjects } from "./storage-list.mjs";
 import { createSlug, normalizeGame } from "../utils/slug.mjs";
-export function createV3AssetsService({ config, charactersService, charactersRepository, listObjects = listStorageObjects }) {
+export function createV3AssetsService({ config, charactersService = undefined, charactersRepository = undefined, listObjects = listStorageObjects }) {
   const cache = new Map();
   function gameOf(value) {
     const game = normalizeGame(value);

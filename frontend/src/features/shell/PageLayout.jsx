@@ -1,6 +1,6 @@
 import { translate } from "../../shared/i18n/language.js";
 import LanguageSwitch from "../../shared/i18n/LanguageSwitch.jsx";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { useAuth } from "@/features/auth/AuthProvider.jsx";
@@ -26,25 +26,42 @@ export default function PageLayout({
   const gameMeta = getGameUiMeta(gameId);
   const [actionsOpen, setActionsOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const headerRef = useRef(null);
   const showContext = !isHome;
   const pageTitle = title ?? (isHome ? translate("Bảng đếm") : "");
   const pageSubtitle = subtitle ?? (isHome ? translate("Bộ đếm theo game và tài khoản đang dùng") : "");
   const contextLabel = backLabel.replace(/^[←‹]\s*/, "");
 
   useEffect(() => {
-    if (!actionsOpen && !userMenuOpen) return undefined;
+    const header = headerRef.current;
+    const closeOutside = (event) => {
+      const tools = header.querySelector("details[open]");
+      if (tools && !tools.contains(event.target)) tools.open = false;
+      if (!event.target.closest(".cc-topbar__user, .cc-topbar__user-menu")) setUserMenuOpen(false);
+    };
     const onKeyDown = (event) => {
       if (event.key !== "Escape") return;
+      const tools = header.querySelector("details[open]");
+      if (tools) {
+        tools.open = false;
+        tools.querySelector("summary")?.focus();
+      }
+      if (actionsOpen) header.querySelector(".cc-topbar__menu-button")?.focus();
+      if (userMenuOpen) header.querySelector(".cc-topbar__user")?.focus();
       setActionsOpen(false);
       setUserMenuOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", closeOutside);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", closeOutside);
+    };
   }, [actionsOpen, userMenuOpen]);
 
   return (
     <div className={`app-canvas min-h-screen text-white${isHome ? " cc-home-shell" : ""}`} data-game={gameId} style={getGameAccentStyle(gameId, appearance.mode)}>
-      <header className="cc-topbar sticky top-0 z-40 text-white">
+      <header ref={headerRef} className="cc-topbar sticky top-0 z-40 text-white">
         <div className="cc-topbar__inner mx-auto w-full max-w-[1500px]">
           <div className="cc-topbar__brand-group">
             <Link to={publicPage ? "/showcase" : "/"} className="cc-topbar__brand" aria-label={translate("Về trang chủ bảng đếm")}>
@@ -81,7 +98,7 @@ export default function PageLayout({
             <div className="cc-topbar__utility">
               <LanguageSwitch />
               <button type="button" onClick={() => setUserMenuOpen((value) => !value)} className="cc-topbar__user" aria-expanded={userMenuOpen} aria-controls="cc-topbar-user-menu" aria-label={translate("Mở menu tài khoản {}", user?.username ?? translate("khách"))}>
-                <Avatar name={user?.username ?? translate("Khách")} size={28} />
+                <Avatar name={user?.username ?? translate("Khách")} size={/** @type {import("@astryxdesign/core/Avatar").AvatarSize} */ (28)} />
                 <span className="cc-topbar__user-copy">
                   {isHome ? <span className="cc-topbar__user-label">{translate("Tài khoản")}</span> : null}
                   <span className="cc-topbar__user-name">{user?.username ?? translate("Khách")}</span>

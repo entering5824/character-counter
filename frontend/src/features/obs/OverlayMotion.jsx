@@ -90,7 +90,7 @@ function Ripple({source}) {
 
 // Map the clipped art to a 100 × 100 space for the effects. Reuse the
 // original pixels for slices and refraction without loading another image.
-export function PortraitWindow({game,bounds,outline,radius,children,foreground}) {
+export function PortraitWindow({game,bounds,outline = undefined,radius = undefined,children,foreground = undefined}) {
   const id=useId();
   const [x,y,w,h]=bounds;
   return <ArtWindow {...{bounds,outline,radius}}>

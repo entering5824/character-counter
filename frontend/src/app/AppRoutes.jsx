@@ -44,13 +44,15 @@ function LazyPage({ children, label }) {
 }
 
 function RequireAuth() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, authReady } = useAuth();
   const location = useLocation();
+  if (!authReady) return <RouteFallback label={translate("Đang xác minh quyền…")} />;
   if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location }} />;
   return <Outlet />;
 }
 
 
+/** @param {{capability?: string}} props */
 function RequirePrivateCapability({ capability = PRIVATE_CAPABILITIES.CONTROL }) {
   const { authReady, hasPrivateCapability } = useAuth();
   if (!authReady) return <RouteFallback label={translate("Đang xác minh quyền…")} />;

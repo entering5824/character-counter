@@ -83,7 +83,7 @@ export function readCounterMutationQueue(scope) {
       if (rawBatch === null) continue; // Another tab may have finished this batch.
       const batch = JSON.parse(rawBatch);
       if (!Array.isArray(batch)) throw new Error("invalid saved counter batch");
-      batch.forEach((item, index) => entries.push({ item: sanitizeQueueItem(item), order: `${key}:${String(index).padStart(10, "0")}` }));
+      batch.forEach((item, index) => entries.push({ item: sanitizeQueueItem(item), order: `${key.slice(batchPrefix(scope).length)}:${String(index).padStart(10, "0")}` }));
     }
     const seen = new Map();
     for (const { item, order } of entries) {
@@ -139,9 +139,13 @@ export function enqueueCounterMutations(scope, mutations) {
   if (typeof localStorage === "undefined") throw new Error(translate("Không thể lưu hàng đợi thay đổi trên thiết bị."));
   try {
     const order = batchId();
-    additions.forEach((item, index) => {
-      localStorage.setItem(itemKey(scope, item.clientMutationId), JSON.stringify({ item, order: `${order}:${String(index).padStart(10, "0")}` }));
-    });
+    if (additions.length === 1) {
+      const item = additions[0];
+      localStorage.setItem(itemKey(scope, item.clientMutationId), JSON.stringify({ item, order: `${order}:0000000000` }));
+    } else {
+      // A single storage write makes a multi-counter change all-or-nothing.
+      localStorage.setItem(`${batchPrefix(scope)}${order}`, JSON.stringify(additions));
+    }
   }
   catch { throw new Error(translate("Không thể lưu hàng đợi thay đổi trên thiết bị.")); }
   emitQueueChanged(scope, additions);

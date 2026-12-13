@@ -1,4 +1,4 @@
-import { canonicalGameId } from '../../../../../shared/gameIds.js';
+import { canonicalGameId } from '../../../../../shared/games/ids.js';
 import { GAME_THEMES } from './ui.js';
 export const GAME_IDS = Object.freeze(["zzz", "gi", "hsr", "ww"]);
 export const DEFAULT_GAME_ID = "zzz";

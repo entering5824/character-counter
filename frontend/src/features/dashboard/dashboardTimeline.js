@@ -5,7 +5,7 @@ const STORAGE_PREFIX = "cc:dashboard-timeline";
 const MAX_ACTIONS = 160;
 const GROUP_WINDOW_MS = 900;
 
-function scopeStorageKey(scope) {
+export function scopeStorageKey(scope) {
   const owner = String(scope?.owner || "local").trim().toLowerCase() || "local";
   const game = normalizeGameId(scope?.gameId || scope?.game || "zzz");
   return `${STORAGE_PREFIX}:${encodeURIComponent(owner)}:${game}`;
@@ -132,25 +132,25 @@ export function recordDashboardAction(scope, timeline, input) {
   return writeTimeline(scope, { version: 1, past: past.slice(-MAX_ACTIONS), future: [] });
 }
 
-export function undoDashboardTimeline(scope, timeline) {
+export function undoDashboardTimeline(scope, timeline, replayed) {
   const current = sanitizeTimeline(timeline);
   const action = current.past.at(-1);
   if (!action) return { timeline: current, action: null, scores: null };
   const next = writeTimeline(scope, {
     version: 1,
     past: current.past.slice(0, -1),
-    future: [...current.future, action].slice(-MAX_ACTIONS),
+    future: [...current.future, { ...action, ...replayed }].slice(-MAX_ACTIONS),
   });
   return { timeline: next, action, scores: action.before };
 }
 
-export function redoDashboardTimeline(scope, timeline) {
+export function redoDashboardTimeline(scope, timeline, replayed) {
   const current = sanitizeTimeline(timeline);
   const action = current.future.at(-1);
   if (!action) return { timeline: current, action: null, scores: null };
   const next = writeTimeline(scope, {
     version: 1,
-    past: [...current.past, action].slice(-MAX_ACTIONS),
+    past: [...current.past, { ...action, ...replayed }].slice(-MAX_ACTIONS),
     future: current.future.slice(0, -1),
   });
   return { timeline: next, action, scores: action.after };

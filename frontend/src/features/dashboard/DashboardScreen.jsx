@@ -43,14 +43,15 @@ export default function DashboardScreen() {
   const availableCharacters = catalog.availableCharacters;
   const hasCachedCatalog = availableCharacters.length > 0;
   const defaultSelected = catalog.defaultSelected;
-  const [selected] = useSelectedCharacters(gameId);
+  const [selected] = useSelectedCharacters();
   const [savedScores, setScores, resetServerScores, sync] = useScores(gameId);
   const storageScope = useMemo(() => ({ owner: user?.username, game: gameId }), [gameId, user?.username]);
-  const { preferences } = useDashboardPreferences({ owner: user?.username, gameId, authenticated: isAuthenticated });
+  const { preferences } = useDashboardPreferences({ owner: user?.username, gameId });
   const {
     record: recordTimelineAction,
     undo: undoTimelineAction,
     redo: redoTimelineAction,
+    past,
     undoCount,
     redoCount,
   } = useDashboardTimeline({ scope: storageScope, setScores });
@@ -98,20 +99,23 @@ export default function DashboardScreen() {
   })), [gameId, limitedChars]);
 
   const updateScore = useCallback((key, delta) => {
-    setScores((previous) => {
+    /** @type {{previous: object, next: object, meta: object} | undefined} */
+    let action;
+    const applied = setScores((previous) => {
       const before = Number(previous[key] ?? 0);
       const next = applyScoreDelta(gameId, previous, key, delta);
       const after = Number(next[key] ?? 0);
       if (after !== before) {
-        recordTimelineAction(previous, next, {
+        action = { previous, next, meta: {
           type: "score",
           label: `${key}: ${before} → ${after}`,
           groupKey: `score:${key}`,
           meta: { key, delta: after - before },
-        });
+        } };
       }
       return next;
     });
+    if (applied && action) recordTimelineAction(action.previous, action.next, action.meta);
   }, [gameId, recordTimelineAction, setScores]);
 
   const getEquipmentKeys = useCallback(() => {
@@ -196,20 +200,25 @@ export default function DashboardScreen() {
       }
     }
     const changed = scope.keys.filter(key => Number(previous[key]) > 0);
-    recordTimelineAction(previous, next, {
+    const resetAction = recordTimelineAction(previous, next, {
       type: "reset", label: translate("Đặt lại {}", scope.label),
       meta: { keys: scope.keys, affectedCount: changed.length },
     });
     notify(translate("Đã đặt lại {} bộ đếm.", changed.length), "warning", {
       durationMs: 8000,
+      resetActionId: resetAction?.id,
       action: {
         label: translate("Hoàn tác"),
-        onClick: () => setScores(current => {
-          let restored = current;
-          for (const key of changed) restored = applyScoreDelta(gameId, restored, key, previous[key]);
-          recordTimelineAction(current, restored, { type: "restore", label: translate("Hoàn tác đặt lại {}", scope.label) });
-          return restored;
-        }),
+        onClick: () => {
+          let before, restored;
+          const applied = setScores(current => {
+            before = current;
+            restored = current;
+            for (const key of changed) restored = applyScoreDelta(gameId, restored, key, previous[key]);
+            return restored;
+          });
+          if (applied) recordTimelineAction(before, restored, { type: "restore", label: translate("Hoàn tác đặt lại {}", scope.label) });
+        },
       },
     });
   }, [gameId, isAuthenticated, notify, recordTimelineAction, resetBusy, resetServerScores, setScores, toastScope]);
@@ -259,6 +268,7 @@ export default function DashboardScreen() {
       x2={Number(scores.noDoi ?? 0)}
       x3={Number(scores.noBa ?? 0)}
       onScoreChange={updateScore}
+      canEditValue={sync.canEditValue}
       onReset={() => setConfirmReset({ id: "choose", gameId })}
       resetStatus={resetBusy ? sync.pendingCount ? translate("Đang lưu {} thay đổi…", sync.pendingCount) : translate("Đang đặt lại…") : null}
       resetDisabled={resetBusy || !resetAllScope || resetAllScope.affectedCount === 0}
@@ -293,6 +303,8 @@ export default function DashboardScreen() {
           <StateMessage type="empty" title={translate("Chưa có dữ liệu cho {}", gameConfig.label)} description={translate("Chưa có danh mục nhân vật cho game này.")} />
         ) : selectedChars.length === 0 ? (
           <StateMessage type="empty" title={translate("Chưa chọn nhân vật")} description={canUseSettings ? translate("Mở Thiết lập hiển thị để chọn nhân vật cho Home và OBS.") : translate("Chưa có nhân vật được chọn để hiển thị.")} action={canUseSettings ? <Link to={`/admin/${gameId}/settings`} className="cc-button-accent inline-flex rounded-xl px-6 py-3 text-sm font-semibold">{translate("Thiết lập hiển thị")}</Link> : null} />
+        ) : limitedCharacterViews.length === 0 ? (
+          <StateMessage type="empty" title={translate("Chưa có nhân vật giới hạn")} description={canUseSettings ? translate("Chọn thêm nhân vật giới hạn trong Cài đặt.") : translate("Chưa có nhân vật giới hạn được chọn để hiển thị.")} compact />
         ) : (
           <div className="cc-home-character-grid cc-home-character-grid--limited">
             {limitedCharacterViews.map(({ character, equipment }) => (
@@ -304,6 +316,7 @@ export default function DashboardScreen() {
                 characterValue={Number(scores[characterKey(character)] ?? 0)}
                 equipmentValue={equipment ? Number(scores[equipmentKey(equipment.id)] ?? 0) : 0}
                 onScoreChange={updateScore}
+                canEditValue={sync.canEditValue}
                 onRequestReset={resetKeys}
                 counterFeedbackSound={preferences.counterFeedbackSound}
               />
@@ -330,7 +343,7 @@ export default function DashboardScreen() {
         </div>
 
         {standardChars.length === 0 ? (
-          <StateMessage type="empty" title={translate("Không có nhân vật phù hợp")} description={translate("Chọn thêm nhân vật thường trong Cài đặt.")} compact />
+          <StateMessage type="empty" title={translate("Không có nhân vật phù hợp")} description={canUseSettings ? translate("Chọn thêm nhân vật thường trong Cài đặt.") : translate("Chưa có nhân vật được chọn để hiển thị.")} compact />
         ) : (
           <div className="cc-home-character-grid cc-home-character-grid--standard" style={{ "--cc-standard-columns": targetColumns }}>
             {standardChars.map((character) => (
@@ -339,6 +352,7 @@ export default function DashboardScreen() {
                 character={character}
                 value={Number(scores[characterKey(character)] ?? 0)}
                 onScoreChange={updateScore}
+                canEditValue={sync.canEditValue}
                 onRequestReset={resetKeys}
                 counterFeedbackSound={preferences.counterFeedbackSound}
               />
@@ -360,11 +374,17 @@ export default function DashboardScreen() {
             <GameSwitcher dropdown />
             <details className="cc-home-secondary-actions group relative">
               <summary className="cc-button-minimal cursor-pointer list-none whitespace-nowrap px-3 py-1.5 text-xs font-semibold"><Grid2X2 aria-hidden="true" />{translate("Công cụ")} <span aria-hidden="true">⌄</span></summary>
-              <div className="cc-panel cc-home-admin-menu absolute right-0 top-9 z-50 grid min-w-44 gap-1 p-2 shadow-[var(--cc-shadow-lg)]">
+              <div className="cc-panel cc-home-admin-menu absolute right-0 top-full mt-1 z-50 grid min-w-44 gap-1 p-2 shadow-[var(--cc-shadow-lg)]">
                 {canUseSettings ? <Link to={`/admin/${gameId}/settings`} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("Thiết lập")}</Link> : null}
                 {canViewAnalytics ? <Link to="/admin/analytics" className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("Thống kê")}</Link> : null}
                 <Link to={buildObsPath(gameId, { owner: user?.username })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">Overlay OBS</Link>
                 <Link to={buildObsPath(gameId, { owner: user?.username }, { language: "en" })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">Overlay OBS (EN)</Link>
+                <button type="button" className="cc-home-admin-menu__link px-3 py-2 text-left text-xs font-semibold" onClick={event => {
+                  const tools = event.currentTarget.closest("details");
+                  tools.open = false;
+                  tools.querySelector("summary")?.focus();
+                  window.dispatchEvent(new Event("cc:open-obs-help"));
+                }}>{translate("Hướng dẫn OBS")}</button>
               </div>
             </details>
           </>
@@ -392,7 +412,11 @@ export default function DashboardScreen() {
         onCancel={() => setConfirmReset(null)}
         onConfirm={performReset}
       />}
-      <Toast toasts={toasts} activeScope={toastScope} onDismiss={dismissToast} />
+      <Toast
+        toasts={toasts.filter(toast => toast.scope !== toastScope || !toast.resetActionId || past.some(action => action.id === toast.resetActionId))}
+        activeScope={toastScope}
+        onDismiss={dismissToast}
+      />
     </>
   );
 }

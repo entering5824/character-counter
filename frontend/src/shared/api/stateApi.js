@@ -9,7 +9,10 @@ export async function fetchState(gameId, view, scope, fetchOptions = {}) {
     signal: fetchOptions.signal,
   };
   const state = await dedupeGetRequest("/api/state", options, () => apiRequest("/api/state", options));
-  if (view !== "obs" && state?.authenticated === false) clearRejectedAuth();
+  if (view !== "obs" && state?.authenticated === false && fetchOptions.token) clearRejectedAuth(`Bearer ${fetchOptions.token}`);
+  if (fetchOptions.owner && state?.owner && state.owner.toLowerCase() !== fetchOptions.owner.toLowerCase()) {
+    throw new Error("Dashboard account changed");
+  }
   return state;
 }
 

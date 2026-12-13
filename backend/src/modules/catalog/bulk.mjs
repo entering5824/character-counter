@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { canonicalGame } from "../read/read-model.mjs";
+import { canonicalGameId as canonicalGame } from "../../../../shared/games/ids.js";
 import { createAdminCatalogRepository, slugify } from "./admin-catalog.mjs";
 
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
@@ -22,14 +22,14 @@ export function createBulkCatalog({ repository, transaction }) {
       const currentItems = [];
       for (const item of items) {
         const current = await repo.findById(item.id);
-        if (!current || current.game !== game || current.pool !== poolType || Number(current.revision || 0) !== item.expectedRevision) fail(409, "catalog changed before reorder", { id: item.id });
+        if (!current || current.game !== game || current.pool !== poolType || Number(current.revision || 0) !== item.expectedRevision) fail(409, "catalog changed before reorder");
         currentItems.push({ item, current });
       }
       const updatedAt = new Date();
       for (const { item, current } of currentItems) {
         if (current.order === item.order) continue;
         const saved = await repo.update(item.id, current.revision, { order: item.order, updatedAt });
-        if (!saved) fail(409, "catalog changed during reorder", { id: item.id });
+        if (!saved) fail(409, "catalog changed during reorder");
       }
       return { ok: true, updated: currentItems.filter(({ item, current }) => current.order !== item.order).length };
     });
@@ -79,9 +79,9 @@ export function createBulkCatalog({ repository, transaction }) {
         for (const row of result.rows) {
           const current = await repo.findById(row.id);
           const refs = current && current.game === canonicalGame(payload.game) ? await repo.references(current) : null;
-          if (!current || current.game !== canonicalGame(payload.game) || Number(current.revision || 0) !== row.expectedRevision || !refs || refs.scores > 0 || refs.roster || refs.equipment) fail(409, "character became referenced or changed after delete preview", { id: row.id, references: refs });
+          if (!current || current.game !== canonicalGame(payload.game) || Number(current.revision || 0) !== row.expectedRevision || !refs || refs.scores > 0 || refs.roster || refs.equipment) fail(409, "character became referenced or changed after delete preview");
           const deleted = await repo.delete(row.id, row.expectedRevision);
-          if (!deleted?.deletedCount) fail(409, "character changed during deletion", { id: row.id });
+          if (!deleted?.deletedCount) fail(409, "character changed during deletion");
         }
         return { ok: true, deleted: result.rows.length };
       }

@@ -4,6 +4,7 @@ import "./ScoreStepper.css";
 export default function ScoreStepper({
   value,
   onChange,
+  canEditValue,
   ariaLabel = "Score",
   feedbackSound = false,
   size = "compact",
@@ -15,6 +16,7 @@ export default function ScoreStepper({
       size={size}
       value={value}
       onChange={onChange}
+      canEditValue={canEditValue}
       ariaLabel={ariaLabel}
       feedbackSound={feedbackSound}
     />

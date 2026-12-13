@@ -49,6 +49,7 @@ function LimitedCharacterCard({
   characterValue = 0,
   equipmentValue = 0,
   onScoreChange,
+  canEditValue,
   onRequestReset,
   counterFeedbackSound = false,
 }) {
@@ -108,6 +109,7 @@ function LimitedCharacterCard({
           <ScoreStepper
             value={characterValue}
             onChange={handleCharacterChange}
+            canEditValue={canEditValue}
             ariaLabel={translate("Bộ đếm {}", character.name)}
             feedbackSound={counterFeedbackSound}
             className={`cc-limited-card__stepper ${characterValue > 0 ? "has-pulls" : ""}`.trim()}
@@ -145,6 +147,7 @@ function LimitedCharacterCard({
                 <ScoreStepper
                   value={equipmentValue}
                   onChange={handleEquipmentChange}
+                  canEditValue={canEditValue}
                   ariaLabel={`${equipmentLabel} ${equipment.label}`}
                   feedbackSound={counterFeedbackSound}
                   className={`cc-score-stepper--equipment cc-limited-card__equipment-stepper ${equipmentValue > 0 ? "has-pulls" : ""}`.trim()}

@@ -36,12 +36,13 @@ function MainCounterPanel({
   x2,
   x3,
   onScoreChange,
+  canEditValue,
   onReset,
   resetStatus,
   resetDisabled = false,
   onUndo,
   onRedo,
-  keyboardShortcuts = {},
+  keyboardShortcuts = /** @type {Record<string, string>} */ ({}),
   undoDisabled = false,
   redoDisabled = false,
   hiddenCounters = [],
@@ -107,6 +108,7 @@ function MainCounterPanel({
                 value={item.value}
                 onChange={(delta) => onScoreChange(item.key, delta)}
                 ariaLabel={item.label}
+                canEditValue={canEditValue}
                 feedbackSound={counterFeedbackSound}
               />
             </div>

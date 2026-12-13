@@ -5,9 +5,9 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'dist-rebuild']),
+  globalIgnores(['dist/**', 'dist-rebuild/**', 'artifacts/**', 'backups/**', '.backups.local/**', 'coverage/**', 'test-results/**', 'playwright-report/**']),
   {
-    files: ['backend/**/*.mjs', 'scripts/*.mjs'],
+    files: ['**/*.mjs'],
     languageOptions: {
       ecmaVersion: 'latest',
       globals: globals.node,

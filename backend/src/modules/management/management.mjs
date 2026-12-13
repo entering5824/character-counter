@@ -1,4 +1,4 @@
-import { canonicalGame } from "../read/read-model.mjs";
+import { canonicalGameId as canonicalGame } from "../../../../shared/games/ids.js";
 
 const fail = (message) => { throw Object.assign(new Error(message), { status: 400 }); };
 function parseDate(value, end = false) {

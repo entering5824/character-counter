@@ -28,7 +28,24 @@ dist-ssr
 *.sln
 *.sw?
 
+# Secrets and local data
+.env.*
 !.env.example
+*.key
+*.pem
+*.pfx
+*.bson
+*.ndjson
+*.bak
+*.zip
+/plan.json
+/records.json
+/backups/
+/artifacts/
+/coverage/
+__pycache__/
+*.py[cod]
+.venv/
 .backups.local/
 playwright-report/
 test-results/

@@ -1,7 +1,7 @@
 import { translate } from "../../shared/i18n/language.js";
 import { useEffect, useState } from "react";
 import { request, ApiError } from "../../shared/management/api.js";
-import { isManagedCharacter } from "./roster-order.js";
+import { isManagedCharacter } from "./rosterOrder.js";
 
 const GAMES = ["gi", "hsr", "zzz", "ww"];
 

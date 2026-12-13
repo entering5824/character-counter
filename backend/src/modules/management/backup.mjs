@@ -6,7 +6,7 @@ import { createHash, randomUUID } from "node:crypto";
 const checksum = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 // This is a complete database-record export, not a Storage or index backup.
 // Canonical Extended JSON preserves MongoDB types for a future restore tool.
-export function createBackupService({ db, client, now = () => new Date() }) {
+export function createBackupService({ db, client = undefined, now = () => new Date() }) {
   const storageNames = ["users", "characters", "scores"];
   function parseBackup(backup) {
     const fail = (message) => { throw Object.assign(new Error(message), { status: 400 }); };

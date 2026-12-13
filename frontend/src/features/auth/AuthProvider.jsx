@@ -6,10 +6,10 @@ import { AUTH_STORAGE_KEY, AUTH_UNAUTHORIZED_EVENT } from "@/shared/config/api.j
 
 export const AuthContext = createContext(null);
 
-function readStoredUser() {
-  const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-  if (!raw) return null;
+function readStoredUser(value) {
   try {
+    const raw = value === undefined ? localStorage.getItem(AUTH_STORAGE_KEY) : value;
+    if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed?.username || !parsed?.role || !parsed?.token) return null;
     return parsed;
@@ -29,39 +29,42 @@ export function AuthProvider({ children }) {
       setSessionVerified(false);
       setAuthReady(true);
     };
-    window.addEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
-    return () => window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
-  }, []);
-
-  useEffect(() => {
-    const stored = readStoredUser();
-    if (!stored?.token) {
-      setSessionVerified(false);
-      setAuthReady(true);
-      return undefined;
-    }
-
     let active = true;
-    sessionApi(stored.token)
+    const verify = (stored) => {
+      if (!stored) return handleUnauthorized();
+      setAuthReady(false);
+      setSessionVerified(false);
+      sessionApi(stored.token)
       .then((res) => {
-        if (!active) return;
+        if (!active || readStoredUser()?.token !== stored.token) return;
         const verifiedUser = res?.user ? { ...res.user, token: stored.token } : null;
-        if (!verifiedUser?.token) throw new Error("invalid session");
-        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(verifiedUser));
+        if (!verifiedUser?.username) throw new Error("invalid session");
+        try { localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(verifiedUser)); }
+        catch { /* The existing token is still valid if the cache is full. */ }
         setUser(verifiedUser);
         setSessionVerified(true);
         setAuthReady(true);
       })
       .catch(() => {
-        if (!active) return;
+        if (!active || readStoredUser()?.token !== stored.token) return;
         localStorage.removeItem(AUTH_STORAGE_KEY);
-        setUser(null);
-        setSessionVerified(false);
-        setAuthReady(true);
+        handleUnauthorized();
       });
+    };
+    const onStorage = (event) => {
+      if (event.key !== null && event.key !== AUTH_STORAGE_KEY) return;
+      const stored = readStoredUser();
+      if (event.key !== null && readStoredUser(event.oldValue)?.token === readStoredUser(event.newValue)?.token) return;
+      verify(stored);
+    };
+    window.addEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
+    window.addEventListener("storage", onStorage);
+    verify(readStoredUser());
 
     return () => {
       active = false;
+      window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
+      window.removeEventListener("storage", onStorage);
     };
   }, []);
 
@@ -79,10 +82,12 @@ export function AuthProvider({ children }) {
     try {
       await logoutApi(user?.token);
     } finally {
-      localStorage.removeItem(AUTH_STORAGE_KEY);
-      setUser(null);
-      setSessionVerified(false);
-      setAuthReady(true);
+      if (readStoredUser()?.token === user?.token) {
+        localStorage.removeItem(AUTH_STORAGE_KEY);
+        setUser(null);
+        setSessionVerified(false);
+        setAuthReady(true);
+      }
     }
   }, [user?.token]);
   const value = useMemo(() => ({

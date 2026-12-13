@@ -1,7 +1,7 @@
 import { translate } from "../../shared/i18n/language.js";
 import { useState } from "react";
 import CachedImage from "../../shared/components/CachedImage.jsx";
-import { ASSET_USAGE, assetUsage, filterLibrary } from "./asset-library.js";
+import { ASSET_USAGE, assetUsage, filterLibrary } from "./assetLibrary.js";
 import "./AssetLibraryPicker.css";
 
 export default function AssetLibraryPicker({ assets, kind, value, onChange, label, disabled = false, newPaths = [] }) {

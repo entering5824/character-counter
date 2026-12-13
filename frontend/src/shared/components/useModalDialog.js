@@ -12,7 +12,7 @@ export default function useModalDialog(open, onClose, initialFocusRef) {
 
   useEffect(() => {
     if (!open) return undefined;
-    const previousFocus = document.activeElement;
+    const previousFocus = /** @type {HTMLElement | null} */ (document.activeElement);
     window.setTimeout(() => (initialFocusRef?.current || panelRef.current?.querySelector(FOCUSABLE))?.focus(), 0);
     const onKeyDown = (event) => {
       if (event.key === "Escape") {

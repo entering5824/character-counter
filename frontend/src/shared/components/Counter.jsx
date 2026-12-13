@@ -1,5 +1,5 @@
 import { translate } from "../i18n/language.js";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import ShinyText from "./ShinyText.jsx";
 import "./Counter.css";
 
@@ -31,6 +31,7 @@ function playCounterTick() {
 export default function Counter({
   value,
   onChange,
+  canEditValue = true,
   ariaLabel,
   size = "compact",
   step = 1,
@@ -44,6 +45,7 @@ export default function Counter({
   const [editing, setEditing] = useState(false);
   const [inputValue, setInputValue] = useState(String(value ?? 0));
   const [editError, setEditError] = useState("");
+  const editErrorId = useId();
   const [isHolding, setIsHolding] = useState(false);
   const [isHoldPending, setIsHoldPending] = useState(false);
   const [holdDirection, setHoldDirection] = useState(1);
@@ -54,6 +56,7 @@ export default function Counter({
   const inputRef = useRef(null);
   const valueRef = useRef(value ?? 0);
   const isHoldingRef = useRef(false);
+  const suppressHoldClickRef = useRef(false);
   const ariaLabelRef = useRef(ariaLabel);
 
   useEffect(() => {
@@ -80,7 +83,7 @@ export default function Counter({
   };
 
   const commitEdit = () => {
-    if (!onChange) {
+    if (!onChange || !canEditValue) {
       setEditing(false);
       return;
     }
@@ -122,18 +125,36 @@ export default function Counter({
 
   const startHold = (delta) => {
     stopHold();
+    suppressHoldClickRef.current = false;
     setHoldDirection(delta < 0 ? -1 : 1);
     setIsHoldPending(true);
     holdTimeoutRef.current = window.setTimeout(() => {
       setIsHoldPending(false);
       isHoldingRef.current = true;
+      suppressHoldClickRef.current = true;
       setIsHolding(true);
       applyDelta(delta);
       holdIntervalRef.current = window.setInterval(() => applyDelta(delta), 90);
     }, 260);
   };
 
-  useEffect(() => () => stopHold(), [stopHold]);
+  useEffect(() => {
+    if (!isHoldPending && !isHolding) return;
+    window.addEventListener("blur", stopHold);
+    window.addEventListener("pointerup", stopHold);
+    document.addEventListener("visibilitychange", stopHold);
+    return () => {
+      window.removeEventListener("blur", stopHold);
+      window.removeEventListener("pointerup", stopHold);
+      document.removeEventListener("visibilitychange", stopHold);
+    };
+  }, [isHoldPending, isHolding, stopHold]);
+
+  useEffect(() => () => {
+    window.clearTimeout(clearFlashRef.current);
+    window.clearTimeout(holdTimeoutRef.current);
+    window.clearInterval(holdIntervalRef.current);
+  }, []);
 
   const decDisabled = (value ?? 0) <= min;
 
@@ -156,7 +177,10 @@ export default function Counter({
           "select-none disabled:cursor-not-allowed disabled:opacity-35",
         ].join(" ")}
         disabled={decDisabled}
-        onClick={(e) => applyDelta(-(e.shiftKey ? stepFast : step))}
+        onClick={(e) => {
+          if (e.detail > 0 && suppressHoldClickRef.current) { suppressHoldClickRef.current = false; return; }
+          applyDelta(-(e.shiftKey ? stepFast : step));
+        }}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           if (decDisabled) return;
@@ -199,20 +223,21 @@ export default function Counter({
           className={`cc-counter-value cc-counter-edit-input no-spinner min-w-0 bg-transparent text-center font-black tabular-nums text-lg leading-none text-zinc-50 outline-none${editError ? " is-invalid" : ""}`}
           aria-label={ariaLabel}
           aria-invalid={Boolean(editError)}
-          aria-describedby={editError ? `${ariaLabel || "counter"}-edit-error` : undefined}
+          aria-describedby={editError ? editErrorId : undefined}
         />
       ) : (
         <button
           type="button"
           className="cc-counter-value group/value min-w-0 cursor-text overflow-hidden whitespace-nowrap text-center font-black tabular-nums text-lg leading-none text-zinc-50"
           aria-live={isHolding ? "off" : "polite"}
+          disabled={!canEditValue}
           onClick={() => {
             setInputValue(String(value ?? 0));
             setEditing(true);
           }}
           aria-label={translate("Sửa trực tiếp {}", ariaLabel || translate("bộ đếm"))}
         >
-          <span className="cc-counter-value__number">
+          <span className="cc-counter-value__number" style={{ "--cc-digits": String(value ?? 0).length }}>
             {flash === "inc" ? (
               <ShinyText
                 key={`counter-shine-${value ?? 0}`}
@@ -230,7 +255,7 @@ export default function Counter({
         </button>
       )}
 
-      {editing && editError ? <span id={`${ariaLabel || "counter"}-edit-error`} className="sr-only" role="status">{editError}</span> : null}
+      {editing && editError ? <span id={editErrorId} className="sr-only" role="status">{editError}</span> : null}
 
       {(isHoldPending || isHolding) ? (
         <span
@@ -252,7 +277,10 @@ export default function Counter({
           "cc-counter-button inline-flex items-center justify-center",
           "select-none",
         ].join(" ")}
-        onClick={(e) => applyDelta(e.shiftKey ? stepFast : step)}
+        onClick={(e) => {
+          if (e.detail > 0 && suppressHoldClickRef.current) { suppressHoldClickRef.current = false; return; }
+          applyDelta(e.shiftKey ? stepFast : step);
+        }}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           startHold(step);

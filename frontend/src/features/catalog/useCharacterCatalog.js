@@ -3,12 +3,6 @@ import { createGameCatalog, setCharacterEquipmentMapping, setRuntimeCharacterCat
 import { normalizeGameId } from "@/shared/lib/games/registry.js";
 import { fetchCharacterCatalog } from "@/shared/api/catalogApi.js";
 
-const catalogListeners = new Set();
-
-export function notifyCharacterCatalogChanged(gameId) {
-  for (const listener of catalogListeners) listener(normalizeGameId(gameId));
-}
-
 export function useCharacterCatalog(requestedGameId, options = {}) {
   const gameId = normalizeGameId(requestedGameId);
   const sequence = useRef(0);
@@ -48,14 +42,6 @@ export function useCharacterCatalog(requestedGameId, options = {}) {
     load().catch(() => {});
     return invalidatePending;
   }, [load, invalidatePending]);
-
-  useEffect(() => {
-    const listener = (changedGameId) => {
-      if (changedGameId === gameId) load().catch(() => {});
-    };
-    catalogListeners.add(listener);
-    return () => catalogListeners.delete(listener);
-  }, [gameId, load]);
 
   const visibleState = useMemo(() => state.gameId === gameId ? state : {
     gameId, catalog: createGameCatalog(gameId), loading: true, error: null,

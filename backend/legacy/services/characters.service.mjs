@@ -167,7 +167,7 @@ export function createCharactersService(repository, options = {}) {
     const cached = mappingCache.get(game); if (cached?.expiresAt > Date.now()) return cached.value;
     const docs = await repository.findAllByGame(game);
     const mapping = Object.fromEntries(docs.map((doc) => [doc.slug, doc.signatureWeapon?.slug || ""]));
-    const value = { game, mapping, revision: docs.reduce((sum, doc) => sum + Number(doc.revision || 0), 0), updatedAt: docs.map((x) => x.updatedAt).filter(Boolean).sort((a,b) => new Date(b)-new Date(a))[0] || null };
+    const value = { game, mapping, revision: docs.reduce((sum, doc) => sum + Number(doc.revision || 0), 0), updatedAt: docs.map((x) => x.updatedAt).filter(Boolean).sort((a,b) => new Date(b).getTime() - new Date(a).getTime())[0] || null };
     mappingCache.set(game, { value, expiresAt: Date.now() + 2000 }); return value;
   }
   async function patchEquipmentMapping(gameValue, payload) {

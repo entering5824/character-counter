@@ -57,15 +57,13 @@ export function normalizeSelected(gameOrValue, maybeValue) {
   for (const name of value) {
     if (typeof name !== "string") continue;
     const key = toCharacterKey(name);
-    const catalogReady = catalog.availableCharacters.length > 0;
-    const valid = catalogReady
-      ? (validNames.has(name) || validSlugs.has(key))
-      : CANONICAL_SLUG_RE.test(key);
+    // An older cached catalog may not include the latest roster yet.
+    const valid = validNames.has(name) || validSlugs.has(key) || CANONICAL_SLUG_RE.test(key);
     if (!valid || seen.has(key)) continue;
     seen.add(key);
     selected.push(key);
   }
-  return selected.length > 0 ? selected : [...catalog.defaultSelected];
+  return selected;
 }
 
 export function normalizeScores(gameOrValue, maybeValue) {
@@ -86,17 +84,19 @@ export function normalizeScores(gameOrValue, maybeValue) {
     if (rawKey === "standardHistory" || rawKey === "limitedHistory") continue;
     const key = toEquipmentKey(rawKey);
     const scoreKey = !isEquipmentKey(key) && !SPECIAL_SCORE_KEYS.has(key) ? rules.toCharacterKey(key) : key;
-    if (!isEquipmentKey(scoreKey) && !rules.validSlugs.has(scoreKey) && !SPECIAL_SCORE_KEYS.has(scoreKey)) continue;
+    // Scores can arrive before the catalog, or refer to a temporarily hidden
+    // character. Keep canonical IDs so a later catalog load can display them.
+    if (!isEquipmentKey(scoreKey) && !rules.validSlugs.has(scoreKey) && !SPECIAL_SCORE_KEYS.has(scoreKey) && !CANONICAL_SLUG_RE.test(scoreKey)) continue;
     next[scoreKey] = clampNonNegative((next[scoreKey] ?? 0) + toCount(rawValue));
   }
 
   next.standardHistory = ensureHistory(input.standardHistory)
     .map((key) => rules.toCharacterKey(key))
-    .filter((key) => rules.isStandardCharacter(key));
+    .filter((key) => typeof key === "string" && (rules.isStandardCharacter(key) || CANONICAL_SLUG_RE.test(key)));
   next.limitedHistory = ensureHistory(input.limitedHistory)
     .map(toEquipmentKey)
     .map((key) => (isEquipmentKey(key) ? key : rules.toCharacterKey(key)))
-    .filter((key) => rules.isLimitedCharacter(key) || isEquipmentKey(key));
+    .filter((key) => typeof key === "string" && (rules.isLimitedCharacter(key) || isEquipmentKey(key) || CANONICAL_SLUG_RE.test(key)));
   return next;
 }
 
@@ -133,9 +133,12 @@ export function applyScoreDelta(gameOrScores, scoresOrKey, keyOrDelta, maybeDelt
     }
   };
 
+  const previous = Number(next[key] ?? 0);
   change(key, delta);
-  if (rules.isStandardCharacter(key)) updateHistory("standardHistory", delta);
-  else if (rules.isLimitedCharacter(key) || isEquipmentKey(key)) updateHistory("limitedHistory", delta);
+  const applied = next[key] - previous;
+  if (!applied) return scores;
+  if (rules.isStandardCharacter(key)) updateHistory("standardHistory", applied);
+  else if (rules.isLimitedCharacter(key) || isEquipmentKey(key)) updateHistory("limitedHistory", applied);
   return next;
 }
 

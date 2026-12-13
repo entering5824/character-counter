@@ -6,7 +6,7 @@ import { GAME_IDS, getGameConfig, normalizeGameId } from "@/shared/lib/games/reg
 import { getGameUiMeta } from "@/shared/lib/games/ui.js";
 import "./GameDropdown.css";
 
-export default function GameSwitcher({ value, routeBase = null, routeSuffix = "", routeQuery = "", compact = false, dropdown = false, requestNavigation = null }) {
+export default function GameSwitcher({ value = undefined, routeBase = null, routeSuffix = "", routeQuery = "", compact = false, dropdown = false, requestNavigation = null }) {
   const navigate = useNavigate();
   const { gameId: contextGameId, setGameId } = useGame();
   const gameId = normalizeGameId(value ?? contextGameId);

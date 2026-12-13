@@ -138,11 +138,6 @@ export function getDefaultEquipmentForCharacter(gameId, characterName) {
   return getEquipmentById(gameId, getDefaultEquipmentIdForCharacter(gameId, characterName));
 }
 
-export function getObsCharacterRankForGame(gameId, characterName) {
-  const overrides = getGameConfig(gameId).obsCharacterRanks ?? {};
-  return overrides[characterName] === "A" ? "A" : "S";
-}
-
 export function getDefaultScores(gameId = DEFAULT_GAME_ID) {
   const scores = {
     win: 0,

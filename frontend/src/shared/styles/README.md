@@ -39,7 +39,7 @@ Shared controls use the `cc-ui-*`, `cc-button-*`, `cc-setting-action`,
   the full name also remains in the accessible control name where applicable.
   `CachedImage` is the shared image primitive and distinguishes a missing URL
   (`fallback`) from a failed URL (`error`), while showing initials for both.
-- `node scripts/e2e-local.mjs` uses only an in-memory API fixture. It checks
+- `npm run test:e2e` uses only an in-memory API fixture. It checks
   rapid writes, game-switch hydration, reset scopes, image states, and
   2/4/10/32-character layouts. It does not verify live services or every
   possible viewport, contrast combination, or concurrent client.

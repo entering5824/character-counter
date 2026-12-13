@@ -2,11 +2,11 @@ import { translate } from "../i18n/language.js";
 import { useId } from "react";
 import { Button as AstryxButton } from "@astryxdesign/core/Button";
 
-export function Button({ className = "", children, label, ...props }) {
+export function Button({ className = "", children = undefined, label, ...props }) {
   return <AstryxButton className={`cc-ui-button ${className}`} label={label ?? children} {...props} />;
 }
 
-export function Input({ label, id, error, className = "", hideRequiredIndicator = false, ...props }) {
+export function Input({ label, id = undefined, error = undefined, className = "", hideRequiredIndicator = false, ...props }) {
   const generatedId = useId();
   const inputId = id || generatedId;
   const errorId = `${inputId}-error`;

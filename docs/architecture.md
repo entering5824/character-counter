@@ -1,38 +1,36 @@
 # Kiến trúc Character Counter
 
-## Quy ước
+## Luồng thực thi
 
-- `frontend/`: React 19 + Vite + React Router, Tailwind CSS 4, Motion, Recharts. Tổ chức feature-first, tránh chia nhỏ máy móc. `src/app` là routing/entry, `src/pages` là route adapter, `src/features` là nghiệp vụ và màn hình, `src/shared` là tiện ích UI/API. `src/shared/management` giữ adapter API và CSS được dùng bởi admin, public và preview. Preview chỉ là môi trường thử nghiệm, không thay dashboard thật.
-- `backend/src/`: Node.js ESM, Express 5, Zod, MongoDB driver. Tổ chức theo domain, mỗi module giữ service, repository, validation hiện có và test liên quan. `app.mjs` ghép các endpoint, `start.mjs` kết nối DB và inject dependency; `bootstrap.mjs` chọn runtime. `db/` giữ index. Không đổi logic nghiệp vụ trong đợt chuyển thư mục này.
-- `backend/legacy/`: mã cũ được giữ nguyên vai trò rollback; script backup, doctor và user:set vẫn dùng các helper tương thích từ đây. Không phát triển tính năng mới trong thư mục này.
-- `shared/gameIds.js`: tiện ích JavaScript thuần, không import React, Express hoặc cấu hình bí mật. Backend legacy và frontend cùng sử dụng; tránh phụ thuộc backend vào UI.
-- Tests unit/contract hiện hữu được giữ; kiểm tra kiến trúc mới nằm ở `tests/`. Các script vận hành và contract cũ nằm trong `scripts/`.
+- `frontend/index.html` tải `src/main.jsx`. Router trong `src/app/` ghép màn hình từ `pages/` và `features/`. Dashboard và OBS cùng dùng hook danh mục. Admin nằm trong SPA. Không tạo `admin.html`.
+- `frontend/src/shared/` chứa thành phần React, API client, i18n và tiện ích riêng cho trình duyệt. Alias `@/` trỏ tới `frontend/src/`. Module dùng chung giữa máy chủ và trình duyệt nằm tại `shared/` ở gốc. Các module này không đọc môi trường hay khởi tạo dịch vụ.
+- `backend/src/bootstrap.mjs` chọn runtime. `start.mjs` kết nối MongoDB, khởi tạo repository và truyền dịch vụ vào `app.mjs`. Hàm `createApp` nhận dependency từ bên ngoài nên có thể chạy test HTTP với dữ liệu trong bộ nhớ.
+- `app.mjs` thiết lập parser, xác thực, kiểm tra quyền, health, session, static và xử lý lỗi. Route reorder được đăng ký trước route `/:id` để Express không hiểu nhầm `reorder` là ID. Bốn module `http/` đăng ký các nhóm route theo đúng thứ tự. Logic nghiệp vụ và adapter lưu trữ nằm trong `modules/<domain>/`. Domain không import HTTP.
+- `backend/legacy/` hỗ trợ rollback, công cụ vận hành và test tương thích. `npm run start:legacy` chọn backend này. `server/index.mjs` tiếp tục chuyển đến bootstrap cho dịch vụ cũ. `npm run start:rebuild` là bí danh tương thích.
 
-## Bảng chuyển đổi
+## Cấu trúc trước và sau
 
-| Trước | Sau |
-|---|---|
-| `src/`, `public/` | `frontend/src/`, `frontend/public/` |
-| `index.html`, `admin.html`, `vite.config.js`, `jsconfig.json` | `frontend/` |
-| `rebuild/web/src/admin/` | `frontend/src/features/admin/` |
-| `rebuild/web/src/PublicApp.jsx`, `public.css` | `frontend/src/features/public/` |
-| `rebuild/web/src/App.jsx` | `frontend/src/features/preview/PreviewApp.jsx` |
-| `rebuild/web/src/api.js`, styles, pending mutation | `frontend/src/shared/management/` |
-| `rebuild/web/src/main.jsx`, `admin-main.jsx` | `frontend/src/app/preview-main.jsx`, `admin-main.jsx` |
-| `rebuild/web/` HTML và Vite config thử nghiệm | `frontend/preview/` |
-| `rebuild/server/` | `backend/src/` (`modules/`, `db/`) |
-| `server/` | `backend/legacy/`, riêng bootstrap → `backend/src/bootstrap.mjs` |
-| `src/shared/lib/gameIds.js` | `shared/gameIds.js` |
-| `rebuild/README.md` | `docs/architecture-history.md` |
+Bảng này mô tả lần sắp xếp ngày 13/12/2026. Các bản mô tả trong [history](history/) lưu lại thiết kế ở thời điểm cũ.
 
-## Chạy và triển khai
+| Trước | Sau | Trách nhiệm |
+|---|---|---|
+| `backend/src/app.mjs` | `app.mjs` và `backend/src/http/*-routes.mjs` | Ghép Express, nhóm catalog, quản trị, roster và bộ đếm |
+| `shared/gameIds.js` và bảng alias trong read model | `shared/games/ids.js` | Chuẩn hóa mã game cho cả hai runtime và UI |
+| Hai bản hằng số quyền | `shared/auth/capabilities.js` | Tên quyền chung, quyết định quyền vẫn ở server |
+| `scripts/test-*.mjs` | `tests/contracts/*.test.mjs` và `tests/integration/isolated-start.mjs` | Hợp đồng và MongoDB tạm |
+| `tests/*.mjs` và `scripts/e2e-local.mjs` | `tests/{architecture,integration,e2e,visual,support}/` | Kiểm tra liên module và công cụ hỗ trợ |
+| `playwright.config.mjs` | `tests/e2e/playwright.config.mjs` | Playwright Test cho luồng điều hướng |
+| `migrate_image_*.py` và `scripts/migrate-minimal.mjs` | `scripts/migrations/` | Migration có chủ đích, tách khỏi startup |
+| `scripts/backup-*`, `verify-*` và `scripts/lib/` | `scripts/backup/` | Tạo, kiểm tra và đọc bản sao |
+| `scripts/verify-archive.mjs` | Giữ đường dẫn cũ qua một import | Lệnh được hiển thị trong Admin |
+| `scripts/doctor.mjs`, `set-user.mjs`, `audit-storage.mjs` | `scripts/ops/` | Vận hành hệ thống |
+| `scripts/start-*.mjs` | `scripts/runtime/` | Chọn runtime tương thích |
+| Hai file BAT ở gốc và `scripts/stream-dashboard.*` | `scripts/dev/` | Công cụ phát triển, chạy từ gốc repo |
+| Báo cáo cũ ở gốc và trong `docs/` | `docs/history/` | Tư liệu lịch sử |
+| ZIP, log, snapshot, ảnh QA | `artifacts/`, `backups/` và `.backups.local/` chỉ lưu ở máy | Không đưa vào bản phát hành |
 
-Từ thư mục gốc: `npm ci`, tạo `.env` từ `.env.example` và điền cấu hình an toàn, `npm run dev`. `npm run build && npm start` tạo và phục vụ `dist/index.html`, `dist/admin.html` và `dist/assets` qua Express. Giữ Render config, đường dẫn API, route React, URL ảnh và service worker. `npm run start:legacy` rollback thủ công; `npm run dev:rebuild-api` và `npm run dev:rebuild-web` tiếp tục là tên script tương thích, sử dụng DB thử riêng `REBUILD_*`. `npm run build:rebuild-web` xuất vào `dist-rebuild/`, không thay thế production build.
+## Build và triển khai
 
-## Kiểm thử và an toàn
+Render dùng thư mục gốc, `npm ci && npm run build`, `npm start` và `/ready`. Express phục vụ `dist/index.html`, `dist/assets/` và tài nguyên từ `frontend/public/`. Các URL ảnh, font và `/sw.js` là hợp đồng công khai. Tên file ảnh có thể được tạo động, vì vậy cần kiểm tra cả manifest và URL khi dọn tài nguyên.
 
-- `npm run test:architecture`: kiểm tra entry point, tham chiếu nội bộ, ranh giới backend/frontend và dependency khai báo.
-- `npm run test:rebuild`, `npm run test:backend`, `npm run lint`, `npm run build`, `npm run build:rebuild-web`: kiểm tra đầy đủ sau khi cài dependency.
-- `npm run test:e2e`: script Playwright cũ dùng HTTP fixture; cần cài Chromium bằng `npx playwright install chromium`. Không kết nối production DB.
-- Không chạy migration, không đổi collection, không chỉnh ảnh Storage và không truy cập database thật trong lần chuyển này. Kiểm thử staging trước khi deploy.
-- Chưa tách workspace npm riêng để giữ một lockfile, lệnh cài đặt và cách triển khai Render hiện tại. `lucide-react` và `playwright` được khai báo trực tiếp theo phiên bản đã resolve trong lockfile vì có import trực tiếp.
+Giữ một lockfile cho hai ứng dụng để duy trì cách cài đặt hiện tại. `frontend/preview/` có entry và Vite config riêng, xuất ra `dist-rebuild/`. Dùng `npm run dev:rebuild-web` và `npm run dev:rebuild-api` với biến `REBUILD_*` của môi trường riêng. Không dùng biến production để chạy test.

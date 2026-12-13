@@ -4,11 +4,11 @@ const fail = (status, message) => { throw Object.assign(new Error(message), { st
 
 export function rosterSnapshot(game, docs) {
   const selectedDocs = docs.filter((doc) => doc.rosterSelected === true).sort((a, b) => (a.rosterOrder ?? Number.MAX_SAFE_INTEGER) - (b.rosterOrder ?? Number.MAX_SAFE_INTEGER) || Number(a.order || 0) - Number(b.order || 0) || a.slug.localeCompare(b.slug));
-  const latest = docs.filter((doc) => doc.rosterUpdatedAt).sort((a, b) => new Date(b.rosterUpdatedAt) - new Date(a.rosterUpdatedAt))[0];
+  const latest = docs.filter((doc) => doc.rosterUpdatedAt).sort((a, b) => new Date(b.rosterUpdatedAt).getTime() - new Date(a.rosterUpdatedAt).getTime())[0];
   return { game, selected: selectedDocs.map((doc) => doc.slug), limited: selectedDocs.filter((doc) => doc.pool !== "standard").map((doc) => doc.slug), standard: selectedDocs.filter((doc) => doc.pool === "standard").map((doc) => doc.slug), revision: docs.reduce((sum, doc) => sum + Number(doc.revision || 0), 0), updatedBy: latest?.rosterUpdatedBy || null, updatedAt: latest?.rosterUpdatedAt || null };
 }
 
-export function createRosterService({ repository, assetBaseUrl = "", validateEquipmentAssets }) {
+export function createRosterService({ repository, assetBaseUrl = "", validateEquipmentAssets = undefined }) {
   async function replace(gameValue, selected, actor, expectedRevision, equipmentChanges = {}, settings = false) {
     const game = canonicalGame(gameValue);
     if (!game || !Array.isArray(selected) || selected.length > 1000 || selected.some((slug) => typeof slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) || new Set(selected).size !== selected.length) fail(400, "invalid roster selection");

@@ -24,6 +24,7 @@ function StandardCharacterCard({
   character,
   value,
   onScoreChange,
+  canEditValue,
   onRequestReset,
   counterFeedbackSound = false,
 }) {
@@ -52,7 +53,7 @@ function StandardCharacterCard({
               <CharacterName character={character} gameTheme={gameTheme} />
             </div>
             <div className="cc-character-counter-rail cc-character-counter-rail--overlay">
-              <ScoreStepper value={value} onChange={changeCharacter} ariaLabel={translate("Bộ đếm {}", character.name)} feedbackSound={counterFeedbackSound} className={value > 0 ? "has-pulls" : ""} />
+              <ScoreStepper value={value} onChange={changeCharacter} canEditValue={canEditValue} ariaLabel={translate("Bộ đếm {}", character.name)} feedbackSound={counterFeedbackSound} className={value > 0 ? "has-pulls" : ""} />
             </div>
           </div>
         </div>

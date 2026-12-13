@@ -25,7 +25,6 @@ export default function AppearanceSettingsScreen({ gameId }) {
       gameId={gameId}
       routeBase="/admin"
       routeSuffix="settings"
-      routeQuery="section=appearance"
     >
       <nav className="cc-appearance-tabs" aria-label={translate("Thiết lập")}>
         <Link to={`/admin/${gameId}/settings?section=display`}>{translate("Đội hình Home & OBS")}</Link>

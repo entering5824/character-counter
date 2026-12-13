@@ -10,7 +10,7 @@ import { useGame } from "@/shared/lib/games/GameContext.jsx";
 import { readSessionState } from "@/shared/lib/sessionState.js";
 import "./AdminShell.css";
 
-export default function AdminShell({ title, subtitle, gameId, routeBase, routeSuffix = "", actions, requestNavigation, children }) {
+export default function AdminShell({ title, subtitle, gameId, routeBase, routeSuffix = "", actions = undefined, requestNavigation = undefined, children }) {
   const { user, logout, hasPrivateCapability } = useAuth();
   const { gameId: contextGameId, getAppearance } = useGame();
   const location = useLocation();
@@ -71,7 +71,7 @@ export default function AdminShell({ title, subtitle, gameId, routeBase, routeSu
         <div className="cc-admin-header__game"><span>GAME</span><GameSwitcher value={selectedGame} routeBase={routeBase} routeSuffix={routeSuffix} requestNavigation={requestNavigation} compact /></div>
         <div className="cc-admin-header__page"><h1>{title}</h1>{subtitle ? <p>{subtitle}</p> : null}</div>
         <div className="cc-admin-header__actions">{actions}</div>
-        <div className="cc-admin-header__account"><Avatar name={user?.username || "Admin"} size={30} /><span>{user?.username}</span><button type="button" onClick={logout}>{translate("Đăng xuất")}</button></div>
+        <div className="cc-admin-header__account"><Avatar name={user?.username || "Admin"} size={/** @type {import("@astryxdesign/core/Avatar").AvatarSize} */ (30)} /><span>{user?.username}</span><button type="button" onClick={logout}>{translate("Đăng xuất")}</button></div>
       </header>
       <div className="cc-admin-layout">
         <aside className="cc-admin-sidebar" aria-label={translate("Điều hướng quản trị")}>

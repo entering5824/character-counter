@@ -2,6 +2,7 @@ export class ApiError extends Error {
   constructor(message, status) { super(message); this.status = status; }
 }
 
+/** @param {string} path @param {{token?: string, game?: string, method?: string, body?: unknown, signal?: AbortSignal}} [options] */
 export async function request(path, { token, game, method = "GET", body, signal } = {}) {
   const response = await fetch(path, {
     method, signal,

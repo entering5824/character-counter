@@ -1,4 +1,4 @@
-import { canonicalGameId } from '../../../shared/gameIds.js';
+import { canonicalGameId } from '../../../shared/games/ids.js';
 export function normalizeDisplayName(value) { return String(value ?? "").normalize("NFKC").trim().replace(/\s+/g, " "); }
 export function createSlug(value) {
   return String(value ?? "").normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/-+/g, "-");

@@ -1,12 +1,7 @@
+import { PRIVATE_CAPABILITIES } from "../../../../shared/auth/capabilities.js";
+export { PRIVATE_CAPABILITIES };
 
-export const PRIVATE_CAPABILITIES = Object.freeze({
-  CONTROL: "control",
-  SETTINGS: "settings",
-  ANALYTICS: "analytics",
-  CATALOG: "catalog",
-  OPERATIONS: "operations",
-});
-
+/** @param {object} user @param {import("../../../../shared/auth/capabilities.js").Capability} [capability] */
 export function hasPrivateCapability(user, capability = PRIVATE_CAPABILITIES.CONTROL) {
   return Boolean(user?.privateCapabilities?.[capability]);
 }

@@ -42,14 +42,19 @@ function normalizeKeyboardShortcuts(value) {
     const normalized = String(current[key] ?? fallback).trim().toLowerCase().slice(0, 1);
     return /^[a-z0-9]$/.test(normalized) ? normalized : fallback;
   };
-  return {
+  const shortcuts = {
     win: normalizeKey("win", "w"),
     lose: normalizeKey("lose", "l"),
     undo: normalizeKey("undo", "z"),
     redo: normalizeKey("redo", "y"),
   };
+  const bindings = Object.values(shortcuts);
+  return new Set(bindings).size === bindings.length
+    ? shortcuts
+    : { ...DEFAULT_DASHBOARD_PREFERENCES.keyboardShortcuts };
 }
 
+/** @param {Record<string, unknown> & { density?: string }} [input] */
 export function normalizeDashboardPreferences(input = {}) {
   const source = input && typeof input === "object" ? input : {};
   return {

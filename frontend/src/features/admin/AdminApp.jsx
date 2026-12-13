@@ -5,11 +5,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ApiError, request } from "../../shared/management/api.js";
 import { useAuth } from "../auth/AuthProvider.jsx";
-import { loadCatalog, saveCharacter } from "./catalog-api.js";
+import { loadCatalog, saveCharacter } from "./catalogApi.js";
 import Roster from "./Roster.jsx";
 import SettingsWorkspace from "./SettingsWorkspace.jsx";
 import AppearanceSettingsScreen from "../settings/AppearanceSettingsScreen.jsx";
-import { isManagedCharacter } from "./roster-order.js";
+import { isManagedCharacter } from "./rosterOrder.js";
 import Management from "./Management.jsx";
 import ImportCharacters from "./ImportCharacters.jsx";
 import BulkActions from "./BulkActions.jsx";
@@ -19,7 +19,7 @@ import AdminPortrait from "./AdminPortrait.jsx";
 import AssetLibraryPicker from "./AssetLibraryPicker.jsx";
 import { getGameUiMeta } from "../../shared/lib/games/ui.js";
 import { useGame } from "../../shared/lib/games/GameContext.jsx";
-import { buildAdminPath, parseAdminRoute } from "./admin-route.js";
+import { buildAdminPath, parseAdminRoute } from "./adminRoute.js";
 import "../../shared/management/styles.css";
 import "./admin.css";
 
@@ -235,7 +235,7 @@ function Editor({ item, game, token, onClose, onSaved, onOpenRoster, onEditorSta
   const poolLabel = ({ limited: "Limited", standard: "Standard", event: translate("Sự kiện"), unknown: translate("Chưa xác định") })[form.pool] || form.pool;
   return <section className="editor character-editor">
     <div className="editor-heading character-editor__heading"><div><button type="button" className="admin-link" onClick={close}>{translate("← Danh sách nhân vật")}</button><h2>{savedItem ? translate("Chỉnh sửa nhân vật — {}", savedItem.name) : translate("Thêm nhân vật")}</h2><p>{translate("Thông tin, hình ảnh và đội hình của nhân vật.")}</p></div><span className="character-editor__game">{game.toUpperCase()}</span></div>
-    <form onSubmit={submit} onInvalid={(event) => { const input = event.target; setError(input.validity?.valueMissing ? translate("Vui lòng nhập tên nhân vật.") : translate("Vui lòng kiểm tra giá trị trong biểu mẫu trước khi lưu.")); }}>
+    <form onSubmit={submit} onInvalid={(event) => { const input = /** @type {HTMLInputElement} */ (event.target); setError(input.validity?.valueMissing ? translate("Vui lòng nhập tên nhân vật.") : translate("Vui lòng kiểm tra giá trị trong biểu mẫu trước khi lưu.")); }}>
       <div className="character-editor__layout"><div className="character-editor__main">
       <fieldset className="editor-fields"><legend>{translate("Thông tin cơ bản")}</legend>
         <label>{translate("Tên hiển thị")}<input required maxLength={120} value={form.name} onChange={(e) => change("name", e.target.value)} /></label>

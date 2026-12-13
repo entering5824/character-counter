@@ -168,7 +168,7 @@ export function createScoresService(repository, charactersRepository) {
     return repository.upsert({ userId, game, counterId }, update);
   }
 
-  async function mutate({ userId, game: gameValue, counterId = "default", key, slug, entityType, delta, clientMutationId }) {
+  async function mutate({ userId, game: gameValue, counterId = "default", key, slug = undefined, entityType = undefined, delta, clientMutationId = undefined }) {
     const game = normalizeGame(gameValue);
     const rawKey = String(slug ?? key ?? "").trim();
     const numericDelta = Number(delta);

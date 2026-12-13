@@ -5,7 +5,7 @@ const artwork = new Set(illustrations);
 
 // Coordinates and text metrics are in source pixels. A single outer viewBox
 // scales artwork, borders and type together when the OBS source is resized.
-export function Label({ x, y, size, width, max, fill, center, children, weight = 700, font, counter, ...attrs }) {
+export function Label({ x, y, size, width = undefined, max = undefined, fill = undefined, center = undefined, children, weight = 700, font = undefined, counter = undefined, ...attrs }) {
   const text = String(children);
   const limit = max && Math.min(max, text.length * size * .57);
   return <text x={x} y={y} fontSize={size} fontFamily={font} fontWeight={weight}
@@ -26,7 +26,7 @@ export function Frame({ x = 0, y = 0, w, h, cut = 8, color, bg = "none", stroke 
     d={`M${cut} 0H${w-cut}L${w} ${cut}V${h/2-edge}l${-edge} ${edge} ${edge} ${edge}V${h-cut}L${w-cut} ${h}H${cut}L0 ${h-cut}V${h/2+edge}l${edge} ${-edge} ${-edge} ${-edge}V${cut}Z`}/>;
 }
 
-export function Art({ game, item, dense, catalogOnly = false, box, fallbackBox = box, fit = "xMidYMid meet", ...attrs }) {
+export function Art({ game, item, dense = undefined, catalogOnly = false, box, fallbackBox = box, fit = "xMidYMid meet", ...attrs }) {
   const [failed, setFailed] = useState([]);
   const key = game + "/" + item.slug;
   const variant = dense && artwork.has(key + "-dense") ? key + "-dense" : key;
@@ -43,7 +43,7 @@ export function Art({ game, item, dense, catalogOnly = false, box, fallbackBox =
 }
 
 // Keep the source aspect ratio when zooming within a fixed card window.
-export function ArtWindow({bounds, radius=0, outline, children}) {
+export function ArtWindow({bounds, radius=0, outline = undefined, children}) {
   const id=useId();
   const [x,y,width,height]=bounds;
   return <>

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { canonicalGame } from "../read/read-model.mjs";
+import { canonicalGameId as canonicalGame } from "../../../../shared/games/ids.js";
 import { createAdminCatalog, createAdminCatalogRepository, parseInput, slugify } from "./admin-catalog.mjs";
 
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };

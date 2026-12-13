@@ -4,15 +4,15 @@ import useModalDialog from "./useModalDialog.js";
 export default function Dialog({
   open,
   onClose,
-  title,
-  description,
+  title = undefined,
+  description = undefined,
   children,
   initialFocusRef,
   className = "",
   backdropClassName = "fixed inset-0 z-[80] grid place-items-center overflow-y-auto bg-black/70 px-4 py-8 backdrop-blur-sm",
   panelClassName = "cc-dialog",
-  labelledBy,
-  describedBy,
+  labelledBy = undefined,
+  describedBy = undefined,
   closeOnBackdrop = true,
 }) {
   const titleId = useId();

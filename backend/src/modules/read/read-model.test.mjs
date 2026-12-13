@@ -42,6 +42,19 @@ test("read models match the existing catalog, score, and roster contracts", asyn
   assert.deepEqual(actual, { authenticated: false, owner: "alice", poolOwner: pool.updatedBy, main: { ...main, sharedPool: true, poolRevision: pool.revision, poolUpdatedAt: pool.updatedAt, characterEquipment: mapping.mapping, characterWEngines: mapping.mapping, equipmentRevision: mapping.revision, equipmentUpdatedAt: mapping.updatedAt }, count: { win: 7, lose: 2, x2: 1, x3: 0, text: "" } });
 });
 
+test("only the signed-in owner receives mutation acknowledgements for offline replay", async () => {
+  const model = createReadModel({
+    characters: readCharacters,
+    scores: { find: async () => ({ ...score, acknowledgedMutationIds: ["fixture-counter-id"] }) },
+  });
+  const scope = { owner, game: "gi", counterId: "default" };
+  const dashboard = await model.state({ ...scope, authenticated: true });
+  const overlay = await model.state({ ...scope, authenticated: false });
+  assert.deepEqual(dashboard.main.acknowledgedMutationIds, ["fixture-counter-id"]);
+  assert.equal(Object.hasOwn(overlay.main, "acknowledgedMutationIds"), false);
+  assert.deepEqual(overlay.main.scores, dashboard.main.scores);
+});
+
 test("HTTP read access preserves OBS owner scope and isolates signed-in accounts", async () => {
   const readModel = createReadModel({ characters: readCharacters, scores });
   const app = createApp({ users, readModel, sessionSecret: secret });

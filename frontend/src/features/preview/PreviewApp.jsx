@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../../shared/management/api.js";
-import { readPending, sendMutation } from "../../shared/management/pending-mutation.js";
+import { readPending, sendMutation } from "../../shared/management/pendingMutation.js";
 import { Box, Users, LogOut, Search, Sparkles, RefreshCw } from "lucide-react";
 
 const TOKEN_KEY = "rebuild:auth-token";

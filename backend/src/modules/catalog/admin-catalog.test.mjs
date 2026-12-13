@@ -44,6 +44,7 @@ test("private catalog denies anonymous and ordinary admin accounts", async () =>
 });
 
 test("creation and revision-checked edits preserve equipment images and reject stale writes", async () => {
+  /** @type {{game: string, name: string, slug: string, _id: string, revision: number, signatureWeapon: {imagePath?: string}}} */
   let record = null;
   const storage = {
     async findBySlug(game, slug) { return record?.game === game && record.slug === slug ? structuredClone(record) : null; },

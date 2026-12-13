@@ -1,12 +1,7 @@
 import { serializeUser } from "../src/modules/auth/sessions.mjs";
 
-export const PRIVATE_CAPABILITIES = Object.freeze({
-  CONTROL: "control",
-  SETTINGS: "settings",
-  ANALYTICS: "analytics",
-  CATALOG: "catalog",
-  OPERATIONS: "operations",
-});
+import { PRIVATE_CAPABILITIES } from "../../shared/auth/capabilities.js";
+export { PRIVATE_CAPABILITIES };
 
 export function isPrivateControlOwner(user) {
   return getPrivateCapabilities(user).control;
@@ -16,6 +11,7 @@ export function getPrivateCapabilities(user) {
   return serializeUser(user || {}).privateCapabilities;
 }
 
+/** @param {object} user @param {import("../../shared/auth/capabilities.js").Capability} [capability] */
 export function hasPrivateCapability(user, capability = PRIVATE_CAPABILITIES.CONTROL) {
   if (!Object.values(PRIVATE_CAPABILITIES).includes(capability)) return false;
   return getPrivateCapabilities(user)[capability] === true;

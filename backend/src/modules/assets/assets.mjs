@@ -16,6 +16,7 @@ function imageBytes(payload) {
   return { bytes, extension };
 }
 
+/** @param {{url?: string, bucket?: string, key?: string, assetBaseUrl?: string, fetcher?: typeof fetch, writable?: boolean, manifestReferences?: ((path: string) => Promise<unknown[]>) & {index?: (paths: string[]) => Promise<object>} }} options */
 export function createStorageInventory({ url, bucket, key, assetBaseUrl, fetcher = fetch, writable = false, manifestReferences = async () => [] }) {
   const target = bucket === targetBucket;
   function checkWrite() {

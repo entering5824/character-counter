@@ -332,8 +332,8 @@
 .cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment-controls .cc-score-stepper.cc-score-stepper--equipment.cc-counter--compact > .cc-counter-button {
   width: 28px;
   min-width: 28px;
-  height: 28px;
-  min-height: 28px;
+  height: 32px;
+  min-height: 32px;
   padding: 0;
   border-radius: 7px;
   font-size: 16px;
@@ -357,8 +357,8 @@
 .cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment-controls .cc-score-stepper.cc-score-stepper--equipment.cc-counter--compact input.cc-counter-value {
   width: 100%;
   min-width: 0;
-  height: 28px;
-  line-height: 28px;
+  height: 32px;
+  line-height: 32px;
   padding: 0;
   text-align: center;
   font-family: var(--cc-font-display-family, inherit);
@@ -416,6 +416,20 @@
 }
 
 /* Corner reset action */
+@container (max-width: 214px) {
+  .cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__counter {
+    padding-inline: 8px;
+  }
+  .cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment {
+    --equipment-icon-size: 34px;
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment-controls .cc-score-stepper.cc-score-stepper--equipment.cc-counter--compact {
+    gap: 3px;
+  }
+}
+
 .cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__reset {
   position: absolute;
   top: 8px;

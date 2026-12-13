@@ -1,4 +1,4 @@
-import { canonicalGameId } from "../../../../shared/gameIds.js";
+import { canonicalGameId } from "../../../../shared/games/ids.js";
 
 export const GAME_ASSET_FOLDERS = Object.freeze({
   gi: Object.freeze({ game: "genshin-impact", equipment: "weapons" }),

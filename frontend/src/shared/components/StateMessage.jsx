@@ -49,7 +49,7 @@ export default function StateMessage({
   type = "empty",
   title,
   description,
-  children,
+  children = undefined,
   action = null,
   compact = false,
   className = "",

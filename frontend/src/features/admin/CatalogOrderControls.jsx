@@ -1,8 +1,8 @@
 import { translate } from "../../shared/i18n/language.js";
 import { useMemo, useState } from "react";
 import { ApiError, request } from "../../shared/management/api.js";
-import { saveCharacter } from "./catalog-api.js";
-import { isManagedCharacter } from "./roster-order.js";
+import { saveCharacter } from "./catalogApi.js";
+import { isManagedCharacter } from "./rosterOrder.js";
 
 export default function CatalogOrderControls({ items, game, token, disabled, poolFilter, onSaved }) {
   const [itemId, setItemId] = useState("");

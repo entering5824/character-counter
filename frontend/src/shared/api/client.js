@@ -17,8 +17,9 @@ function getStoredAuth() {
   }
 }
 
-export function clearRejectedAuth() {
-  if (!getStoredAuth()?.token) return;
+export function clearRejectedAuth(authorization) {
+  const token = getStoredAuth()?.token;
+  if (!token || authorization !== `Bearer ${token}`) return;
   localStorage.removeItem(AUTH_STORAGE_KEY);
   window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT));
 }
@@ -54,6 +55,7 @@ async function sleep(ms) {
   await new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** @param {string} path @param {Omit<RequestInit, "headers"> & { headers?: Record<string, string>, gameId?: string, scope?: object, anonymous?: boolean, retryDelays?: number[], retryableStatus?: Set<number> }} [options] */
 export async function apiRequest(path, options = {}) {
   const {
     gameId, scope, anonymous = false, signal: externalSignal,
@@ -61,6 +63,12 @@ export async function apiRequest(path, options = {}) {
     ...fetchOptions
   } = options;
   const method = (fetchOptions.method || "GET").toUpperCase();
+  /** @type {Record<string, string>} */
+  const headers = {
+    "Content-Type": "application/json",
+    ...getScopeHeaders(gameId, scope, anonymous),
+    ...(fetchOptions.headers || {}),
+  };
   const maxAttempts = method === "GET" ? retryDelays.length + 1 : 1;
   let lastError = null;
 
@@ -74,16 +82,12 @@ export async function apiRequest(path, options = {}) {
     try {
       const response = await fetch(path, {
         ...fetchOptions,
-        headers: {
-          "Content-Type": "application/json",
-          ...getScopeHeaders(gameId, scope, anonymous),
-          ...(fetchOptions.headers || {}),
-        },
+        headers,
         signal: controller.signal,
       });
 
       if (!response.ok) {
-        if (response.status === 401 && !anonymous) clearRejectedAuth();
+        if (response.status === 401 && !anonymous) clearRejectedAuth(headers.Authorization);
         if (attempt < maxAttempts && retryableStatus.has(response.status)) {
           await sleep(retryDelays[attempt - 1]);
           continue;

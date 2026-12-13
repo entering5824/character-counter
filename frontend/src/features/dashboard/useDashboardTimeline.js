@@ -7,6 +7,7 @@ import {
   readDashboardTimeline,
   recordDashboardAction,
   redoDashboardTimeline,
+  scopeStorageKey,
   undoDashboardTimeline,
 } from "./dashboardTimeline.js";
 
@@ -31,6 +32,15 @@ export function useDashboardTimeline({ scope, setScores }) {
     return nextTimeline;
   }, [scopeKey]);
 
+  useEffect(() => {
+    const key = scopeStorageKey(scope);
+    const refresh = (event) => {
+      if (event.key === key || event.key === null) commitTimeline(readDashboardTimeline(scope));
+    };
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
+  }, [commitTimeline, scope]);
+
   const record = useCallback((before, after, meta = {}) => {
     const next = recordDashboardAction(scope, getCurrentTimeline(), { before, after, ...meta });
     commitTimeline(next);
@@ -44,13 +54,20 @@ export function useDashboardTimeline({ scope, setScores }) {
     // Rebase only this action's changes onto the latest server/queued scores.
     const changes = diffScoreMutations(action.before, action.after)
       .filter(({ key }) => action.type !== "score" || !action.meta.key || key === action.meta.key);
-    const applied = setScores(current => changes.reduce(
-      (scores, { key, delta }) => applyScoreDelta(scope.game, scores, key, direction * delta),
-      current,
-    ));
+    let replayed;
+    const applied = setScores(current => {
+      const result = changes.reduce(
+        (scores, { key, delta }) => applyScoreDelta(scope.game, scores, key, direction * delta),
+        current,
+      );
+      // After an external edit, the score bounds can limit the actual change.
+      // The inverse must only replay the part that was applied.
+      replayed = direction < 0 ? { before: result, after: current } : { before: current, after: result };
+      return result;
+    });
     if (!applied) return null;
     const move = direction < 0 ? undoDashboardTimeline : redoDashboardTimeline;
-    commitTimeline(move(scope, history).timeline);
+    commitTimeline(move(scope, history, replayed).timeline);
     return action;
   }, [commitTimeline, getCurrentTimeline, scope, setScores]);
 
@@ -58,6 +75,7 @@ export function useDashboardTimeline({ scope, setScores }) {
   const redo = useCallback(() => replay(1), [replay]);
 
   const restore = useCallback((currentScores, targetScores, meta = {}) => {
+    if (!setScores(targetScores)) return null;
     const action = record(currentScores, targetScores, {
       type: "restore",
       label: translate("Khôi phục mốc lịch sử"),
@@ -65,7 +83,6 @@ export function useDashboardTimeline({ scope, setScores }) {
       groupKey: null,
     });
     if (!action) return null;
-    setScores(targetScores);
     return action;
   }, [record, setScores]);
 

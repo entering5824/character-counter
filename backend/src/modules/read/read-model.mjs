@@ -1,14 +1,5 @@
-const GAME_ALIASES = {
-  gi: ["gi", "genshin", "genshin-impact"],
-  hsr: ["hsr", "star-rail", "honkai", "honkai-star-rail"],
-  ww: ["ww", "wuwa", "wuthering-waves"],
-  zzz: ["zzz", "zenless-zone-zero"],
-};
-
-export function canonicalGame(value) {
-  const input = String(value ?? "").trim().toLowerCase();
-  return Object.keys(GAME_ALIASES).find((game) => GAME_ALIASES[game].includes(input)) || null;
-}
+import { GAME_ID_ALIASES as GAME_ALIASES, canonicalGameId as canonicalGame } from "../../../../shared/games/ids.js";
+export { canonicalGame };
 
 function publicAssetUrl(base, path, game, folder, slug) {
   if (base && typeof base === "object") {
@@ -33,6 +24,9 @@ function publicAssetUrl(base, path, game, folder, slug) {
   return `${base.replace(/\/+$/, "")}/${path.split("/").map(encodeURIComponent).join("/")}`;
 }
 
+/** @typedef {string | {base: string, fallback?: string, refreshWeapons?: (game: string) => Promise<void>}} AssetSource */
+
+/** @param {import("mongodb").Document} doc @param {AssetSource} [assetBaseUrl] */
 export function characterView(doc, assetBaseUrl = "") {
   const image = publicAssetUrl(assetBaseUrl, doc.imagePath, doc.game, "characters", doc.slug);
   const weapon = doc.signatureWeapon;
@@ -65,18 +59,17 @@ export function scoreView(score, selected) {
       ...(score?.characterScores || {}),
       ...Object.fromEntries(Object.entries(score?.equipmentScores || {}).map(([key, value]) => [`eq:${key}`, value])),
     },
-    acknowledgedMutationIds: score?.acknowledgedMutationIds || [],
     revision: Number(score?.revision || 0), updatedAt: score?.updatedAt || null,
   };
 }
 
-export function createReadModel({ characters, scores, assetBaseUrl = "" }) {
+export function createReadModel({ characters, scores, assetBaseUrl = /** @type {AssetSource} */ ("") }) {
   return {
     async catalog(gameValue, poolValue) {
       const game = canonicalGame(gameValue);
       if (!game) throw Object.assign(new Error("invalid game"), { status: 400 });
       const pool = ["limited", "standard"].includes(poolValue) ? poolValue : null;
-      const [docs] = await Promise.all([characters.findCatalog(game, pool), assetBaseUrl?.refreshWeapons?.(game)]);
+      const [docs] = await Promise.all([characters.findCatalog(game, pool), typeof assetBaseUrl === "object" && assetBaseUrl?.refreshWeapons?.(game)]);
       const items = docs.map((doc) => characterView(doc, assetBaseUrl));
       const weapons = [...new Map(items.filter((item) => item.equipment).map((item) => [item.equipment.slug, item.equipment])).values()];
       return { game, limited: items.filter((item) => item.pool !== "standard"), standard: items.filter((item) => item.pool === "standard"), weapons };
@@ -89,11 +82,14 @@ export function createReadModel({ characters, scores, assetBaseUrl = "" }) {
       const selected = docs.filter((doc) => doc.rosterSelected === true)
         .sort((a, b) => (a.rosterOrder ?? Number.MAX_SAFE_INTEGER) - (b.rosterOrder ?? Number.MAX_SAFE_INTEGER) || Number(a.order || 0) - Number(b.order || 0) || a.slug.localeCompare(b.slug))
         .map((doc) => doc.slug);
-      const rosterLatest = docs.filter((doc) => doc.rosterUpdatedAt).sort((a, b) => new Date(b.rosterUpdatedAt) - new Date(a.rosterUpdatedAt))[0];
+      const rosterLatest = docs.filter((doc) => doc.rosterUpdatedAt).sort((a, b) => new Date(b.rosterUpdatedAt).getTime() - new Date(a.rosterUpdatedAt).getTime())[0];
       const revision = docs.reduce((sum, doc) => sum + Number(doc.revision || 0), 0);
       const mapping = Object.fromEntries(docs.map((doc) => [doc.slug, doc.signatureWeapon?.slug || ""]));
-      const mappingUpdatedAt = docs.map((doc) => doc.updatedAt).filter(Boolean).sort((a, b) => new Date(b) - new Date(a))[0] || null;
+      const mappingUpdatedAt = docs.map((doc) => doc.updatedAt).filter(Boolean).sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0] || null;
+      /** @type {ReturnType<typeof scoreView> & { acknowledgedMutationIds?: string[] }} */
       const main = scoreView(score, selected);
+      // Only the signed-in counter needs the acknowledgement ledger for offline replay.
+      if (authenticated) main.acknowledgedMutationIds = score?.acknowledgedMutationIds || [];
       return {
         authenticated, owner: owner.username, poolOwner: rosterLatest?.rosterUpdatedBy || null,
         main: { ...main, sharedPool: true, poolRevision: revision, poolUpdatedAt: rosterLatest?.rosterUpdatedAt || null, characterEquipment: mapping, characterWEngines: mapping, equipmentRevision: revision, equipmentUpdatedAt: mappingUpdatedAt },

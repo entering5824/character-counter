@@ -88,7 +88,7 @@ function Agent({item,gear,count,copies}) {
   </g>;
 }
 
-function Plate({x,y,w,h,n,size,warm}) {
+function Plate({x,y,w,h,n,size,warm = undefined}) {
   const color=warm?gold:silver;
   return <g transform={`translate(${x} ${y})`} fill={color}>
     <Frame w={w} h={h} color={color} stroke={h<75?1.8:2.6} notch bg={warm?"#392e24":"#202632"} cut={6}/>

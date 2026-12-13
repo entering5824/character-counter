@@ -1,4 +1,4 @@
-import { canonicalGame } from "../read/read-model.mjs";
+import { canonicalGameId as canonicalGame } from "../../../../shared/games/ids.js";
 
 const SUMMARY = { win: "win", lose: "lose", noDoi: "x2", x2: "x2", noBa: "x3", x3: "x3" };
 const bounded = (value) => Number.isFinite(Number(value)) ? Math.max(0, Math.min(99999, Math.trunc(Number(value)))) : 0;
@@ -66,7 +66,7 @@ export function createCounterService({ scores, characters }) {
       }
       throw error(409, "counter changed too frequently; retry the snapshot");
     },
-    async reset({ userId, game: gameValue, counterId = "default", scope, keys, expectedRevision, clientMutationId }) {
+    async reset({ userId, game: gameValue, counterId = "default", scope, keys = undefined, expectedRevision, clientMutationId }) {
       const game = canonicalGame(gameValue);
       if (!game || !validCounterId(counterId) || !["summary", "all", "selection"].includes(scope) || !Number.isInteger(expectedRevision) || expectedRevision < 0 || typeof clientMutationId !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(clientMutationId)) throw error(400, "invalid reset request");
       await scores.ensure(userId, game, counterId);
@@ -98,7 +98,7 @@ export function createCounterService({ scores, characters }) {
       if (saved) return saved;
       throw error(409, "counter changed; reload before resetting");
     },
-    async mutate({ userId, game: gameValue, counterId = "default", key, slug, entityType, delta, clientMutationId }) {
+    async mutate({ userId, game: gameValue, counterId = "default", key, slug = undefined, entityType = undefined, delta, clientMutationId = undefined }) {
       const game = canonicalGame(gameValue);
       const rawKey = String(slug ?? key ?? "").trim();
       const amount = Number(delta);

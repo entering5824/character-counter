@@ -143,7 +143,7 @@ export default function ObsOnboarding({ gameId, gameLabel, username, autoOpen = 
         </div>
 
         <div className="flex flex-col gap-3 border-t border-white/10 bg-[var(--cc-bg-elevated)] px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <p className="text-xs text-[var(--cc-text-muted)]">{translate("Có thể mở lại hướng dẫn bằng nút trợ giúp ở thanh trên hoặc trong phần cài đặt.")}</p>
+          <p className="text-xs text-[var(--cc-text-muted)]">{translate("Mở lại hướng dẫn trong mục Công cụ trên bảng đếm.")}</p>
           <button ref={closeRef} type="button" onClick={complete} className="cc-button-minimal rounded-xl px-6 py-3 text-sm font-black text-white">
             {translate("Vào trang chủ")}
           </button>

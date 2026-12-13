@@ -61,46 +61,19 @@ export function useSelectedCharactersState(requestedGameId) {
   const [hydratedGameId, setHydratedGameId] = useState(null);
   const [writableGameId, setWritableGameId] = useState(null);
 
-  useEffect(() => {
-    let active = true;
-    const localValue = readSelected(gameId);
-
-    if (!isAuthenticated) {
-      return () => { active = false; };
-    }
-
-    fetchState(gameId)
-      .then((apiState) => {
-        if (!active) return;
-        poolRevisionRef.current = Number.isSafeInteger(apiState?.main?.poolRevision) ? { gameId, value: apiState.main.poolRevision } : null;
-        setWritableGameId(apiState?.authenticated ? gameId : null);
-        const fromApi = apiState?.main?.selected;
-        const value = Array.isArray(fromApi) ? normalizeSelected(gameId, fromApi) : localValue;
-        if (!dirtyRef.current) {
-          setState({ gameId, value });
-          localStorage.setItem(storageKey(STORAGE_SELECTED, gameId), JSON.stringify(value));
-        }
-        setCharacterEquipmentMapping(
-          gameId,
-          apiState?.main?.characterEquipment ?? apiState?.main?.characterWEngines ?? {},
-        );
-      })
-      .catch(() => {
-        if (active) setState({ gameId, value: localValue });
-        if (active) setWritableGameId(null);
-      })
-      .finally(() => {
-        if (active) setHydratedGameId(gameId);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [gameId, isAuthenticated]);
+  // Publish the roster from the same accepted snapshot as the scores, including retries.
+  const hydrateSelection = useCallback((main) => {
+    if (dirtyRef.current) return;
+    poolRevisionRef.current = Number.isSafeInteger(main.poolRevision) ? { gameId, value: main.poolRevision } : null;
+    setWritableGameId(gameId);
+    setHydratedGameId(gameId);
+    setState({ gameId, value: normalizeSelected(gameId, main.selected) });
+  }, [gameId]);
 
   useEffect(() => {
     if (state.gameId !== gameId) return;
-    localStorage.setItem(storageKey(STORAGE_SELECTED, gameId), JSON.stringify(state.value));
+    try { localStorage.setItem(storageKey(STORAGE_SELECTED, gameId), JSON.stringify(state.value)); }
+    catch { /* The shared roster can be fetched again without this cache. */ }
   }, [gameId, state]);
 
   useEffect(() => {
@@ -145,7 +118,7 @@ export function useSelectedCharactersState(requestedGameId) {
     });
   }, [canManageSelection, gameId]);
 
-  return [state.gameId === gameId ? state.value : readSelected(gameId), setSelected];
+  return [state.gameId === gameId ? state.value : readSelected(gameId), setSelected, hydrateSelection];
 }
 
 export function useSelectedCharacters() {
@@ -155,6 +128,7 @@ export function useSelectedCharacters() {
 }
 
 export function useScores(requestedGameId) {
+  const { hydrateSelection } = useContext(DashboardStateContext);
   const { gameId: contextGameId } = useGame();
   const { isAuthenticated, user } = useAuth();
   const gameId = normalizeGameId(requestedGameId ?? contextGameId);
@@ -172,6 +146,7 @@ export function useScores(requestedGameId) {
   const [hydrationAttempt, setHydrationAttempt] = useState(0);
   const [syncFailure, setSyncFailure] = useState(null);
   const retryState = useRef(new Map());
+  const missingCharacters = useRef(new Map());
   // Only use a revision that describes the scores shown in this account/game.
   const revisionRef = useRef(null);
   const flushingRef = useRef(false);
@@ -200,20 +175,25 @@ export function useScores(requestedGameId) {
         return;
       }
   
-      const hydration = fetchState(gameId)
+      const hydration = fetchState(gameId, undefined, undefined, { owner: user.username, token: user.token })
         .then((apiState) => {
           if (!active) return;
-          setWritableGameId(apiState?.authenticated ? scopeKey : null);
-          revisionRef.current = { scopeKey, value: apiState?.main?.revision };
-          const fromApi = apiState?.main?.scores;
-          const serverValue = fromApi && typeof fromApi === "object"
-            ? normalizeScores(gameId, fromApi)
-            : localValue;
+          const main = apiState?.main;
+          if (apiState?.authenticated !== true || !Number.isSafeInteger(main?.revision) || main.revision < 0
+            || !Array.isArray(main.selected) || !main.scores || typeof main.scores !== "object" || Array.isArray(main.scores)
+            || (main.acknowledgedMutationIds != null && !Array.isArray(main.acknowledgedMutationIds))) {
+            throw new Error("Incomplete Dashboard state");
+          }
+          const serverValue = normalizeScores(gameId, main.scores);
           const currentPendingMutations = user?.username
             ? readCounterMutationQueue(queueScope)
             : [];
           const acknowledged = new Set(apiState?.main?.acknowledgedMutationIds || []);
           const value = rebaseScoresWithPendingMutations(gameId, serverValue, currentPendingMutations.filter(item => !acknowledged.has(item.clientMutationId)));
+          hydrateSelection(main);
+          setWritableGameId(scopeKey);
+          revisionRef.current = { scopeKey, value: main.revision };
+          if (!currentPendingMutations.length) setSyncFailure(current => current?.scopeKey === scopeKey && !current.storage ? null : current);
           const nextState = { gameId, scopeKey, value };
           stateRef.current = nextState;
           setState(nextState);
@@ -245,7 +225,7 @@ export function useScores(requestedGameId) {
     return () => {
       active = false;
     };
-  }, [gameId, isAuthenticated, queueScope, queueScopeKey, user?.username, readScores, scopeKey, snapshotScope, hydrationAttempt]);
+  }, [gameId, isAuthenticated, queueScope, queueScopeKey, user, readScores, scopeKey, snapshotScope, hydrationAttempt, hydrateSelection]);
 
   useEffect(() => {
     if (state.scopeKey !== scopeKey) return;
@@ -300,13 +280,27 @@ export function useScores(requestedGameId) {
       queueMicrotask(() => { if (activeScopeRef.current === scopeKey) setSyncFailure({ scopeKey, status: 0, storage: true }); });
       return Promise.resolve();
     }
+    // A removed character can return 404 indefinitely. Keep its changes in
+    // order for an explicit retry, without blocking independent counters.
+    const missing = missingCharacters.current.get(scopeKey) ?? new Map();
+    missingCharacters.current.set(scopeKey, missing);
+    const nextPending = (queue) => {
+      for (const [key, id] of missing) {
+        if (!queue.some(item => item.clientMutationId === id)) missing.delete(key);
+      }
+      return queue.find(item => !missing.has(item.key));
+    };
+    const first = nextPending(initialQueue);
     const failed = retryState.current.get(scopeKey);
-    if (failed && failed.id !== initialQueue[0]?.clientMutationId) {
+    if (failed && failed.id !== first?.clientMutationId) {
       retryState.current.delete(scopeKey);
       setSyncFailure(null);
     }
-    if (!initialQueue.length) return Promise.resolve();
-    if (failed?.id === initialQueue[0].clientMutationId && failed.until > Date.now()) {
+    if (!first) {
+      if (missing.size) setSyncFailure(current => current?.scopeKey === scopeKey && current.status === 404 ? current : { scopeKey, status: 404 });
+      return Promise.resolve();
+    }
+    if (failed?.id === first.clientMutationId && failed.until > Date.now()) {
       // Restore the retry button when returning from another game.
       setSyncFailure(current => current?.scopeKey === scopeKey ? current : { scopeKey, status: failed.status });
       return Promise.resolve();
@@ -323,7 +317,7 @@ export function useScores(requestedGameId) {
         while (hydrationRequestsRef.current.has(scopeKey)) await hydrationRequestsRef.current.get(scopeKey);
         if (activeScopeRef.current !== scopeKey) break;
         let mutation;
-        try { mutation = readCounterMutationQueue(queueScope)[0]; }
+        try { mutation = nextPending(readCounterMutationQueue(queueScope)); }
         catch { setSyncFailure({ scopeKey, status: 0, storage: true }); break; }
         if (!mutation) break;
 
@@ -334,6 +328,9 @@ export function useScores(requestedGameId) {
             delta: mutation.delta,
             clientMutationId: mutation.clientMutationId,
           });
+          if (response?.ok !== true || !Number.isSafeInteger(response.revision) || response.revision < 1) {
+            throw new Error("Unconfirmed counter update");
+          }
           removeCounterMutation(queueScope, mutation.clientMutationId);
           retryState.current.delete(scopeKey);
           if (revisionRef.current?.scopeKey === scopeKey) {
@@ -342,15 +339,24 @@ export function useScores(requestedGameId) {
             // revision to authorize clearing changes the user has not seen.
             if (response?.revision !== current) {
               revisionRef.current.value = Number.isSafeInteger(current) && response?.revision === current + 1 ? response.revision : null;
+              if (revisionRef.current.value === null && activeScopeRef.current === scopeKey) {
+                setHydrationAttempt(v => v + 1);
+              }
             }
           }
           if (hydrationRequestsRef.current.has(scopeKey)) {
             await hydrationRequestsRef.current.get(scopeKey);
             if (activeScopeRef.current === scopeKey) setHydrationAttempt(v => v + 1);
           }
-          setSyncFailure(null);
+          if (activeScopeRef.current === scopeKey) setSyncFailure(missing.size ? { scopeKey, status: 404 } : null);
         } catch (error) {
           const status = Number(error?.status ?? 0);
+          if (status === 404 && error.payload?.error === "character not found") {
+            missing.set(mutation.key, mutation.clientMutationId);
+            retryState.current.delete(scopeKey);
+            if (activeScopeRef.current === scopeKey) setSyncFailure({ scopeKey, status });
+            continue;
+          }
           const transient = [0, 408, 409, 429].includes(status) || status >= 500;
           const attempts = (retryState.current.get(scopeKey)?.attempts ?? 0) + 1;
           const until = transient && attempts <= 3 ? Date.now() + 1000 * 2 ** (attempts - 1) : Infinity;
@@ -467,9 +473,16 @@ export function useScores(requestedGameId) {
   }, [queueScope, queueVersion, user?.username]);
   const retryPending = useCallback(() => {
     retryState.current.delete(scopeKey);
+    missingCharacters.current.get(scopeKey)?.clear();
     setSyncFailure(null);
     setHydrationAttempt(v => v + 1);
     setQueueVersion(v => v + 1);
   }, [scopeKey]);
-  return [state.scopeKey === scopeKey ? state.value : readScores(), setScores, resetServerScores, { pendingCount: pendingState.count, failed: pendingState.unreadable || syncFailure?.scopeKey === scopeKey, storageFailure: pendingState.unreadable || (syncFailure?.scopeKey === scopeKey && syncFailure.storage), retry: retryPending }];
+  return /** @type {const} */ ([state.scopeKey === scopeKey ? state.value : readScores(), setScores, resetServerScores, {
+    canEditValue: !isAuthenticated || (writableGameId === scopeKey && hydratedGameId === scopeKey),
+    pendingCount: pendingState.count,
+    failed: pendingState.unreadable || syncFailure?.scopeKey === scopeKey,
+    storageFailure: pendingState.unreadable || (syncFailure?.scopeKey === scopeKey && syncFailure.storage),
+    retry: retryPending,
+  }]);
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { getCachedAssetUrl, handleImageFallback, handleImageLoad } from "../lib/assets.js";
 
+/** @param {import("react").ImgHTMLAttributes<HTMLImageElement> & { fallbackLabel?: string, game?: string, slug?: string, kind?: string }} props */
 export default function CachedImage({ src, alt = "", className = "", loading = "lazy", fallbackLabel, onError, onLoad, ...props }) {
   const [fallbackState, setFallbackState] = useState({ src, applied: false });
   const fallbackApplied = fallbackState.src === src && fallbackState.applied;

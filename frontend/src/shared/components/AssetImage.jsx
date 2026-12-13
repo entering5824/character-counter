@@ -1,5 +1,6 @@
 import CachedImage from "./CachedImage.jsx";
 
+/** @param {import("react").ImgHTMLAttributes<HTMLImageElement> & { fallbackLabel?: string, game?: string, slug?: string, kind?: string }} props */
 export function AssetImage({
   src,
   alt,
@@ -20,6 +21,7 @@ export function AssetImage({
   );
 }
 
+/** @param {Parameters<typeof AssetImage>[0]} props */
 export function CharacterImage({ game, slug, src, alt, fallbackLabel, loading = "lazy", ...props }) {
   return (
     <AssetImage
@@ -32,6 +34,7 @@ export function CharacterImage({ game, slug, src, alt, fallbackLabel, loading = 
   );
 }
 
+/** @param {Parameters<typeof AssetImage>[0]} props */
 export function EquipmentImage({ game, slug, src, alt, loading = "lazy", ...props }) {
   return (
     <AssetImage

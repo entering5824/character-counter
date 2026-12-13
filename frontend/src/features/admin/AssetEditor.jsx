@@ -1,7 +1,7 @@
 import { translate } from "../../shared/i18n/language.js";
 import { useEffect, useState } from "react";
 import AssetLibraryPicker from "./AssetLibraryPicker.jsx";
-import { assetUsage, ASSET_USAGE } from "./asset-library.js";
+import { assetUsage, ASSET_USAGE } from "./assetLibrary.js";
 import { request, ApiError } from "../../shared/management/api.js";
 
 function UploadControl({ kind, disabled, onUpload }) {
