@@ -35,7 +35,7 @@
     "test:migrations": "python -m unittest discover -s tests/migrations",
     "test:mongo": "node tests/integration/isolated-start.mjs",
     "test:e2e": "node tests/e2e/application.mjs",
-    "test:browser": "node tests/e2e/website-language.mjs && node tests/e2e/obs-language.mjs && node tests/e2e/dashboard-reset.mjs --production",
+    "test:browser": "node tests/e2e/website-language.mjs && node tests/e2e/obs-universal.mjs && node tests/e2e/dashboard-reset.mjs --production",
     "test:smoke": "playwright test --config tests/e2e/playwright.config.mjs",
     "test:visual": "node tests/visual/obs-visual.mjs --production",
     "test:fidelity": "node tests/visual/obs-fidelity.mjs",

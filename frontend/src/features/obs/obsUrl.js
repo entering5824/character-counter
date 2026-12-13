@@ -9,11 +9,10 @@ export function buildObsPath(gameId, scope = {}, options = {}) {
     engines: boolParam(options.engines, true),
   });
 
-  if (options.animate != null) params.set("animate", boolParam(options.animate, false));
+  if (options.animate != null) params.set("animate", options.animate === "light" ? "light" : boolParam(options.animate, false));
   if (scope?.owner) params.set("owner", scope.owner);
 
-  const prefix = options.language === "en" ? "/en" : "";
-  return `${prefix}/obs/${gameId}?${params.toString()}`;
+  return `/obs/${gameId}?${params.toString()}`;
 }
 
 export function readObsScope(search) {

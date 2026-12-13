@@ -378,7 +378,6 @@ export default function DashboardScreen() {
                 {canUseSettings ? <Link to={`/admin/${gameId}/settings`} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("Thiết lập")}</Link> : null}
                 {canViewAnalytics ? <Link to="/admin/analytics" className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("Thống kê")}</Link> : null}
                 <Link to={buildObsPath(gameId, { owner: user?.username })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">Overlay OBS</Link>
-                <Link to={buildObsPath(gameId, { owner: user?.username }, { language: "en" })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">Overlay OBS (EN)</Link>
                 <button type="button" className="cc-home-admin-menu__link px-3 py-2 text-left text-xs font-semibold" onClick={event => {
                   const tools = event.currentTarget.closest("details");
                   tools.open = false;

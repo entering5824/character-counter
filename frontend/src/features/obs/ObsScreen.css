@@ -20,10 +20,12 @@ html.obs-overlay-document, body.obs-overlay, body.obs-overlay #root {
   font-size:min(5vw,10vh); border:1px solid #ae9260; border-radius:1vmin;
 }
 .obs-page .obs-state strong { display:block; color:#e0c27c; font-size:.65em; }
+.obs-page [data-pull] > text:first-child { transform-box: fill-box; transform-origin: center; }
+.obs-page .obs-unowned { filter: saturate(.35) brightness(.78); }
+html[data-obs-animate] .obs-page[data-light="true"] .obs-motion { display: none; }
 @media (prefers-reduced-motion:no-preference) {
-  html[data-obs-animate="1"] .obs-page .live-value { animation:obs-value-in .28s ease-out; }
+  html[data-obs-animate="1"] .obs-page .obs-owned { transition: filter .36s ease-out; }
 }
-@keyframes obs-value-in { from { opacity:.55; } to { opacity:1; } }
 .obs-page .obs-aura { filter:drop-shadow(0 0 7px #89eaff70); }
 .obs-page .obs-fire { filter:drop-shadow(0 0 6px #ff540398); }
 .obs-page .obs-widget:not([data-game="zzz"]) [data-stat],

@@ -16,15 +16,15 @@
     & .obs-hologram { animation: obs-prism-pass 5s ease-in-out var(--phase) infinite; }
     & .obs-slice {
       --shift: 3px;
-      animation: obs-tear 10s ease-in-out var(--phase) infinite;
+      animation: obs-tear 18s ease-in-out var(--phase) infinite;
     }
     & .obs-slice-echo {
       --shift: -2px;
       animation-delay: calc(var(--phase) + .18s);
       animation-fill-mode: backwards;
     }
-    & .obs-wavefront { animation: obs-ripple 6s ease-out var(--phase) infinite; }
-    & .obs-refraction { animation: obs-lens 6s ease-out var(--phase) infinite; }
+    & .obs-wavefront { animation: obs-ripple 9s ease-out var(--phase) infinite; }
+    & .obs-refraction { animation: obs-lens 9s ease-out var(--phase) infinite; }
   }
 }
 

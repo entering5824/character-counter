@@ -103,6 +103,7 @@ npm start
 Express phục vụ frontend từ `dist/` cùng API tại cổng `PORT`. Các lệnh hữu ích khác:
 
 - Admin dùng route `/admin/:game/characters` trong ứng dụng chính. Dashboard ở `/` và Overlay ở `/obs/:game`.
+- OBS Browser Source dùng chung một URL cho mỗi game và tài khoản, ví dụ `/obs/gi?stats=1&engines=1&owner=demo`. Sao chép URL từ Dashboard. Các link cũ `/en/obs/:game` tự chuyển hướng và giữ nguyên tham số. Nhãn WIN, LOSS, RATE, DOUBLE và TRIPLE độc lập với ngôn ngữ Dashboard.
 - `npm start`, `npm run dev:api` và Render chạy backend viết lại với `MONGODB_URI`, `MONGODB_DB`, `SESSION_SECRET`, `PORT` và cấu hình Storage hiện có. Backend từ chối khởi động nếu thiếu các collection `users`, `characters`, `scores`. Dùng `npm run start:legacy` để rollback thủ công sang backend cũ; `npm run start:rebuild` được giữ làm bí danh tương thích.
 - Có thể chạy frontend/backend viết lại độc lập bằng `npm run dev:rebuild-web` và `npm run dev:rebuild-api` với các biến `REBUILD_*` trỏ tới database thử riêng.
 

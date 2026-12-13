@@ -114,7 +114,7 @@ for(const game of ['zzz','gi','hsr','ww']){
    assert.equal(await page.locator('.obs-limited').count(),Math.min(n,limited.length))
    assert.equal(await page.locator('.obs-standard').count(),Math.min(standard.length,9))
    const text=await page.locator('svg.obs-widget').textContent()
-   assert.ok(text.includes('123')&&text.includes('NỔ ĐÔI')&&text.includes('NỔ BA'))
+   assert.ok(text.includes('123')&&text.includes('DOUBLE')&&text.includes('TRIPLE'))
    assert.equal(await page.locator('[data-stat="noDoi"]').textContent(),'11')
    assert.equal(await page.locator('[data-stat="noBa"]').textContent(),'2')
    if(n===4)assert.ok(!text.includes('WIN')&&!text.includes('WEAPON')&&!text.includes('W-ENGINE')&&!text.includes('LIGHT CONE'))

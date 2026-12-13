@@ -1,25 +1,26 @@
-import { Frame, Label, Star } from "./OverlayParts.jsx";
+import { useLayoutEffect, useRef } from "react";
+import { Label, Star } from "./OverlayParts.jsx";
 
 const labels = ["WIN", "LOSS", "RATE"];
 const palettes = {
   gi: ["#ffe4a6","#ffb4c1","#ffebb8"],
-  ww: ["#ffe5a5","#f49790","#ffe2a3"],
-  hsr: ["#dbbc7b","#c0c5cb","#f0d59b"],
+  ww: ["#b5ffec","#ffa695","#fff1c9"],
+  hsr: ["#bff6ff","#e0c2ff","#faf3ff"],
 };
 
 const pullWidth = 470;
-const pulls = [["noDoi", "NỔ ĐÔI", "DOUBLE"], ["noBa", "NỔ BA", "TRIPLE"]];
+const pulls = [["noDoi", "DOUBLE"], ["noBa", "TRIPLE"]];
 
-export function MultiPulls({language, game, scores, x, y, compact = false}) {
+export function MultiPulls({game, scores, x, y, compact = false}) {
   const zzz = game === "zzz";
   const ink = zzz ? "#191817" : palettes[game][0];
   const height = compact ? 60 : 98;
   return <g transform={`translate(${x} ${y})`} fontFamily="Arial, sans-serif" fill={ink}>
     {zzz && <rect y={-height/2} width={pullWidth} height={height} rx={13} fill="url(#ivory)" stroke="#aa9677" strokeWidth="2"/>}
     <path d={zzz ? "M243 -24L227 24" : "M235 -22V22"} stroke={ink} strokeWidth={zzz?5:2} opacity=".55"/>
-    {pulls.map(([key, label, englishLabel], i) => (
-      <g key={key} transform={`translate(${i*pullWidth/2} 0)`}>
-        <Label x={81} center y={13} size={34} width={i?107:122}>{language === "en" ? englishLabel : label}</Label>
+    {pulls.map(([key, label], i) => (
+      <g key={key} data-pull={key} transform={`translate(${i*pullWidth/2} 0)`}>
+        <Label x={81} center y={13} size={34} width={i?107:122}>{label}</Label>
         <Label x={186} center y={compact?17:22} size={compact?48:62} max={76}
           font={zzz?"Impact, sans-serif":undefined} weight={zzz?400:700}
           fill={zzz?ink:palettes[game][2]} counter data-stat={key}>{scores[key]??0}</Label>
@@ -28,14 +29,92 @@ export function MultiPulls({language, game, scores, x, y, compact = false}) {
   </g>;
 }
 
-function Signal({values,left,scores,notice,language}) {
+function Divider({game}) {
+  if(game!=="gi") return null;
+  return <><path d="M0 43V113" stroke="#d6ae68" strokeWidth="2"/><Star x={0} y={78} size={12} fill="#ffe69a"/></>;
+}
+
+function StatPanel({game}) {
+  if(game==="gi") return <g fill="none" stroke="url(#brass)">
+    <path d="M194 24H1536Q1540 52 1578 78Q1540 104 1536 132H194Q190 104 152 78Q190 52 194 24Z" fill="#081a40" strokeWidth="5"/>
+    <path d="M198 32H1532Q1541 60 1566 78Q1541 96 1532 124H198Q189 96 164 78Q189 60 198 32Z" stroke="#f5d584" opacity=".72" strokeWidth="1.8"/>
+    {[157,1573].map(x=><g key={x} transform={`translate(${x} 78)`}>
+      <path d="M0-27L17 0 0 27-17 0Z" fill="#183078" strokeWidth="3"/>
+      <Star x={0} y={0} size={16} fill="#fff2ad"/>
+    </g>)}
+  </g>;
+  if(game==="hsr") return <g>
+    <path d="M150 50L178 22H1578V106L1550 134H150Z" fill="#140f30" stroke="#ab9ce7" strokeWidth="3"/>
+    <path d="M151 63L185 29H1092L1112 45H1558M1577 93L1543 127H640L620 111H170" fill="none" stroke="#9581ec" strokeWidth="2" opacity=".45"/>
+    <path d="M150 55L181 24H380M1578 101L1547 132H1348" stroke="#a4f4ff" strokeWidth="5" fill="none"/>
+    {[0,1,2].map(i=><path key={i} d={`M${1532+i*15} 36l9 -10`} stroke="#e7cbff" strokeWidth="7"/>)}
+  </g>;
+  return <g>
+    <path d="M171 26H1580L1555 130H146Z" fill="#081d20" stroke="#74c1b0" strokeWidth="3"/>
+    <path d="M175 34H523M1202 122H1550" stroke="#c5f7d8" strokeWidth="3"/>
+    {[0,1,2,3,4].map(i=><path key={i} d={`M${169-i*4} ${39+i*19}l-3 12`} stroke="#ffe8a6" strokeWidth="6"/>)}
+  </g>;
+}
+
+function SignalMark({scores,motion}) {
+  const previous = useRef(scores);
+  const arrows = useRef(null);
+  const pulse = useRef(null);
+  const sweep = useRef(null);
+  useLayoutEffect(() => {
+    const before = previous.current;
+    previous.current = scores;
+    if (!motion || before === scores) return;
+    let animation;
+    if (scores.win > before.win) {
+      animation = sweep.current.animate([
+        {transform:"translateX(-45px)",opacity:0},
+        {transform:"translateX(30px)",opacity:1,offset:.4},
+        {transform:"translateX(135px)",opacity:0},
+      ], 420);
+    } else if (scores.lose > before.lose) {
+      animation = arrows.current.animate([0,-3,2,-1,0].map((x,i)=>({
+        transform:`translateX(${x}px)`,opacity:i%2?.55:1,
+      })), {duration:200,easing:"steps(4,end)"});
+    } else if (Object.keys(scores).some(key=>typeof scores[key]==="number" && scores[key]>(before[key]??0))) {
+      animation = pulse.current.animate([{opacity:0},{opacity:1,offset:.18},{opacity:0}],300);
+    }
+    return () => animation?.cancel();
+  }, [scores,motion]);
+
+  const arrow = "M0 0H14L34 30L14 60H0L19 30Z";
+  return <g aria-hidden="true">
+    <path d="M40 33H150L160 43L138 123H50L40 113Z" fill="#191919" stroke="#454545" strokeWidth={1.4}/>
+    <path d="M40 33H100L97 37H40Z" fill="#FF641F"/>
+    <path d="M50 116H134L132 119H53Z" fill="#454545"/>
+    <g ref={arrows}>
+      {["#A7A69E","#F0EDDF","#FF641F"].map((fill,i)=>(
+        <g key={fill} transform={`translate(${49+i*28} 48)`}>
+          <path className="cc-chevron" style={{animationDelay:i*.8+"s"}} d={arrow} fill={fill}/>
+          <path d="M2 5H12L16 11H6Z M5 48H15L11 54H1Z" fill="#191919" opacity={.65}/>
+        </g>
+      ))}
+      <g ref={pulse} opacity="0" fill="#ff641f">
+        {[49,77,105].map(x=><path key={x} transform={`translate(${x} 48)`} d={arrow}/>)}
+      </g>
+    </g>
+    <svg x="44" y="44" width="99" height="68" overflow="hidden">
+      <g ref={sweep} opacity="0">
+        <path d="M18 0H48L30 68H0Z" fill="#ff641f" opacity=".85"/>
+        <path d="M27 0H39L21 68H9Z" fill="#fffbe1"/>
+      </g>
+    </svg>
+    <path d="M143 92L152 58M139 106L141 98" stroke="#FF641F" strokeWidth={2}/>
+    <path d="M47 40H60M47 44H54" stroke="#696969" strokeWidth={1.5}/>
+  </g>;
+}
+
+function Signal({values,left,scores,notice,motion}) {
   const width=(1583-left-pullWidth)/3;
   return <g fill="#080808" fontFamily="Impact, sans-serif">
     <rect x={27} y={18} width={1567} height={120} rx={17} fill="url(#ivory)" stroke="#c6af89" strokeWidth="3"/>
-    {notice ? <Label x={94} y={87} center max={120} size={26} weight={400}>{notice}</Label> : <>
-      <path d="M44 36h44L60 120H38Z" fill="#cec6b4"/>
-      {Array.from({length:7},(_,i)=><path key={i} d={`M${63+i*10} 119l28 -82`} stroke="#c5bca9" strokeWidth={5}/>)}
-    </>}
+    {notice ? <Label x={94} y={87} center max={120} size={26} weight={400}>{notice}</Label> :
+      <SignalMark scores={scores} motion={motion}/>}
     <rect x={left-7} y={24} width={1594-left} height={108} rx={18} fill="#1c1c1c"/>
     {labels.map((label,i)=><g key={label} transform={`translate(${left+i*width} 29)`}>
       <rect width={width-9} height={98} rx={13} fill={["url(#flame)","#1d1c1b","#fc9b15"][i]}/>
@@ -43,52 +122,48 @@ function Signal({values,left,scores,notice,language}) {
         <rect width={width-12} x={2} y={1} height={96} rx={11} fill="none" stroke={i===1?"#86282e":"#ffb630"} strokeWidth={3}/>
       {i!==1&&<>
         <rect width={width-9} height={98} rx={13} fill="url(#screenDots)"/>
-        <path d="M109 52H146L151 46L156 59L163 31L170 72L177 43L182 52H216" fill="none" stroke="#ffe88b" strokeWidth="2.5" opacity={String(values[i]).length>1?.22:.85}/>
+        <path className="cc-ecg" pathLength="100" d="M109 52H146L151 46L156 59L163 31L170 72L177 43L182 52H216" fill="none" stroke="#ffe88b" strokeWidth="2.5" opacity={String(values[i]).length>1?.22:.85}/>
       </>}
       <Label x={22} y={65} size={43} weight={400} width={[75,91,89][i]} fill="#eee7d5">{label}</Label>
       <Label counter data-stat={["win","lose","rate"][i]} x={width-23} y={85} size={92} weight={400} textAnchor="end"
         width={Math.min(width-168,String(values[i]).length*(i===2?46:44))} fill={i===1?"#eee8d9":"#050505"}>{values[i]}</Label>
     </g>)}
-    <MultiPulls language={language} game="zzz" scores={scores} x={1583-pullWidth} y={78}/>
+    <MultiPulls game="zzz" scores={scores} x={1583-pullWidth} y={78}/>
   </g>;
 }
 
-export default function OverlayHeader({language,game,scores,rate,notice}) {
+export default function OverlayHeader({game,scores,rate,notice,motion}) {
   const values=[scores.win??0,scores.lose??0,rate==null?"—":rate+"%"];
   const gi=game==="gi",warp=game==="hsr",zzz=game==="zzz";
   const left=170;
-  if(zzz) return <Signal {...{values,left,scores,notice,language}}/>;
+  if(zzz) return <Signal {...{values,left,scores,notice,motion}}/>;
   const width=(1560-left-pullWidth)/3;
-  const size=gi?80:warp?91:67;
+  const size=gi?91:warp?91:76;
   return <>
       {notice ? <Label x={89} y={87} center size={26} max={112} fill="#ebc67a">{notice}</Label> :
-      <g transform="translate(89 78)" fill="none" stroke="#cfb378" strokeWidth="1.5">
-        {warp&&<><ellipse rx="36" ry="10" transform="rotate(45)"/><ellipse rx="36" ry="10" transform="rotate(-45)"/></>}
-        <circle r="73" fill="url(#sunlight)" stroke="none"/>
-        <circle r="34" opacity=".4"/>
-        <Star x={0} y={0} size={39} fill={warp?"#e0c383":"#bca682"}/>
-        <Star x={0} y={0} size={gi?23:21} fill={gi?"#ffe5a1":"#191c1d"}/>
-        {!warp&&<Star x={0} y={0} size={10} fill="#fff6d8"/>}
+      <g transform="translate(80 78)" fill="none">
+        {gi ? <>
+          <circle r="62" fill="url(#sunlight)"/>
+          <circle r="35" stroke="#f4cf78" strokeWidth="3"/>
+          <path d="M0-52L14-14 52 0 14 14 0 52-14 14-52 0-14-14Z" fill="url(#brass)"/>
+          <Star x={0} y={0} size={26} fill="#fffadc"/>
+        </> : warp ? <>
+          <circle r="34" fill="#322565" stroke="#cfbafa" strokeWidth="3"/>
+          <ellipse rx="57" ry="13" transform="rotate(-32)" stroke="#9af3ff" strokeWidth="4"/>
+          <Star x={0} y={0} size={31} fill="#fff4ff"/>
+          <Star x={35} y={-33} size={8} fill="#a6ffff"/>
+        </> : <image href="/obs-art/tacet-stars.svg" x="-57" y="-27" width="114" height="54" className="cc-tacet"/>}
       </g>}
       <g className="obs-shadow">
-        <Frame x={left} y={28} w={1560-left} h={100} cut={17} notch={gi||warp}
-          color={warp?"#af9f82":"#c1ac85"} stroke={gi?1.5:warp?2.5:5} bg="url(#velvet)"/>
-        {[left,1560].map(x=><g key={x} transform={`translate(${x} 78) scale(${x===left?1:-1} 1)`}>
-          {[-1,1].map(side=><path key={side} transform={`scale(1 ${side})`} d="M7 6Q9 47 46 42T139 42Q108 21 85 33T19 30" stroke="#dfc492" fill="none" opacity=".72"/>)}
-        </g>)}
-        {gi?<><path d={`M${left+6} 28H1554Q1585 78 1554 128H${left+6}Q${left-30} 78 ${left+6} 28Z`} fill="none" stroke="#ac9777" strokeWidth="1.5"/>
-          <Star x={left-11} y={78} size={13}/><Star x={1570} y={78} size={13}/></>
-        :<Frame x={left+6} y={34} w={1560-left-12} h={88} cut={11} notch={warp} color={warp?"#696969":"#56595c"} stroke={1.5}/>}
+        <StatPanel game={game}/>
         {labels.map((label,i)=><g key={label} transform={`translate(${left+i*width} 0)`} fill={palettes[game][i]}>
-          {i>0&&(game==="ww"&&i===2?<image href="/obs-art/tacet-stars.svg" x={-28} y={65} width={56} height={26} className="obs-wave"/>:
-            <><path d="M0 46V110" stroke="#a28f70"/><Star x={0} y={78} size={9}/></>)}
-          <Label x={width*.245} center y={92} size={39} width={i===0?82:103} fill={gi?"#ead9b8":undefined}>{label}</Label>
-          <Label center counter data-stat={["win","lose","rate"][i]} x={width*.68} y={78+size*.36} size={size} max={width*.44}
+          {i>0&&<Divider game={game}/>}
+          <Label x={width*.245} center y={92} size={gi?43:39} width={i===0?85:108} fill={gi?"#fff2ce":undefined}>{label}</Label>
+          <Label center counter data-stat={["win","lose","rate"][i]} x={width*(i===2?.7:.68)} y={78+(i===2?74:size)*.36} size={i===2?74:size} max={width*.46}
             className={i===2&&game!=="ww"?"obs-glint":""}>{values[i]}</Label>
         </g>)}
-        <path d="M1090 39V117" stroke="#a28f70" strokeWidth={2}/>
-        <Star x={1560-pullWidth} y={78} size={9}/>
-        <MultiPulls language={language} game={game} scores={scores} x={1560-pullWidth} y={78}/>
+        <g transform="translate(1090 0)"><Divider game={game}/></g>
+        <MultiPulls game={game} scores={scores} x={1560-pullWidth} y={78}/>
       </g>
   </>;
 }

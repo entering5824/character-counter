@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, useRef, useLayoutEffect } from "react";
 import illustrations from "./illustrations.json";
 
 const artwork = new Set(illustrations);
@@ -7,8 +7,30 @@ const artwork = new Set(illustrations);
 // scales artwork, borders and type together when the OBS source is resized.
 export function Label({ x, y, size, width = undefined, max = undefined, fill = undefined, center = undefined, children, weight = 700, font = undefined, counter = undefined, ...attrs }) {
   const text = String(children);
+  const node = useRef(null);
+  const previous = useRef(text);
+  useLayoutEffect(() => {
+    const old = previous.current;
+    previous.current = text;
+    if (!counter || old === text || document.documentElement.dataset.obsAnimate !== "1" ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const light = node.current.closest('[data-light="true"]');
+    const numeric = s => parseFloat(s.replace("×","")) || 0;
+    const direction = numeric(text) < numeric(old) ? -1 : 1;
+    const stat = node.current.dataset.stat;
+    const accent = {win:"#ffda74",lose:"#ed9790",rate:"#bce9ef"}[stat];
+    const base = node.current.closest('[data-game="zzz"]') ? {win:"#603100",lose:"#ff9885",rate:"#13454b"}[stat] : accent;
+    const flash = base && direction > 0 && !light ? node.current.animate(
+      [{fill:base},{fill:getComputedStyle(node.current).fill}], {duration:520}) : null;
+    const roll = node.current.animate(light ? [{ opacity: .5 }, { opacity: 1 }] : [
+      { transform: `translateY(${direction*.33}em)`, opacity: .25 },
+      { transform: `translateY(${direction*-.04}em)`, opacity: 1, offset: .68 },
+      { transform: "translateY(0)", opacity: 1 },
+    ], { duration: light ? 180 : 300, easing: "ease-out" });
+    return () => { roll.cancel(); flash?.cancel(); };
+  }, [text, counter]);
   const limit = max && Math.min(max, text.length * size * .57);
-  return <text x={x} y={y} fontSize={size} fontFamily={font} fontWeight={weight}
+  return <text ref={node} x={x} y={y} fontSize={size} fontFamily={font} fontWeight={weight}
     fill={fill} textAnchor={center ? "middle" : "start"} textLength={width || limit}
     lengthAdjust="spacingAndGlyphs" {...attrs}>
     {counter ? <tspan className="live-value" key={text}>{text}</tspan> : text}
@@ -55,17 +77,17 @@ export function ArtWindow({bounds, radius=0, outline = undefined, children}) {
 export function Gradients() {
   return <defs>
     {[
-      ["sea","#172334","#1d2a3a","#30495c"],
-      ["night","#101823","#202a35","#34424f"],
-      ["nightSmall","#0e1621","#1d2530","#30414f"],
-      ["warp","#1d2530","#25303c","#2b3845"],
-      ["warpRight","#28313e","#2e3c49","#354350"],
-      ["warp0","#1a222d","#1e2631","#222a37"],
-      ["warp1","#1e2631","#212936","#26303b"],
-      ["warp2","#242c39","#27313d","#2b3946"],
-      ["warp3","#293744","#2c3a47","#30414e"],
-      ["hydro","#19253a","#1f304b","#38638b"],
-      ["pyro","#232732","#2c292e","#633b34"],
+      ["sea","#071643","#0c3373","#14548a"],
+      ["night","#100d28","#20164a","#462577"],
+      ["nightSmall","#100d28","#20164a","#462577"],
+      ["warp","#100e23","#322356","#222347"],
+      ["warpRight","#231535","#362452","#191b39"],
+      ["warp0","#100e23","#322356","#222347"],
+      ["warp1","#231535","#362452","#191b39"],
+      ["warp2","#181130","#352466","#222347"],
+      ["warp3","#241a45","#352152","#191b39"],
+      ["hydro","#12599e","#092052","#277ab1"],
+      ["pyro","#682d45","#33132b","#953534"],
       ["plate","#232a33","#1f2730","#202934"],
       ["gold","#8d7246","#e4cb92","#b7a16d"],
       ["silver","#575858","#c8caca","#95969a"],

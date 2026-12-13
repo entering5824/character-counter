@@ -32,7 +32,7 @@ function OverlayIllustration() {
 
 export default function ObsOnboarding({ gameId, gameLabel, username, autoOpen = false }) {
   const storageKey = getStorageKey(username);
-  const [language, setLanguage] = useState("vi");
+  const [motion, setMotion] = useState("full");
   const [isOpen, setIsOpen] = useState(false);
   const completedRef = useRef(null);
   const [copyStatus, setCopyStatus] = useState("");
@@ -68,7 +68,7 @@ export default function ObsOnboarding({ gameId, gameLabel, username, autoOpen = 
     return () => window.clearTimeout(timer);
   }, [autoOpen, storageKey]);
 
-  const obsPath = buildObsPath(gameId, { owner: username }, { language });
+  const obsPath = buildObsPath(gameId, { owner: username }, { animate: motion === "full" ? undefined : motion });
   const obsUrl = `${window.location.origin}${obsPath}`;
 
   if (copyContext !== obsUrl) {
@@ -108,14 +108,15 @@ export default function ObsOnboarding({ gameId, gameLabel, username, autoOpen = 
               <div className="cc-onboarding-step__index">01</div>
               <h3 className="font-black text-white">{translate("Sao chép URL overlay")}</h3>
               <p className="mt-2 text-sm leading-6 text-[var(--cc-text-secondary)]">
-                {translate("Chọn ngôn ngữ hiển thị cho overlay")} {gameLabel}.
+                {gameLabel}
               </p>
               <label className="mt-3 flex items-center gap-3 text-sm font-semibold text-white">
-                {translate("Ngôn ngữ overlay")}
-                <select value={language} onChange={(event) => setLanguage(event.target.value)}
+                {translate("Hiệu ứng OBS")}
+                <select value={motion} onChange={event => setMotion(event.target.value)}
                   className="rounded-lg border border-white/20 bg-zinc-900 px-3 py-2">
-                  <option value="vi">Tiếng Việt</option>
-                  <option value="en">English</option>
+                  <option value="full">{translate("Đầy đủ")}</option>
+                  <option value="light">{translate("Nhẹ")}</option>
+                  <option value="0">{translate("Tắt")}</option>
                 </select>
               </label>
               <div className="cc-onboarding-url mt-4 break-all rounded-2xl border border-white/[0.08] bg-white/[0.035] px-3 py-2 font-mono text-xs">

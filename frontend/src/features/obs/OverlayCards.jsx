@@ -9,8 +9,8 @@ function Wish({item,gear,count,copies}) {
   const hot=item.slug==="arlecchino";
   const arch="M19 176V77a110 110 0 0 1 220 0V176Z";
   return <g fill="#ede8df">
-    <rect width="739" height="178" rx="10" fill={hot?"url(#pyro)":"url(#hydro)"} stroke="#b69c73" strokeWidth="2"/>
-    <Frame x={5} y={5} w={729} h={168} color="#786c5a" stroke={1}/>
+    <rect width="739" height="178" rx="10" fill={hot?"url(#pyro)":"url(#hydro)"} stroke="#ffdf83" strokeWidth="4"/>
+    <Frame x={5} y={5} w={729} h={168} color="#edc175" stroke={1}/>
     {[0,739].flatMap(x=>[0,178].map(y=><g key={x+"-"+y} transform={`translate(${x} ${y}) scale(${x?-1:1} ${y?-1:1})`}>
       <path d="M0 20Q0 0 9 0H20Q18 18 0 20" fill="#c6ac80"/><circle cx="7" cy="7" r="2" fill="#363440"/>
     </g>))}
@@ -24,16 +24,16 @@ function Wish({item,gear,count,copies}) {
       <Art game="gi" item={item} box={hot?[13,-36,232,274]:[14,-64,231,305]} fallbackBox={[11,-37,236,238]}/>
     </PortraitWindow>
     <path d={arch} fill="none" stroke="#bfa477"/>
-    <Star x={129} y={-39} size={12}/><Star x={13} y={73}/><Star x={245} y={73}/>
+    <Star x={129} y={-39} size={16} fill="#ffe28d"/><Star x={13} y={73}/><Star x={245} y={73}/>
     {gear&&<ArtWindow bounds={[495,-36,239,208]} radius={8}>
       <Art game="gi" item={gear} box={[478,-39,278,234]} fallbackBox={[505,-30,221,221]}/>
     </ArtWindow>}
-    <Label x={gear?372:487} center y={55} size={49} font="Cambria,serif" max={gear?238:442}>{item.name.toUpperCase()}</Label>
+    <Label x={gear?372:487} center y={55} size={53} font="Cambria,serif" max={gear?238:442}>{item.name.toUpperCase()}</Label>
     <path d={gear?"M256 68H487":"M256 68H710"} stroke="#917e64"/><Star x={259} y={68}/>
-    <Label x={gear?309:488} center y={154} size={93} counter fill={gold} max={106}>{count}</Label>
+    <Label x={gear?309:488} center y={158} size={106} counter fill="#ffe89c" max={106}>{count}</Label>
     {gear&&<>
       <Star x={372} y={119} size={10}/>
-      <Label x={436} center y={151} size={83} counter fill={gold} max={105}>{copies}</Label>
+      <Label x={436} center y={156} size={97} counter fill="#fff4cf" max={105}>{copies}</Label>
     </>}
   </g>;
 }
@@ -42,13 +42,12 @@ function Resonator({item,gear,count,copies,column}) {
   const first=item.slug==="shorekeeper";
   const mask="M5 -12H290L233 194H5Z";
   return <g fill="#e2e0db">
-    <rect y="-14" width="746" height="212" rx="11" fill={column?"url(#wine)":"url(#velvet)"} stroke="url(#brass)" strokeWidth="4"/>
+    <rect y="-14" width="746" height="212" rx="11" fill={column?"url(#wine)":"url(#velvet)"} stroke="#86bead" strokeWidth="3"/>
     <path d={mask} fill={first?"#847246":"#753f40"}/>
     <PortraitWindow game="ww" bounds={[5,-12,285,206]} outline={mask}>
       <Art game="ww" item={item} box={first?[-77,-47,429,284]:[-62,-36,427,277]} fallbackBox={[-38,-58,362,281]}/>
     </PortraitWindow>
-    <g transform="translate(0 -14)"><Corners w={746} h={212}/></g>
-    <path d="M290 -12L233 194M638 -12l10 9h80" stroke="#aa956d" fill="none" strokeWidth="2"/>
+    <path d="M290 -12L233 194M638 -12l10 9h80" stroke="#91d8c1" fill="none" strokeWidth="2"/>
     <Label x={300} y={37} size={37} max={430}>{first?"THE SHOREKEEPER":item.name.toUpperCase()}</Label>
     {(gear?[count,copies]:[count]).map((n,i)=><g key={i} transform={`translate(${i?368:260} 71)`}>
       <path d="M0 94L24 7Q26 0 35 0H117L90 94Z" fill={i?"url(#silver)":"url(#gold)"} stroke={i?"#ddd":"#ffe1a1"} strokeWidth="2"/>
@@ -56,7 +55,7 @@ function Resonator({item,gear,count,copies,column}) {
       <Label x={58} center y={i?68:70} counter size={i?58:63} max={76} fill="#222427">{n}</Label>
     </g>)}
     {gear&&<>
-      <rect x="491" y="49" width="243" height="140" rx="7" fill="#17171ba6" stroke="#686b70" strokeWidth="2"/>
+      <rect x="491" y="49" width="243" height="140" rx="7" fill="#011918a6" stroke="#477f79" strokeWidth="2"/>
       <Art game="ww" item={gear} box={first?[493,72,239,102]:[493,58,239,130]} fallbackBox={[493,50,239,139]}/>
     </>}
   </g>;
@@ -95,7 +94,7 @@ function Plate({x,y,w,h,n,size,warm = undefined}) {
     <Frame x={4} y={4} w={w-8} h={h-8} color="#777b7c" stroke={1} notch/>
     {warm&&<>
       <ellipse cx={w/2} cy={h/2} rx={w*.66} ry={h*.8} fill="url(#sunlight)" opacity=".55"/>
-      <Corners w={w} h={h} scale={.53}/>
+      <Corners game="hsr" w={w} h={h} scale={.4}/>
       {[0,w].map(x=><Star key={x} x={x} y={h/2} size={8} fill="#ffe8a7"/>)}
     </>}
     <Label x={w/2} center y={h/2+size*.36} size={size} max={w-22} counter>{n}</Label>
@@ -106,9 +105,9 @@ function Warp({item,gear,count,copies,column,dense:d}) {
   const w=d?321:762,h=d?180:234,r=d?76:114,c=d?85:130,top=d?-7:-16;
   const arch=`M${c-r} ${h}V${top+r}a${r} ${r} 0 0 1 ${2*r} 0V${h}Z`;
   return <>
-    <Frame x={1.5} y={d?.5:1.5} w={w-3} h={h-(d?1:3)} color="#878e97" bg={`url(#warp${d?column:column?"Right":""})`} notch stroke={2.4}/>
-    <Frame x={d?6:8} y={d?6:8} w={w-(d?12:16)} h={h-(d?12:16)} color="#59616a" notch stroke={1}/>
-    <Corners w={w} h={h} scale={d?.48:.86}/>
+    <Frame x={1.5} y={d?.5:1.5} w={w-3} h={h-(d?1:3)} color="#afa0e5" bg={`url(#warp${d?column:column?"Right":""})`} notch stroke={2.4}/>
+    <Frame x={d?6:8} y={d?6:8} w={w-(d?12:16)} h={h-(d?12:16)} color="#68588a" notch stroke={1}/>
+    <Corners game="hsr" w={w} h={h} scale={d?.48:.86}/>
     <path d={arch} fill="#10151c"/>
     <path d={arch} fill={column%2?"url(#scarlet)":"url(#jade)"} stroke={column%2?"#ff8860":"#79ffff"} strokeWidth="6" className="obs-aura"/>
     <PortraitWindow game="hsr" bounds={[c-r,top,2*r,h-top]} outline={arch}
@@ -116,7 +115,7 @@ function Warp({item,gear,count,copies,column,dense:d}) {
       <Art game="hsr" item={item} dense={d} box={d?[0,-10,170,193]:[19,-11,223,236]}
         fallbackBox={d?[1,-10,168,176]:[19,-10,222,230]}/>
     </PortraitWindow>
-    <path d={arch} stroke="#d3bb87" strokeWidth="3" fill="none"/>
+    <path d={arch} stroke="#d8d0ff" strokeWidth="3" fill="none"/>
     <Star x={c} y={top} size={10}/>
     <Label x={d?238:130} center y={d?39:215} size={d?24:29} max={d?139:210}>{item.name.toUpperCase()}</Label>
     {d?<Plate x={32} y={123} w={106} h={56} n={count} size={47} warm/>:
@@ -136,10 +135,10 @@ function CompactCard({game,item,gear,count,copies}) {
   const font=z?"Impact, sans-serif":g?"Cambria":"Arial";
   const weight=z?400:700;
   return <g fill={color}>
-    <rect width={322} height={180} rx={z?15:9} fill={z?"url(#ivory)":g?item.slug==="arlecchino"?"url(#pyro)":"url(#hydro)":"url(#velvet)"} stroke={z?"#ede4d4":g?"#bea278":"#5c6164"} strokeWidth={2}/>
+    <rect width={322} height={180} rx={z?15:9} fill={z?"url(#ivory)":g?item.slug==="arlecchino"?"url(#pyro)":"url(#hydro)":"url(#velvet)"} stroke={z?"#ede4d4":g?"#ffda7a":"#80beae"} strokeWidth={2}/>
     {g&&<Frame x={4} y={4} w={314} h={172} color="#998465" stroke={1}/>}
     <rect x={7} y={7} width={148} height={166} rx={g?38:8} fill={z?"#242322":"#181d24"}/>
-    <Corners w={322} h={180} scale={.46} signal={z}/>
+    {game!=="ww"&&<Corners game={game} w={322} h={180} scale={.46} signal={z}/>}
     <PortraitWindow game={game} bounds={[7,7,148,166]} radius={g?38:8}
       foreground={z&&<rect x={7} y={118} width={148} height={55} fill={count>0?accent:"#cbc4b6"}/>}>
       <Art game={game} item={item} box={game==="ww"?[-27,0,211,142]:[0,item.slug==="miyabi"?-27:-8,162,177]}

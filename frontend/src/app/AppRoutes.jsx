@@ -68,9 +68,10 @@ function RequireDashboardState() {
   );
 }
 
-function RequireValidGame() {
+function RequireValidGame({ overlay = false }) {
   const { game } = useParams();
   if (!isGameId(game)) {
+    if (overlay) return <div lang="en" role="status">Unsupported game</div>;
     return <InvalidGame />;
   }
   return <Outlet />;
@@ -102,7 +103,6 @@ function AdminHomeRedirect() {
 }
 
 function InvalidGame() {
-  const english = useLocation().pathname.toLowerCase().startsWith("/en/");
   const { isAuthenticated } = useAuth();
   const { game } = useParams();
   return (
@@ -110,19 +110,20 @@ function InvalidGame() {
       <main className="cc-panel-strong w-full max-w-xl p-8 text-center">
         <LanguageSwitch />
         <p className="cc-eyebrow">GAME ROUTE</p>
-        <h1 className="mt-3 text-3xl font-black">{english ? "Unsupported game" : translate("Game không được hỗ trợ")}</h1>
-        <p className="mt-3 text-[var(--cc-text-secondary)]">{english ? `Game “${game}” was not found.` : translate("Không tìm thấy game “{}” trong đường dẫn này.", game)}</p>
+        <h1 className="mt-3 text-3xl font-black">{translate("Game không được hỗ trợ")}</h1>
+        <p className="mt-3 text-[var(--cc-text-secondary)]">{translate("Không tìm thấy game “{}” trong đường dẫn này.", game)}</p>
         <Link className="cc-button-accent mt-6 inline-flex" to={isAuthenticated ? "/" : "/showcase"}>
-          {english ? (isAuthenticated ? "Home" : "Showcase") : (isAuthenticated ? translate("Về trang chủ") : translate("Về Showcase"))}
+          {isAuthenticated ? translate("Về trang chủ") : translate("Về Showcase")}
         </Link>
       </main>
     </div>
   );
 }
 
-function LegacyGameRedirect({ route }) {
-  const location = useLocation();
-  return <Navigate to={`${route}/zzz${location.search}`} replace />;
+function LegacyObsRedirect() {
+  const { game = "zzz" } = useParams();
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: `/obs/${encodeURIComponent(game)}`, search, hash }} replace />;
 }
 
 function LegacyPublicProfileRedirect() {
@@ -166,11 +167,10 @@ export default function AppRoutes() {
         <Route path="/u/:owner" element={<LegacyPublicProfileRedirect />} />
         <Route path="/u/:owner/:game" element={<RebuiltPublicApp />} />
 
-        <Route path="/en/obs" element={<LegacyGameRedirect route="/en/obs" />} />
-        <Route path="/obs" element={<LegacyGameRedirect route="/obs" />} />
-        <Route element={<RequireValidGame />}>
-          <Route path="/en/obs/:game" element={<LazyPage label="Loading OBS overlay…"><ObsPage language="en" /></LazyPage>} />
-          <Route path="/obs/:game" element={<LazyPage label={translate("Đang tải Overlay OBS…")}><ObsPage /></LazyPage>} />
+        <Route path="/en/obs/:game?" element={<LegacyObsRedirect />} />
+        <Route path="/obs" element={<LegacyObsRedirect />} />
+        <Route element={<RequireValidGame overlay />}>
+          <Route path="/obs/:game" element={<LazyPage label="Loading OBS overlay…"><ObsPage /></LazyPage>} />
         </Route>
 
         <Route element={<RequireAuth />}>
