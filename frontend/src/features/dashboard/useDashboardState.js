@@ -161,6 +161,7 @@ export function useScores(requestedGameId) {
   const queueScopeKey = getCounterMutationScopeKey(queueScope);
   const snapshotScope = useMemo(() => ({ owner: user?.id || user?.username, game: gameId, counterId: "default" }), [gameId, user?.id, user?.username]);
   const scopeKey = scoreSnapshotKey(snapshotScope);
+  const resetSignal = `cc:reset:${scopeKey}`;
   const readScores = useCallback(() => normalizeScores(gameId, readScoreSnapshot(snapshotScope)), [gameId, snapshotScope]);
   const [state, setState] = useState(() => ({ gameId, scopeKey, value: readScores() }));
   const stateRef = useRef(state);
@@ -169,6 +170,7 @@ export function useScores(requestedGameId) {
   const [queueVersion, setQueueVersion] = useState(0);
   const [hydrationAttempt, setHydrationAttempt] = useState(0);
   const [syncFailure, setSyncFailure] = useState(null);
+  const retryState = useRef(new Map());
   // Only use a revision that describes the scores shown in this account/game.
   const revisionRef = useRef(null);
   const flushingRef = useRef(false);
@@ -255,6 +257,10 @@ export function useScores(requestedGameId) {
       setQueueVersion((version) => version + 1);
     };
     const unsubscribe = subscribeCounterMutationQueue(queueScope, refreshQueue);
+    const onReset = (event) => {
+      if (event.key === resetSignal) setHydrationAttempt(n => n + 1);
+    };
+    window.addEventListener("storage", onReset);
     const onOnline = () => {
       setHydrationAttempt((attempt) => attempt + 1);
       refreshQueue();
@@ -263,9 +269,19 @@ export function useScores(requestedGameId) {
     refreshQueue();
     return () => {
       unsubscribe();
+      window.removeEventListener("storage", onReset);
       window.removeEventListener("online", onOnline);
     };
-  }, [queueScope, queueScopeKey]);
+  }, [queueScope, queueScopeKey, resetSignal]);
+
+  // Queue notifications and hydration can both restart a drain. Keep the
+  // backoff on the failed item so new clicks cannot bypass it.
+  useEffect(() => {
+    const retry = retryState.current.get(scopeKey);
+    if (!retry || !Number.isFinite(retry.until)) return;
+    const timer = setTimeout(() => setQueueVersion(v => v + 1), Math.max(0, retry.until - Date.now()));
+    return () => clearTimeout(timer);
+  }, [scopeKey, syncFailure]);
 
   const flushQueue = useCallback(() => {
     if (flushPromiseRef.current) return flushPromiseRef.current;
@@ -283,7 +299,17 @@ export function useScores(requestedGameId) {
       queueMicrotask(() => { if (activeScopeRef.current === scopeKey) setSyncFailure({ scopeKey, status: 0, storage: true }); });
       return Promise.resolve();
     }
-    if (initialQueue.length === 0) return Promise.resolve();
+    const failed = retryState.current.get(scopeKey);
+    if (failed && failed.id !== initialQueue[0]?.clientMutationId) {
+      retryState.current.delete(scopeKey);
+      setSyncFailure(null);
+    }
+    if (!initialQueue.length) return Promise.resolve();
+    if (failed?.id === initialQueue[0].clientMutationId && failed.until > Date.now()) {
+      // Restore the retry button when returning from another game.
+      setSyncFailure(current => current?.scopeKey === scopeKey ? current : { scopeKey, status: failed.status });
+      return Promise.resolve();
+    }
 
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       queueMicrotask(() => { if (activeScopeRef.current === scopeKey && navigator.onLine === false) setSyncFailure({ scopeKey, status: 0 }); });
@@ -308,6 +334,7 @@ export function useScores(requestedGameId) {
             clientMutationId: mutation.clientMutationId,
           });
           removeCounterMutation(queueScope, mutation.clientMutationId);
+          retryState.current.delete(scopeKey);
           if (revisionRef.current?.scopeKey === scopeKey) {
             const current = revisionRef.current.value;
             // A gap can represent another device's edit. Do not use that
@@ -322,8 +349,15 @@ export function useScores(requestedGameId) {
           }
           setSyncFailure(null);
         } catch (error) {
-          setSyncFailure({ scopeKey, status: Number(error?.status ?? 0) });
-          setHydrationAttempt(v => v + 1);
+          const status = Number(error?.status ?? 0);
+          const transient = [0, 408, 409, 429].includes(status) || status >= 500;
+          const attempts = (retryState.current.get(scopeKey)?.attempts ?? 0) + 1;
+          const until = transient && attempts <= 3 ? Date.now() + 1000 * 2 ** (attempts - 1) : Infinity;
+          retryState.current.set(scopeKey, { id: mutation.clientMutationId, attempts, until, status });
+          if (activeScopeRef.current === scopeKey) {
+            setSyncFailure({ scopeKey, status });
+            setHydrationAttempt(v => v + 1);
+          }
           break;
         }
       }
@@ -403,6 +437,9 @@ export function useScores(requestedGameId) {
         owner: queueScope.owner, scope: resetScope, keys: resetScope === "selection" ? keys : undefined, expectedRevision, clientMutationId: createMutationId(),
       });
       if (!response?.ok || response.revision !== expectedRevision + 1) throw new Error("Invalid reset response");
+      // Reset bypasses the mutation queue, so other tabs need a separate signal.
+      try { localStorage.setItem(resetSignal, String(response.revision)); }
+      catch { /* The server has already committed the reset. */ }
     } catch (error) {
       if (isCurrent()) setHydrationAttempt(n => n + 1);
       throw new Error(error?.status === 409
@@ -420,13 +457,18 @@ export function useScores(requestedGameId) {
       writeScoreSnapshot(snapshotScope, value);
     }
     return { previous, next: value };
-  }, [gameId, hydratedGameId, isAuthenticated, queueScope, scopeKey, snapshotScope, user?.username, writableGameId, flushQueue]);
+  }, [gameId, hydratedGameId, isAuthenticated, queueScope, scopeKey, snapshotScope, user?.username, writableGameId, flushQueue, resetSignal]);
 
   const pendingState = useMemo(() => {
     void queueVersion;
     try { return { count: user?.username ? readCounterMutationQueue(queueScope).length : 0, unreadable: false }; }
     catch { return { count: 0, unreadable: true }; }
   }, [queueScope, queueVersion, user?.username]);
-  const retryPending = useCallback(() => { setSyncFailure(null); setHydrationAttempt((version) => version + 1); setQueueVersion((version) => version + 1); }, []);
+  const retryPending = useCallback(() => {
+    retryState.current.delete(scopeKey);
+    setSyncFailure(null);
+    setHydrationAttempt(v => v + 1);
+    setQueueVersion(v => v + 1);
+  }, [scopeKey]);
   return [state.scopeKey === scopeKey ? state.value : readScores(), setScores, resetServerScores, { pendingCount: pendingState.count, failed: pendingState.unreadable || syncFailure?.scopeKey === scopeKey, storageFailure: pendingState.unreadable || (syncFailure?.scopeKey === scopeKey && syncFailure.storage), retry: retryPending }];
 }

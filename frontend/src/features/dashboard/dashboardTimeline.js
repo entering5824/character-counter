@@ -107,6 +107,7 @@ export function recordDashboardAction(scope, timeline, input) {
     action.groupKey
     && previous?.groupKey === action.groupKey
     && previous.type === action.type
+    && previous.after[action.meta.key] === action.before[action.meta.key]
     && actionTime - previousTime >= 0
     && actionTime - previousTime <= GROUP_WINDOW_MS,
   );

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { applyScoreDelta } from "@/shared/lib/scoreUtils.js";
+import { diffScoreMutations } from "./counterMutationQueue.js";
 import {
   clearDashboardTimeline,
   readDashboardTimeline,
@@ -34,21 +36,25 @@ export function useDashboardTimeline({ scope, setScores }) {
     return next.past.at(-1) || null;
   }, [commitTimeline, getCurrentTimeline, scope]);
 
-  const undo = useCallback(() => {
-    const result = undoDashboardTimeline(scope, getCurrentTimeline());
-    if (!result.action || !result.scores) return null;
-    commitTimeline(result.timeline);
-    setScores(result.scores);
-    return result.action;
+  const replay = useCallback((direction) => {
+    const history = getCurrentTimeline();
+    const action = (direction < 0 ? history.past : history.future).at(-1);
+    if (!action) return null;
+    // Rebase only this action's changes onto the latest server/queued scores.
+    const changes = diffScoreMutations(action.before, action.after)
+      .filter(({ key }) => action.type !== "score" || !action.meta.key || key === action.meta.key);
+    const applied = setScores(current => changes.reduce(
+      (scores, { key, delta }) => applyScoreDelta(scope.game, scores, key, direction * delta),
+      current,
+    ));
+    if (!applied) return null;
+    const move = direction < 0 ? undoDashboardTimeline : redoDashboardTimeline;
+    commitTimeline(move(scope, history).timeline);
+    return action;
   }, [commitTimeline, getCurrentTimeline, scope, setScores]);
 
-  const redo = useCallback(() => {
-    const result = redoDashboardTimeline(scope, getCurrentTimeline());
-    if (!result.action || !result.scores) return null;
-    commitTimeline(result.timeline);
-    setScores(result.scores);
-    return result.action;
-  }, [commitTimeline, getCurrentTimeline, scope, setScores]);
+  const undo = useCallback(() => replay(-1), [replay]);
+  const redo = useCallback(() => replay(1), [replay]);
 
   const restore = useCallback((currentScores, targetScores, meta = {}) => {
     const action = record(currentScores, targetScores, {

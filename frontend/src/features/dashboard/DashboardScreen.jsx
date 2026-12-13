@@ -235,10 +235,10 @@ export default function DashboardScreen() {
   useEffect(() => {
     const shortcuts = preferences.keyboardShortcuts;
     const onKeyDown = (event) => {
-      if (resetBusy || confirmReset?.gameId === gameId) return;
+      if (event.repeat || event.isComposing || event.defaultPrevented || resetBusy || confirmReset?.gameId === gameId) return;
       const target = event.target;
-      if (target instanceof HTMLElement && (target.matches("input, textarea, select, button, [contenteditable='true']") || target.isContentEditable)) return;
-      if (event.ctrlKey || event.metaKey) return;
+      if (target instanceof HTMLElement && (target.closest("input, textarea, select, [role='dialog'], [role='textbox']") || target.isContentEditable)) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
       const key = event.key.toLowerCase();
       if (key === shortcuts.win) updateScore("win", 1);
       if (key === shortcuts.lose) updateScore("lose", 1);
