@@ -37,7 +37,6 @@ export default {
   "Tạo Browser Source ở 1920×1080, dán URL và để overlay tự co theo canvas. Overlay tự điều chỉnh theo kích thước nguồn và số nhân vật.": "Create a 1920×1080 Browser Source and paste the URL. The overlay adapts to the source size and number of characters.",
   "Xem overlay ở tab mới →": "Open overlay in a new tab →",
   "Mở lại hướng dẫn trong mục Công cụ trên bảng đếm.": "Reopen this guide from Tools on the dashboard.",
-  "Hướng dẫn OBS": "OBS guide",
   "Vào trang chủ": "Go to dashboard",
   "Danh sách nhân vật đã thay đổi ở phiên khác. Vui lòng tải lại trang trước khi lưu lại lựa chọn.": "The roster changed in another session. Reload before saving your selection.",
   "Đăng nhập lại để đồng bộ thao tác đặt lại.": "Sign in again to sync the reset.",

@@ -4,9 +4,7 @@ import { lazy, Suspense } from "react";
 import { Link, Navigate, Outlet, Routes, Route, useLocation, useParams } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthProvider.jsx";
 import { PRIVATE_CAPABILITIES } from "@/shared/lib/privateAccess.js";
-import { isGameId, getGameConfig } from "@/shared/lib/games/registry.js";
-import ObsOnboarding from "@/features/obs/ObsOnboarding.jsx";
-import { useGame } from "@/shared/lib/games/GameContext.jsx";
+import { isGameId } from "@/shared/lib/games/registry.js";
 import DashboardStateProvider from "@/features/dashboard/DashboardStateProvider.jsx";
 import RebuiltPublicApp from "../features/public/PublicApp.jsx";
 
@@ -131,14 +129,6 @@ function LegacyPublicProfileRedirect() {
   return <Navigate to={`/u/${encodeURIComponent(owner ?? "")}/zzz`} replace />;
 }
 
-function GlobalObsOnboarding() {
-  const { user, authReady } = useAuth();
-  const { gameId } = useGame();
-  const location = useLocation();
-  if (!authReady || !user) return null;
-  return <ObsOnboarding gameId={gameId} gameLabel={getGameConfig(gameId).label} username={user?.username} autoOpen={location.pathname === "/"} />;
-}
-
 function NotFound() {
   const { isAuthenticated } = useAuth();
   return (
@@ -159,7 +149,6 @@ function NotFound() {
 export default function AppRoutes() {
   return (
     <>
-      <GlobalObsOnboarding />
       <Routes>
         <Route path="/login" element={<LazyPage label={translate("Đang tải đăng nhập…")}><LoginPage /></LazyPage>} />
         <Route path="/register" element={<LazyPage label={translate("Đang tải đăng ký…")}><RegisterPage /></LazyPage>} />
