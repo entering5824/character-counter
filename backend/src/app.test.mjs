@@ -22,7 +22,7 @@ function fixture() {
 }
 
 async function withServer(users, callback) {
-  const app = createApp({ users, sessionSecret: secret });
+  const app = createApp({ users, sessionSecret: secret, securityStore: { async charge() { return { allowed: true }; } } });
   const server = await new Promise((resolve) => { const instance = app.listen(0, "127.0.0.1", () => resolve(instance)); });
   try { await callback(`http://127.0.0.1:${server.address().port}`); }
   finally { await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())); }
@@ -83,10 +83,12 @@ test("public registration creates only ordinary users and rejects reserved or du
     if (rows.has(user.username)) throw Object.assign(new Error("duplicate"), { code: 11000 });
     rows.set(user.username, user); return "new-id";
   } } });
-  const app = createApp({ users: fixture().users, accounts, sessionSecret: secret });
+  const store = { async charge() { return { allowed: true }; }, async claimToken() { return true; } };
+  const app = createApp({ users: fixture().users, accounts, sessionSecret: secret, registration: { enabled: true, store, secret: "test", hostnames: ["example.test"], verifyFetch: async () => ({ ok: true, json: async () => ({ success: true, action: "register", hostname: "example.test" }) }), log: () => {} } });
   const server = await new Promise((resolve) => { const instance = app.listen(0, "127.0.0.1", () => resolve(instance)); });
   const base = `http://127.0.0.1:${server.address().port}`;
-  const post = (payload) => fetch(`${base}/api/auth/register`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+  let token = 0;
+  const post = (payload) => fetch(`${base}/api/auth/register`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...payload, turnstileToken: String(++token) }) });
   try {
     const created = await post({ username: "newuser", password: "password123", role: "admin" });
     assert.equal(created.status, 201);

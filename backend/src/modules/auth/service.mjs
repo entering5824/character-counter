@@ -3,10 +3,12 @@ import { hashPasswordString, isPasswordHashString, verifyLegacyPassword, verifyP
 function invalidCredentials() {
   return Object.assign(new Error("invalid credentials"), { status: 401 });
 }
+// Fixed, non-secret dummy credential equalizes the dominant work for absent users.
+const dummyCredential = { algorithm: "scrypt-v1", salt: "AAAAAAAAAAAAAAAAAAAAAA", digest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" };
 
 // The repository must atomically replace the exact legacy password it read.
 // Concurrent password changes must never authorize a session for the old value.
-export function createAuthenticationService({ users, issueSession, serializeUser }) {
+export function createAuthenticationService({ users, issueSession, serializeUser, allowLegacy = true }) {
   return {
     async login(input) {
       const username = typeof input?.username === "string" ? input.username.trim() : "";
@@ -15,10 +17,12 @@ export function createAuthenticationService({ users, issueSession, serializeUser
         throw Object.assign(new Error("invalid login input"), { status: 400 });
       }
       let user = await users.findByUsername(username);
-      if (!user || user.active === false) throw invalidCredentials();
+      if (!user || user.active === false) { await verifyPassword(password, dummyCredential); throw invalidCredentials(); }
       if (user.credential || isPasswordHashString(user.password)) {
         if (!await verifyPassword(password, user.credential || user.password)) throw invalidCredentials();
       } else {
+        if (!allowLegacy) { await verifyPassword(password, dummyCredential); throw invalidCredentials(); }
+        await verifyPassword(password, dummyCredential);
         if (!verifyLegacyPassword(password, user.password)) throw invalidCredentials();
         const hashedPassword = await hashPasswordString(password);
         const expectedPassword = user.password;

@@ -20,7 +20,8 @@ import { createManagementRepository, createManagementService } from "./modules/m
 import { createAccountsRepository, createAccountsService } from "./modules/management/accounts.mjs";
 import { createBackupService } from "./modules/management/backup.mjs";
 import { createPublicRepository, createPublicService } from "./modules/public/public.mjs";
-import { ensureRuntimeIndexes } from "./db/indexes.mjs";
+import { ensureIndex, ensureRuntimeIndexes } from "./db/indexes.mjs";
+import { createSecurityStore } from "./modules/auth/security-store.mjs";
 
 // Explicit settings prevent accidentally connecting the incomplete rebuild to
 // the database configured for the running application.
@@ -77,7 +78,13 @@ try {
   const staticRoot = integrated ? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../dist") : "";
   const proxySetting = process.env.TRUST_PROXY || "";
   const trustProxy = /^\d+$/.test(proxySetting) ? Number(proxySetting) : (proxySetting || false);
-  const app = createApp({ users: createUsersRepository(db.collection("users")), readModel, counters, adminCatalog, catalogImport, catalogBulk, roster, assets, management, accounts, backup, operations: createOperations(db, destination, live), publicService, sessionSecret: secret, sessionTtlSeconds: Number(process.env.SESSION_TTL_SECONDS || 28800), bodyLimit: process.env.REQUEST_BODY_LIMIT || "2mb", staticRoot, complete: integrated, trustProxy, readiness: () => db.command({ ping: 1 }, { timeoutMS: 3000 }) });
+  const securityCollection = db.collection("security_state", { writeConcern: { w: "majority", wtimeoutMS: 2000 } });
+  await ensureIndex(securityCollection, { expiresAt: 1 }, { expireAfterSeconds: 0 });
+  const securityStore = createSecurityStore(securityCollection);
+  const threshold = Number(process.env.REGISTRATION_SPIKE_THRESHOLD || 50);
+  if (!Number.isInteger(threshold) || threshold < 1 || threshold > 200) throw new Error("Invalid REGISTRATION_SPIKE_THRESHOLD");
+  const registration = { enabled: process.env.REGISTRATION_ENABLED === "1", spikeThreshold: threshold, secret: process.env.TURNSTILE_SECRET_KEY || "", hostnames: (process.env.TURNSTILE_HOSTNAMES || "").split(",").map((value) => value.trim()).filter(Boolean) };
+  const app = createApp({ users: createUsersRepository(db.collection("users")), readModel, counters, adminCatalog, catalogImport, catalogBulk, roster, assets, management, accounts, backup, operations: createOperations(db, destination, live), publicService, sessionSecret: secret, sessionTtlSeconds: Number(process.env.SESSION_TTL_SECONDS || 28800), bodyLimit: process.env.REQUEST_BODY_LIMIT || "2mb", staticRoot, complete: integrated, trustProxy, registration, securityStore, allowLegacyPasswords: process.env.ALLOW_LEGACY_PASSWORDS !== "0", readiness: () => db.command({ ping: 1 }, { timeoutMS: 3000 }) });
   const host = integrated && !localOnly ? "0.0.0.0" : "127.0.0.1";
   server = app.listen(port, host, () => console.log(`[rebuild] listening on http://${host}:${port}`));
 } catch (error) {

@@ -13,6 +13,17 @@ test("password hashes are salted, verify correctly, and reject malformed records
   assert.equal(await verifyPassword("correct horse", { ...first, digest: "bad" }), false);
 });
 
+test("scrypt work is bounded without an unbounded queue", async () => {
+  const results = await Promise.allSettled(Array.from({ length: 8 }, () => hashPassword("test-password")));
+  assert.equal(results.filter((result) => result.status === "fulfilled").length, 4);
+  assert.equal(results.filter((result) => result.status === "rejected" && result.reason.status === 503).length, 4);
+});
+
+test("legacy login can be disabled after migration", async () => {
+  const auth = createAuthenticationService({ users: { findByUsername: async () => ({ username: "alice", password: "legacy", active: true }) }, allowLegacy: false, serializeUser: (user) => user, issueSession: () => "must-not-issue" });
+  await assert.rejects(auth.login({ username: "alice", password: "legacy" }), { status: 401 });
+});
+
 test("legacy login stores a versioned scrypt string in the existing password field", async () => {
   let record = { username: "alice", password: "legacy", active: true, sessionVersion: 2 };
   const auth = createAuthenticationService({

@@ -1,4 +1,6 @@
 export default {
+  "Vui lòng hoàn tất xác minh bảo mật.": "Please complete the security verification.",
+  "Đăng ký tạm thời không khả dụng.": "Registration is temporarily unavailable.",
   "Vũ khí": "Weapon",
   "Nón Ánh Sáng": "Light Cone",
   "Ứng dụng gặp lỗi hiển thị": "Something went wrong",

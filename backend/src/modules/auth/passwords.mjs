@@ -1,7 +1,17 @@
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 
-const scrypt = promisify(scryptCallback);
+const derive = promisify(scryptCallback);
+let running = 0;
+async function scrypt(password, salt, length) {
+  if (running >= 4) {
+    console.warn(JSON.stringify({ event: "authentication_security", reason: "hash_saturation", time: new Date().toISOString() }));
+    throw Object.assign(new Error("authentication temporarily busy"), { status: 503 });
+  }
+  running++;
+  try { return await derive(password, salt, length); }
+  finally { running--; }
+}
 const FORMAT = "scrypt-v1";
 const KEY_LENGTH = 64;
 const STORED_PREFIX = `${FORMAT}$`;

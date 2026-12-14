@@ -5,6 +5,8 @@ import { registerRosterRoutes } from "./http/roster-routes.mjs";
 import { registerCountersRoutes } from "./http/counters-routes.mjs";
 import { createAuthenticationService } from "./modules/auth/service.mjs";
 import { createSessionCodec, serializeUser } from "./modules/auth/sessions.mjs";
+import { createRegistrationGuard } from "./modules/auth/registration-guard.mjs";
+import { createLoginGuard } from "./modules/auth/login-guard.mjs";
 
 // Dependencies are supplied explicitly so the rebuilt HTTP application can be
 // exercised without connecting to, or writing to, the existing database.
@@ -29,11 +31,17 @@ export function createApp({
   complete = false,
   readiness = undefined,
   trustProxy = /** @type {boolean | number | string} */ (false),
+  registration = /** @type {any} */ ({}),
+  securityStore = undefined,
+  allowLegacyPasswords = true,
 }) {
   const app = express();
   const sessions = createSessionCodec({ secret: sessionSecret, ttlSeconds: sessionTtlSeconds });
-  const auth = createAuthenticationService({ users, issueSession: sessions.issue, serializeUser });
+  const auth = createAuthenticationService({ users, issueSession: sessions.issue, serializeUser, allowLegacy: allowLegacyPasswords });
+  const registrationGuard = createRegistrationGuard({ ...registration, store: securityStore || registration.store });
+  const loginGuard = securityStore ? createLoginGuard({ store: securityStore }) : (_req, res) => res.status(503).json({ error: "login temporarily unavailable" });
   app.disable("x-powered-by");
+  app.use((_req, res, next) => { res.set("X-Content-Type-Options", "nosniff"); res.set("Referrer-Policy", "strict-origin-when-cross-origin"); next(); });
   if (trustProxy) app.set("trust proxy", trustProxy);
   app.use("/api", (_req, res, next) => { res.set("cache-control", "no-store"); next(); });
 
@@ -84,14 +92,18 @@ export function createApp({
     try { if (readiness) await readiness(); res.json({ ok: true }); }
     catch { res.status(503).json({ ok: false }); }
   });
-  app.post("/api/auth/login", async (req, res, next) => {
+  app.post("/api/auth/login", loginGuard, async (req, res, next) => {
     try { res.json(await auth.login(req.body || {})); } catch (error) { next(error); }
   });
-  app.post("/api/auth/register", async (req, res, next) => {
+  app.post("/api/auth/register", (req, res, next) => accounts ? registrationGuard(req, res, next) : res.status(503).json({ error: "registration unavailable" }), async (req, res, next) => {
     if (!accounts) return res.status(503).json({ error: "registration unavailable" });
     const username = typeof req.body?.username === "string" ? req.body.username.trim() : "";
-    if (username.toLowerCase() === "hxrmtgenter") return res.status(409).json({ error: "username unavailable" });
-    try { res.status(201).json(await accounts.create({ username, password: req.body?.password, role: "user" })); } catch (error) { next(error); }
+    try {
+      if (username.toLowerCase() === "hxrmtgenter") return res.status(409).json({ error: "username unavailable" });
+      const result = await accounts.create({ username, password: req.body?.password, role: "user" });
+      console.info(JSON.stringify({ event: "registration_security", reason: "created", time: new Date().toISOString() }));
+      res.status(201).json(result);
+    } catch (error) { next(error); } finally { req.releaseRegistrationSlot(); }
   });
   app.get("/api/auth/session", requireUser, (req, res) => res.json({ user: serializeUser(req.user) }));
   app.post("/api/auth/logout", requireUser, async (req, res, next) => {

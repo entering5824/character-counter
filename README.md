@@ -55,7 +55,7 @@ PORT=8787
 
 `MONGODB_URI` và `SESSION_SECRET` là bắt buộc; secret phải có ít nhất 32 ký tự. `MONGODB_DB` mặc định là `GachaCounter`, `PORT` mặc định là `8787`. Có thể cấu hình thêm `SESSION_TTL_SECONDS` (mặc định 28800 giây) và `REQUEST_BODY_LIMIT` (mặc định `2mb`). `SUPABASE_SECRET_KEY` cũng được hỗ trợ thay cho `SUPABASE_SERVICE_ROLE_KEY`. Không đưa `.env` hoặc khóa server vào Git; các biến `VITE_` được đưa vào frontend khi build và không được chứa bí mật.
 
-Cấu hình TRUST_PROXY theo proxy thực tế. Ứng dụng không giới hạn tần suất đăng nhập hay API. /ready kiểm tra MongoDB. Restore thu hồi phiên hiện tại.
+Cấu hình TRUST_PROXY theo proxy thực tế. Đăng ký cần Turnstile; đăng ký và đăng nhập dùng giới hạn chia sẻ qua MongoDB. Xem [đánh giá bảo mật đăng ký](docs/registration-security.md) trước khi triển khai. /ready kiểm tra MongoDB. Restore thu hồi phiên hiện tại.
 
 ### 3. Chuẩn bị MongoDB
 

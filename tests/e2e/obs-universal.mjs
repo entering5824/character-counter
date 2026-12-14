@@ -83,7 +83,7 @@ try {
   await page.route("**/api/characters?*", route => route.fulfill({ json: {
     limited: roster.slice(0, 12), standard: roster.slice(12),
   } }));
-  await page.route("**/api/state?*", route => route.fulfill({ json: {
+  await page.route("**/api/state", route => route.fulfill({ json: {
     main: { selected: roster.map(item => item.slug), scores: pulls },
   } }));
   await page.setViewportSize({ width: 1920, height: 1080 });
@@ -99,7 +99,7 @@ try {
     assert.ok(!i || bounds.top > rows[i-1].bounds.bottom);
   });
   await page.unroute("**/api/characters?*");
-  await page.unroute("**/api/state?*");
+  await page.unroute("**/api/state");
   await page.setViewportSize({ width: 1280, height: 720 });
   for (const prefix of ["/en/obs", "/obs"]) {
     await page.goto(origin + prefix + "?owner=demo&animate=light#preview");

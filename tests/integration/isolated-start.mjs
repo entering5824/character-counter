@@ -27,7 +27,7 @@ try {
   api = spawn(process.execPath,[resolve("backend/src/start.mjs")],{cwd:dir,env,windowsHide:true,stdio:["ignore","pipe","inherit"]});
   await Promise.race([once(api.stdout,"data"),once(api,"exit").then(()=>{throw Error("Startup failed")})]);
   const names = async () => (await db.listCollections().toArray()).map(c=>c.name).sort();
-  assert.deepEqual(await names(),["characters","scores","users"]);
+  assert.deepEqual(await names(),["characters","scores","security_state","users"]);
   assert((await db.collection("scores").indexes()).some(i=>i.unique && Object.keys(i.key).join() === "userId,game,counterId"));
   await db.collection("users").insertOne({username:"fixture",role:"admin",active:true});
   const score = { userId:new ObjectId(),game:"zzz",counterId:"default",characterScores:{ historical:2 },equipmentScores:{ unknown:1 } };
@@ -46,7 +46,7 @@ try {
   env.APPROVED_PLAN_SHA256=createHash("sha256").update(await readFile(plan)).digest("hex");
   env.VERIFIED_BACKUP_SHA256=backup.sha256;
   run("apply");
-  assert.deepEqual(await names(),["characters","scores","users"]);
+  assert.deepEqual(await names(),["characters","scores","security_state","users"]);
   run("rollback");
   assert.equal(await db.collection("app_meta").countDocuments(),1);
   // Exercise Render's compatibility entry point against this replica only.
