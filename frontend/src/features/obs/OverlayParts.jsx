@@ -5,7 +5,7 @@ const artwork = new Set(illustrations);
 
 // Coordinates and text metrics are in source pixels. A single outer viewBox
 // scales artwork, borders and type together when the OBS source is resized.
-export function Label({ x, y, size, width = undefined, max = undefined, fill = undefined, center = undefined, children, weight = 700, font = undefined, counter = undefined, ...attrs }) {
+export function Label({ x, y, size, width = undefined, max = undefined, fill = undefined, center = undefined, children, weight = 700, font = undefined, counter = undefined, "data-obs-role": obsRole = undefined, ...attrs }) {
   const text = String(children);
   const node = useRef(null);
   const previous = useRef(text);
@@ -29,9 +29,33 @@ export function Label({ x, y, size, width = undefined, max = undefined, fill = u
     ], { duration: light ? 180 : 300, easing: "ease-out" });
     return () => { roll.cancel(); flash?.cancel(); };
   }, [text, counter]);
-  const limit = max && Math.min(max, text.length * size * .57);
+  // Measure the actual glyphs, not an estimated character width. Never stretch
+  // short values; only fit text that would overflow its allocated space.
+  const limit = width ?? max;
+  useLayoutEffect(() => {
+    const el = node.current;
+    if (!el) return;
+    let active = true;
+    const fit = () => {
+      if (!active || !el.isConnected) return;
+      el.removeAttribute("textLength");
+      if (!(limit > 0)) return;
+      const natural = el.getComputedTextLength();
+      if (Number.isFinite(natural) && natural > limit) {
+        el.setAttribute("textLength", String(limit));
+      }
+    };
+    fit();
+    const fonts = document.fonts;
+    fonts?.addEventListener("loadingdone", fit);
+    if (fonts?.status === "loading") fonts.ready.then(fit);
+    return () => {
+      active = false;
+      fonts?.removeEventListener("loadingdone", fit);
+    };
+  }, [text, limit, size, font, weight, counter, obsRole]);
   return <text ref={node} x={x} y={y} fontSize={size} fontFamily={font} fontWeight={weight}
-    fill={fill} textAnchor={center ? "middle" : "start"} textLength={width || limit}
+    fill={fill} textAnchor={center ? "middle" : "start"} data-obs-type={counter ? "number" : "label"} data-obs-role={obsRole}
     lengthAdjust="spacingAndGlyphs" {...attrs}>
     {counter ? <tspan className="live-value" key={text}>{text}</tspan> : text}
   </text>;

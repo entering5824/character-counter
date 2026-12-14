@@ -134,7 +134,7 @@ function Signal({values,left,scores,notice,motion}) {
         <rect width={width-9} height={98} rx={13} fill="url(#screenDots)"/>
         <path className="cc-ecg" pathLength="100" d="M109 52H146L151 46L156 59L163 31L170 72L177 43L182 52H216" fill="none" stroke="#ffe88b" strokeWidth="2.5" opacity={String(values[i]).length>1?.22:.85}/>
       </>}
-      <Label x={22} y={65} size={43} weight={400} width={[75,91,89][i]} fill="#eee7d5">{label}</Label>
+      <Label data-obs-role="stat-label" data-obs-stat={["win","lose","rate"][i]} x={22} y={65} size={40} weight={400} width={[75,91,89][i]} fill="#eee7d5">{label}</Label>
       <Label counter data-stat={["win","lose","rate"][i]} x={width-23} y={85} size={92} weight={400} textAnchor="end"
         width={Math.min(width-168,String(values[i]).length*(i===2?46:44))} fill={i===1?"#eee8d9":"#050505"}>{values[i]}</Label>
     </g>)}
@@ -168,7 +168,7 @@ export default function OverlayHeader({game,scores,rate,notice,motion}) {
         <StatPanel game={game}/>
         {labels.map((label,i)=><g key={label} transform={`translate(${left+i*width} 0)`} fill={palettes[game][i]}>
           {i>0&&<Divider game={game}/>}
-          <Label x={width*.245} center y={92} size={gi?43:39} width={i===0?85:108} fill={gi?"#fff2ce":undefined}>{label}</Label>
+          <Label data-obs-role="stat-label" data-obs-stat={["win","lose","rate"][i]} x={width*.245} center y={92} size={i===2?33:gi||warp?39:33} width={i===0?85:108} fill={gi?"#fff2ce":undefined}>{label}</Label>
           <Label center counter data-stat={["win","lose","rate"][i]} x={width*(i===2?.7:.68)} y={78+(i===2?74:size)*.36} size={i===2?74:size} max={width*.46}
             className={i===2&&game!=="ww"?"obs-glint":""}>{values[i]}</Label>
         </g>)}

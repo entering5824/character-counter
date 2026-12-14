@@ -11,7 +11,7 @@ const metals = {
 };
 const lights = {sunlight:"#ffcb6a", frost:"#78ceff", jade:"#52f5ee", scarlet:"#ff4545", fire:"#ff6719"};
 
-function Finishes() {
+export function Finishes() {
   return <defs>
     {Object.entries(metals).map(([id,colors])=>
       <linearGradient key={id} id={id} x2={id==="brass"?1:0} y2="1">
