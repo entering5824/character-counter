@@ -45,3 +45,7 @@ html[data-obs-animate] .obs-page[data-light="true"] .obs-motion { display: none;
   paint-order:stroke fill;
   filter:drop-shadow(0 0 6px #ffcd67);
 }
+.obs-page .obs-widget[data-layout="compact"] .obs-summary [data-stat] {
+  filter: none;
+  stroke: none;
+}

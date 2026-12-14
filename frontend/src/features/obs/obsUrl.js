@@ -10,6 +10,7 @@ export function buildObsPath(gameId, scope = {}, options = {}) {
   });
 
   if (options.animate != null) params.set("animate", options.animate === "light" ? "light" : boolParam(options.animate, false));
+  if (options.layout === "compact") params.set("layout", "compact");
   if (scope?.owner) params.set("owner", scope.owner);
 
   return `/obs/${gameId}?${params.toString()}`;

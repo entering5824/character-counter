@@ -33,6 +33,7 @@ function OverlayIllustration() {
 export default function ObsOnboarding({ gameId, gameLabel, username, autoOpen = false }) {
   const storageKey = getStorageKey(username);
   const [motion, setMotion] = useState("full");
+  const [layout, setLayout] = useState("classic");
   const [isOpen, setIsOpen] = useState(false);
   const completedRef = useRef(null);
   const [copyStatus, setCopyStatus] = useState("");
@@ -68,7 +69,7 @@ export default function ObsOnboarding({ gameId, gameLabel, username, autoOpen = 
     return () => window.clearTimeout(timer);
   }, [autoOpen, storageKey]);
 
-  const obsPath = buildObsPath(gameId, { owner: username }, { animate: motion === "full" ? undefined : motion });
+  const obsPath = buildObsPath(gameId, { owner: username }, { layout, animate: motion === "full" ? undefined : motion });
   const obsUrl = `${window.location.origin}${obsPath}`;
 
   if (copyContext !== obsUrl) {
@@ -110,6 +111,14 @@ export default function ObsOnboarding({ gameId, gameLabel, username, autoOpen = 
               <p className="mt-2 text-sm leading-6 text-[var(--cc-text-secondary)]">
                 {gameLabel}
               </p>
+              <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={translate("Kiểu overlay")}>
+                {["classic", "compact"].map(value => (
+                  <button key={value} type="button" aria-pressed={layout === value} onClick={() => setLayout(value)}
+                    className="rounded-lg border border-white/20 px-3 py-2 text-sm font-bold text-white aria-pressed:border-sky-300 aria-pressed:bg-sky-400/20">
+                    {value === "classic" ? translate("Nguyên bản") : translate("Gọn · Trong suốt")}
+                  </button>
+                ))}
+              </div>
               <label className="mt-3 flex items-center gap-3 text-sm font-semibold text-white">
                 {translate("Hiệu ứng OBS")}
                 <select value={motion} onChange={event => setMotion(event.target.value)}
@@ -134,7 +143,9 @@ export default function ObsOnboarding({ gameId, gameLabel, username, autoOpen = 
               <div className="cc-onboarding-step__index is-violet">02</div>
               <h3 className="font-black text-white">{translate("Dán vào OBS Browser Source")}</h3>
               <p className="mt-2 text-sm leading-6 text-[var(--cc-text-secondary)]">
-                {translate("Tạo Browser Source ở 1920×1080, dán URL và để overlay tự co theo canvas. Overlay tự điều chỉnh theo kích thước nguồn và số nhân vật.")}
+                {layout === "compact"
+                  ? translate("Đặt Browser Source ở 1920×1080 rồi kéo góc để thu nhỏ trong OBS. Overlay tự chia hàng theo đội hình.")
+                  : translate("Tạo Browser Source ở 1920×1080, dán URL và để overlay tự co theo canvas. Overlay tự điều chỉnh theo kích thước nguồn và số nhân vật.")}
               </p>
               <Link to={obsPath} target="_blank" rel="noopener noreferrer" onClick={complete} className="cc-onboarding-link mt-5 inline-flex text-sm font-black hover:text-white">
                 {translate("Xem overlay ở tab mới →")}

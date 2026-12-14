@@ -12,14 +12,16 @@ try {
   browser = await launchBrowser();
   const page = await browser.newPage();
   page.setDefaultTimeout(5000);
+  let pulls = { noDoi: 3, noBa: 2 };
   await page.route("**/*", route => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
     if (url.pathname === "/api/characters") return route.fulfill({ json: {
-      limited: [{ slug: "sample", name: "Sample", pool: "limited", rarity: 5 }], standard: [],
+      limited: [{ slug: "sample", name: "Sample", pool: "limited", rarity: 5, equipment: { slug: "gear", name: "Gear" } }],
+      standard: [{ slug: "other", name: "Other", pool: "standard", rarity: 5 }],
     } });
     if (url.pathname === "/api/state") return route.fulfill({ json: {
-      main: { selected: ["sample"], scores: { noDoi: 3, noBa: 2, win: 5, lose: 1 } },
+      main: { selected: ["sample", "other"], scores: { ...pulls, win: 5, lose: 1, "eq:gear": 7 } },
     } });
     if (url.pathname.startsWith("/api/")) return route.fulfill({ json: {} });
     return route.continue();
@@ -48,8 +50,57 @@ try {
         else layouts.set(stats, layout);
       }
     }
+    const compact = buildObsPath(game, scope, { layout: "compact", animate: false });
+    pulls = { noDoi: ["zzz", "hsr"].includes(game) ? 3 : 0, noBa: ["gi", "hsr"].includes(game) ? 2 : 0 };
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto(origin + compact);
+    const strip = page.locator('[data-layout="compact"]');
+    await strip.locator('[data-stat="rate"]').filter({ hasText: "83%" }).waitFor();
+    const text = await strip.textContent();
+    assert.equal(text.includes("×2"), pulls.noDoi > 0);
+    assert.equal(text.includes("×3"), pulls.noBa > 0);
+    assert.equal(await strip.locator(".obs-limited").count(), 1);
+    assert.equal(await strip.locator('[data-equipment="gear"] .live-value').textContent(), "7");
+    const row = await strip.locator(".obs-limited, [data-equipment], .obs-standard").evaluateAll(nodes =>
+      nodes.map(node => node.getBoundingClientRect().toJSON()));
+    assert.equal(row.length, 3);
+    assert.ok(row[2].top > row[0].bottom && row[1].top < row[0].bottom);
+    const border = selector => strip.locator(selector).first().getAttribute("stroke");
+    assert.equal(await border(".obs-limited rect"), await border("[data-equipment] rect"));
+    assert.notEqual(await border(".obs-limited rect"), await border(".obs-standard rect"));
+    assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgba(0, 0, 0, 0)");
+    assert.equal(await page.locator("html").getAttribute("data-obs-animate"), "0");
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const bounds = await strip.locator(".obs-summary").boundingBox();
+    assert.ok(bounds && bounds.width > 800 && bounds.height > 100);
+    pulls = { noDoi: 3, noBa: 2 };
     console.log(game, "OK");
   }
+  const roster = Array.from({ length: 20 }, (_, i) => ({
+    slug: "unit-" + i, name: "Unit " + i, rarity: 5, pool: i < 12 ? "limited" : "standard",
+    equipment: i < 12 ? { slug: "gear-" + i, name: "Gear " + i } : null,
+  }));
+  await page.route("**/api/characters?*", route => route.fulfill({ json: {
+    limited: roster.slice(0, 12), standard: roster.slice(12),
+  } }));
+  await page.route("**/api/state?*", route => route.fulfill({ json: {
+    main: { selected: roster.map(item => item.slug), scores: pulls },
+  } }));
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto(origin + buildObsPath("zzz", scope, { layout: "compact" }));
+  await page.locator(".obs-standard").first().waitFor();
+  const rows = await page.locator(".obs-roster-row").evaluateAll(nodes => nodes.map(node => ({
+    count: node.children.length, bounds: node.getBoundingClientRect().toJSON(),
+  })));
+  assert.deepEqual(rows.map(row => row.count), [4, 4, 4, 8]);
+  assert.equal(await page.locator(".obs-limited [data-equipment]").count(), 12);
+  rows.forEach(({ bounds }, i) => {
+    assert.ok(bounds.left >= 0 && bounds.right <= 1920 && bounds.bottom <= 1080);
+    assert.ok(!i || bounds.top > rows[i-1].bounds.bottom);
+  });
+  await page.unroute("**/api/characters?*");
+  await page.unroute("**/api/state?*");
+  await page.setViewportSize({ width: 1280, height: 720 });
   for (const prefix of ["/en/obs", "/obs"]) {
     await page.goto(origin + prefix + "?owner=demo&animate=light#preview");
     await page.waitForURL(origin + "/obs/zzz?owner=demo&animate=light#preview");
@@ -74,12 +125,19 @@ try {
   const effects = page.getByLabel("Hiệu ứng OBS");
   await effects.selectOption("light");
   assert.equal(await page.locator(".cc-onboarding-url").innerText(), origin + buildObsPath("ww", scope, {animate:"light"}));
+  await page.getByRole("button", { name: "Gọn · Trong suốt" }).click();
+  const compactPath = buildObsPath("ww", scope, { layout: "compact", animate: "light" });
+  assert.equal(await page.locator(".cc-onboarding-link").getAttribute("href"), compactPath);
+  await page.getByRole("button", { name: "Sao chép URL" }).click();
+  assert.equal(await page.evaluate(() => /** @type {Window & {copiedUrl?: string}} */ (window).copiedUrl), origin + compactPath);
+  await page.getByRole("button", { name: "Nguyên bản" }).click();
   await effects.selectOption("full");
   assert.equal(await page.locator(".cc-onboarding-link").getAttribute("href"), path);
   await page.getByRole("button", { name: "Sao chép URL" }).click();
   assert.equal(await page.evaluate(() => /** @type {Window & {copiedUrl?: string}} */ (window).copiedUrl), origin + path);
   await page.getByRole("button", { name: "Vào trang chủ" }).click();
-  const link = page.locator('.cc-home-admin-menu a[href*="/obs/"]');
+  const link = page.locator('.cc-home-admin-menu a[href*="/obs/"]:not([href*="layout=compact"])');
+  assert.equal(await page.locator('.cc-home-admin-menu a[href*="layout=compact"]').getAttribute("href"), buildObsPath("ww", scope, { layout: "compact" }));
   assert.equal(await link.getAttribute("href"), path);
   await page.goto(origin + "/?lang=en");
   assert.equal(await link.getAttribute("href"), path);
