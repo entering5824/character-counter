@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createCounterService } from "./service.mjs";
+import { scoreView } from "../read/read-model.mjs";
 import { createApp } from "../../app.mjs";
 import { createSessionCodec } from "../auth/sessions.mjs";
 
@@ -31,6 +32,26 @@ function fixture() {
   const characters = { async findActive(_game, slug) { return slug === "hero" ? { slug, pool: "standard" } : null; } };
   return { scores, service: createCounterService({ scores, characters }) };
 }
+
+test("GI BLAS is independent of pulls, survives snapshots and resets with summary", async () => {
+  const { service } = fixture();
+  const scope = { userId: "alice", game: "gi" };
+  const input = { ...scope, key: "blas", delta: 1 };
+  await service.mutate(input);
+  const saved = await service.mutate(input);
+  const view = scoreView(saved, []).scores;
+  assert.equal(view.blas, 2);
+  assert.equal(view.win, 0);
+  assert.deepEqual(view.limitedHistory, []);
+  const snapshot = await service.patchMain({ ...scope, scores: view });
+  assert.equal(snapshot.summary.blas, 2);
+  assert.deepEqual(snapshot.characterScores, {});
+  const reduced = await service.mutate({ ...input, delta: -1 });
+  assert.equal(reduced.summary.blas, 1);
+  const reset = await service.reset({ ...scope, scope: "summary", expectedRevision: reduced.revision, clientMutationId: "reset-gi" });
+  assert.equal(reset.summary.blas, 0);
+  await assert.rejects(service.mutate({ ...input, game: "zzz" }), { status: 400 });
+});
 
 test("different simultaneous mutations and reversals preserve counters and history", async () => {
   const { scores, service } = fixture();

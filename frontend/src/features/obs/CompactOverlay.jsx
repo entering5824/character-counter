@@ -89,6 +89,7 @@ export default function CompactOverlay({ game, limited, standard, scores, resolv
   if (options.stats) fields.push(["win", "WIN"], ["lose", "LOSS"], ["rate", "RATE"]);
   if (scores.noDoi > 0) fields.push(["noDoi", "×2"]);
   if (scores.noBa > 0) fields.push(["noBa", "×3"]);
+  if (game === "gi" && scores.blas > 0) fields.push(["blas", "BLAS"]);
   if (status !== "LIVE") fields.push(["status", status]);
 
   const featured = limited.map(item => {

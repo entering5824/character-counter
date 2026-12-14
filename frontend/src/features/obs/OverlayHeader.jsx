@@ -12,6 +12,16 @@ const pullWidth = 470;
 const pulls = [["noDoi", "DOUBLE"], ["noBa", "TRIPLE"]];
 
 export function MultiPulls({game, scores, x, y, compact = false}) {
+  if (game === "gi" && scores.blas > 0) {
+    return <g transform={`translate(${x} ${y})`} fill={palettes.gi[0]}>
+      {[...pulls, ["blas", "BLAS"]].map(([key, label], i) => (
+        <g key={key} data-pull={key} transform={`translate(${(i + .5) * pullWidth / 3} 0)`}>
+          <Label center x={0} y={compact ? -9 : -13} size={compact ? 17 : 23}>{label}</Label>
+          <Label center counter x={0} y={compact ? 23 : 32} size={compact ? 30 : 44} max={140} data-stat={key}>{scores[key] ?? 0}</Label>
+        </g>
+      ))}
+    </g>;
+  }
   const zzz = game === "zzz";
   const ink = zzz ? "#191817" : palettes[game][0];
   const height = compact ? 60 : 98;

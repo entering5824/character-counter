@@ -144,6 +144,7 @@ export function getDefaultScores(gameId = DEFAULT_GAME_ID) {
     lose: 0,
     noDoi: 0,
     noBa: 0,
+    ...(gameId === "gi" ? { blas: 0 } : {}),
     standardHistory: [],
     limitedHistory: [],
   };

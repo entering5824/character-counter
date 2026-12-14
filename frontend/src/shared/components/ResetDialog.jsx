@@ -23,7 +23,7 @@ export default function ResetDialog({ scopes, initialScope, onCancel, onConfirm 
         disabled={!affectedCount} aria-pressed={selected === id} data-kind={id}
         aria-label={options[id][0]} onClick={() => setSelected(id)}>
         <span className="cc-reset-check">{selected === id && <Check size={15}/>}</span>
-        <span><strong>{options[id][0]}</strong><small>{options[id][1]}</small></span>
+        <span><strong>{options[id][0]}</strong><small>{id === "main" && initialScope.gameId === "gi" ? translate("Thắng, thua, X2, X3 và BLAS") : options[id][1]}</small></span>
         <b>{affectedCount}</b>
       </button>)}
     </div>}

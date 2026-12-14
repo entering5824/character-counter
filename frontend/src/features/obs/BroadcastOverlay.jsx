@@ -125,7 +125,7 @@ export default function BroadcastOverlay({game,limited,standard,scores,resolveEq
   const sy=dense?568+(rows-2)*205+(cols===3?61:0):limited.length?layout.standard[1]:203;
   const bottom=standard.length?sy+(dense?136:608-layout.standard[1])+(Math.ceil(standard.length/9)-1)*((dense?107:layout.standard[3])+37)
     :limited.length?sy-17:180;
-  const showPulls=scores.noDoi>0||scores.noBa>0;
+  const showPulls=scores.noDoi>0||scores.noBa>0||(game==="gi"&&scores.blas>0);
   const notice=status==="LIVE"?"":status;
   const compactOffset=!limited.length?128:dense?81:game==="zzz"?88:104;
   // Keep the compact strip clear of the upper frame and raised portraits.

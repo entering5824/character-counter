@@ -2,7 +2,7 @@ import { createGameCatalog } from "./games/catalog.js";
 import { DEFAULT_GAME_ID, isGameId } from "./games/registry.js";
 
 export const MAX_SCORE = 99999;
-const SPECIAL_SCORE_KEYS = new Set(["win", "lose", "noDoi", "noBa"]);
+const SPECIAL_SCORE_KEYS = new Set(["win", "lose", "noDoi", "noBa", "blas"]);
 const CANONICAL_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const isEquipmentKey = (key) => typeof key === "string" && key.startsWith("eq:");
@@ -75,6 +75,7 @@ export function normalizeScores(gameOrValue, maybeValue) {
     lose: 0,
     noDoi: 0,
     noBa: 0,
+    ...(gameId === "gi" ? { blas: 0 } : {}),
     standardHistory: [],
     limitedHistory: [],
   };

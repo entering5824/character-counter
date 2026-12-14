@@ -1,18 +1,19 @@
 import { canonicalGameId as canonicalGame } from "../../../../shared/games/ids.js";
 
-const SUMMARY = { win: "win", lose: "lose", noDoi: "x2", x2: "x2", noBa: "x3", x3: "x3" };
+const SUMMARY = { win: "win", lose: "lose", noDoi: "x2", x2: "x2", noBa: "x3", x3: "x3", blas: "blas" };
 const bounded = (value) => Number.isFinite(Number(value)) ? Math.max(0, Math.min(99999, Math.trunc(Number(value)))) : 0;
 const slugify = (value) => String(value).normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/-+/g, "-");
 const error = (status, message) => Object.assign(new Error(message), { status });
 const validCounterId = (value) => typeof value === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(value);
 
-function normalizeClientSnapshot(input) {
+function normalizeClientSnapshot(input, game) {
   if (!input || typeof input !== "object" || Array.isArray(input) || Object.keys(input).length > 50000) throw error(400, "invalid score snapshot");
   const summary = { win: bounded(input.win), lose: bounded(input.lose), x2: bounded(input.x2 ?? input.noDoi), x3: bounded(input.x3 ?? input.noBa) };
+  if (game === "gi") summary.blas = bounded(input.blas);
   const characterScores = {};
   const equipmentScores = {};
   for (const [rawKey, value] of Object.entries(input)) {
-    if (["win", "lose", "x2", "x3", "noDoi", "noBa", "standardHistory", "limitedHistory"].includes(rawKey)) continue;
+    if (Object.hasOwn(SUMMARY, rawKey) || ["standardHistory", "limitedHistory"].includes(rawKey)) continue;
     const equipment = rawKey.startsWith("eq:");
     const slug = slugify(equipment ? rawKey.slice(3) : rawKey);
     if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) (equipment ? equipmentScores : characterScores)[slug] = bounded(value);
@@ -53,7 +54,7 @@ export function createCounterService({ scores, characters }) {
     async patchMain({ userId, game: gameValue, counterId = "default", scores: clientScores }) {
       const game = canonicalGame(gameValue);
       if (!game || !validCounterId(counterId)) throw error(400, "invalid counter scope");
-      const snapshot = normalizeClientSnapshot(clientScores);
+      const snapshot = normalizeClientSnapshot(clientScores, game);
       await scores.ensure(userId, game, counterId);
       for (let attempt = 0; attempt < 5; attempt += 1) {
         const current = await scores.find(userId, game, counterId);
@@ -74,7 +75,7 @@ export function createCounterService({ scores, characters }) {
       if (!current) throw error(409, "counter changed; reload before resetting");
       if (Number(current.revision || 0) !== expectedRevision) throw error(409, "counter changed; reload before resetting");
       const fields = { updatedAt: new Date() };
-      if (scope !== "selection") fields.summary = { win: 0, lose: 0, x2: 0, x3: 0 };
+      if (scope !== "selection") fields.summary = { win: 0, lose: 0, x2: 0, x3: 0, ...(game === "gi" ? { blas: 0 } : {}) };
       if (scope === "all") Object.assign(fields, { characterScores: {}, equipmentScores: {}, history: { standard: [], limited: [] } });
       if (scope === "selection") {
         if (!Array.isArray(keys) || !keys.length || keys.length > 50000) throw error(400, "invalid reset selection");
@@ -101,6 +102,7 @@ export function createCounterService({ scores, characters }) {
     async mutate({ userId, game: gameValue, counterId = "default", key, slug = undefined, entityType = undefined, delta, clientMutationId = undefined }) {
       const game = canonicalGame(gameValue);
       const rawKey = String(slug ?? key ?? "").trim();
+      if (rawKey === "blas" && game !== "gi") throw error(400, "invalid counter for game");
       const amount = Number(delta);
       const type = entityType || (rawKey.startsWith("eq:") ? "equipment" : "character");
       const id = slugify(rawKey.startsWith("eq:") ? rawKey.slice(3) : rawKey);

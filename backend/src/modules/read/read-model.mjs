@@ -54,6 +54,7 @@ export function scoreView(score, selected) {
     scores: {
       win: count(score?.summary?.win), lose: count(score?.summary?.lose),
       noDoi: count(score?.summary?.x2), noBa: count(score?.summary?.x3),
+      ...(score?.game === "gi" || score?.summary?.blas != null ? { blas: count(score?.summary?.blas) } : {}),
       standardHistory: (score?.history?.standard || []).map((entry) => String(entry).replace(/^character:/, "")),
       limitedHistory: (score?.history?.limited || []).map((entry) => String(entry).replace(/^equipment:/, "eq:").replace(/^character:/, "")),
       ...(score?.characterScores || {}),

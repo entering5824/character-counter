@@ -7,7 +7,7 @@ export default function Dialog({
   title = undefined,
   description = undefined,
   children,
-  initialFocusRef,
+  initialFocusRef = undefined,
   className = "",
   backdropClassName = "fixed inset-0 z-[80] grid place-items-center overflow-y-auto bg-black/70 px-4 py-8 backdrop-blur-sm",
   panelClassName = "cc-dialog",

@@ -35,6 +35,7 @@ function MainCounterPanel({
   lose,
   x2,
   x3,
+  blas,
   onScoreChange,
   canEditValue,
   onReset,
@@ -64,8 +65,9 @@ function MainCounterPanel({
       { key: "lose", label: translate("Thua"), shortcut: shortcuts.lose.toUpperCase(), value: lose, priority: "primary" },
       { key: "noDoi", label: "X2", value: x2, priority: "secondary", description: translate("Số lần ghi nhận kết quả hệ số 2") },
       { key: "noBa", label: "X3", value: x3, priority: "secondary", description: translate("Số lần ghi nhận kết quả hệ số 3") },
+      ...(blas === undefined ? [] : [{ key: "blas", label: "BLAS", value: blas, priority: "secondary", description: translate("Bắt Lấy Ánh Sáng") }]),
     ].filter((item) => !hidden.has(item.key));
-  }, [hiddenCounters, lose, shortcuts.lose, shortcuts.win, win, x2, x3]);
+  }, [blas, hiddenCounters, lose, shortcuts.lose, shortcuts.win, win, x2, x3]);
 
   const primaryTiles = scoreTiles.filter((item) => item.priority === "primary");
   const secondaryTiles = scoreTiles.filter((item) => item.priority === "secondary");

@@ -19,6 +19,7 @@ import ResetDialog from "@/shared/components/ResetDialog.jsx";
 import Toast from "@/shared/components/Toast.jsx";
 import StateMessage from "@/shared/components/StateMessage.jsx";
 import { buildObsPath } from "@/features/obs/obsUrl.js";
+import ObsChoice from "@/features/obs/ObsChoice.jsx";
 import MainCounterPanel from "./MainCounterPanel.jsx";
 import { MemoLimitedCharacterCard, MemoStandardCharacterCard } from "./CharacterCounterCards.jsx";
 
@@ -128,6 +129,7 @@ export default function DashboardScreen() {
 
   const resetScopes = useMemo(() => {
     const mainKeys = ["win", "lose", "noDoi", "noBa"];
+    if (gameId === "gi") mainKeys.push("blas");
     const limitedKeys = uniqueKeys([...limitedChars.map(characterKey), ...getEquipmentKeys()]);
     const standardKeys = standardChars.map(characterKey);
     const existingScoreKeys = Object.entries(scores)
@@ -146,7 +148,7 @@ export default function DashboardScreen() {
       makeScope("standard", translate("Nhân vật thường"), standardKeys),
       makeScope("all", translate("Tỷ số gacha"), allKeys),
     ];
-  }, [getEquipmentKeys, limitedChars, scores, standardChars]);
+  }, [gameId, getEquipmentKeys, limitedChars, scores, standardChars]);
 
   const requestResetScope = useCallback((scope) => {
     if (resetBusy || !scope?.keys?.length) return;
@@ -267,6 +269,7 @@ export default function DashboardScreen() {
       lose={loses}
       x2={Number(scores.noDoi ?? 0)}
       x3={Number(scores.noBa ?? 0)}
+      blas={gameId === "gi" ? Number(scores.blas ?? 0) : undefined}
       onScoreChange={updateScore}
       canEditValue={sync.canEditValue}
       onReset={() => setConfirmReset({ id: "choose", gameId })}
@@ -365,6 +368,9 @@ export default function DashboardScreen() {
 
   return (
     <>
+      {user?.username && <ObsChoice key={user.username} gameId={gameId} gameLabel={gameConfig.label}
+        username={user.username} limited={limitedChars} standard={standardChars}
+        onCopied={() => notify(translate("Đã sao chép URL overlay."))} />}
       <PageLayout
         isHome
       title="Character Counter"
