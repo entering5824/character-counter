@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="330" viewBox="0 0 1200 330" role="img" aria-labelledby="title desc">
+<title id="title">Character Counter</title><desc id="desc">Gacha tracker and OBS overlays. Four games, one dashboard.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101827"/><stop offset="1" stop-color="#202d45"/></linearGradient><linearGradient id="accent"><stop stop-color="#e8c77f"/><stop offset=".34" stop-color="#bcacf9"/><stop offset=".67" stop-color="#ff924b"/><stop offset="1" stop-color="#83dbc9"/></linearGradient><pattern id="grid" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M42 0H0V42" fill="none" stroke="#a9bedf" stroke-opacity=".055"/></pattern></defs>
+<rect x="1" y="1" width="1198" height="328" rx="20" fill="url(#bg)" stroke="#43516a" stroke-width="2"/>
+<rect x="2" y="2" width="1196" height="326" rx="20" fill="url(#grid)"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="58" y="48" width="47" height="47" rx="12" fill="#e8c77f" fill-opacity=".12" stroke="#e8c77f"/>
+<path d="M70 80V67M81 80V59M92 80V72" stroke="#e8c77f" stroke-width="5" stroke-linecap="round"/>
+<text x="120" y="77" font-size="16" font-weight="700" letter-spacing="3" fill="#bfcce1">ENTERING / STREAM TOOLS</text>
+<text x="57" y="153" fill="#f3f5fa" font-size="65" font-weight="700" letter-spacing="-2">Character Counter</text>
+<text x="60" y="196" fill="#c5d1e7" font-size="24">Gacha tracker &amp; real-time OBS overlays</text>
+<text x="60" y="231" fill="#99abc6" font-size="17">Four games. One dashboard. Every pull counts.</text>
+<g transform="translate(60 265)" font-size="14" font-weight="700" letter-spacing="1.4">
+<rect width="86" height="32" rx="7" fill="#e8c77f" fill-opacity=".12" stroke="#e8c77f" stroke-opacity=".5"/><text x="43" y="21" text-anchor="middle" fill="#e8c77f">GI</text>
+<rect x="96" width="86" height="32" rx="7" fill="#bcacf9" fill-opacity=".12" stroke="#bcacf9" stroke-opacity=".5"/><text x="139" y="21" text-anchor="middle" fill="#bcacf9">HSR</text>
+<rect x="192" width="86" height="32" rx="7" fill="#ff924b" fill-opacity=".12" stroke="#ff924b" stroke-opacity=".5"/><text x="235" y="21" text-anchor="middle" fill="#ff924b">ZZZ</text>
+<rect x="288" width="86" height="32" rx="7" fill="#83dbc9" fill-opacity=".12" stroke="#83dbc9" stroke-opacity=".5"/><text x="331" y="21" text-anchor="middle" fill="#83dbc9">WUWA</text></g>
+<g transform="translate(800 51)"><rect width="342" height="228" rx="15" fill="#101827" stroke="#50627f"/><rect x="16" y="16" width="310" height="45" rx="7" fill="#26354c"/><circle cx="32" cy="39" r="4" fill="#83dbc9"/><text x="45" y="44" fill="#e7eef8" font-size="13" font-weight="700" letter-spacing="1">LIVE / OBS OVERLAY</text>
+<g font-size="12" font-weight="700"><rect x="16" y="75" width="98" height="76" rx="7" fill="#1b2b3a" stroke="#45756e"/><text x="28" y="94" fill="#83dbc9">WIN</text><text x="28" y="135" font-size="37" fill="#e7f7ee">12</text><rect x="122" y="75" width="98" height="76" rx="7" fill="#2e2536" stroke="#78566d"/><text x="134" y="94" fill="#f4a5b3">LOSS</text><text x="134" y="135" font-size="37" fill="#fce5ed">4</text><rect x="228" y="75" width="98" height="76" rx="7" fill="#302d31" stroke="#847450"/><text x="240" y="94" fill="#e8c77f">RATE</text><text x="240" y="135" font-size="32" fill="#fff0d4">75%</text></g><path d="M26 197L58 183 87 191 117 175 145 183 176 170 206 177 237 160 268 166 306 157" fill="none" stroke="#83dbc9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 211H326" stroke="#43516a"/></g>
+</g><rect x="20" y="322" width="1160" height="4" rx="2" fill="url(#accent)"/>
+</svg>
