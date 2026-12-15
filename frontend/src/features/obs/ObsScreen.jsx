@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useMemo } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { getDefaultEquipmentForCharacter } from "@/shared/lib/games/catalog.js";
 import { useCharacterCatalog } from "@/features/catalog/useCharacterCatalog.js";
-import { readObsScope } from "./obsUrl.js";
+import { readObsScope, readObsLayout } from "./obsUrl.js";
 import { useObsRemoteState } from "./useObsRemoteState.js";
 import { characterKey, useObsCharacterGroups, useFreshness, useConnectionRecovery } from "./obsPresentation.js";
 import { getCharacterImagePath, getEquipmentImagePath } from "@/shared/lib/assets.js";
@@ -76,7 +76,7 @@ function ObsGame({ gameId }) {
     const animateEffects = params.get("animate") !== "0" && params.get("animate") !== "false";
     return {
       stats,
-      compact: params.get("layout") === "compact",
+      ...readObsLayout(search),
       engines,
       animateEffects,
       light: params.get("animate") === "light",
@@ -166,7 +166,7 @@ function ObsGame({ gameId }) {
   if (connectionState === "retrying") return <ObsStateWidget gameId={gameId} state="retrying" message={`Reconnecting…`} />;
   if (connectionState === "offline" && !lastSyncedAt) return <ObsStateWidget gameId={gameId} state="offline" message={`Data source offline`} />;
   const Overlay = obsConfig.compact ? CompactOverlay : BroadcastOverlay;
-  return <Overlay game={gameId} limited={limitedChars} standard={standardChars}
+  return <Overlay game={gameId} limited={limitedChars} standard={obsConfig.limitedOnly ? [] : standardChars}
     scores={scores} resolveEquipment={resolveEquipment} options={obsConfig} rate={winRate}
     connection={connectionState} status={connectionLabel}
     description={`${gameId} · ${connectionLabel} · ${matchSignal.label} · ${nextOutcome ? nextOutcome.winRate+"% / "+nextOutcome.loseRate+"%" : "—"}`}/>;

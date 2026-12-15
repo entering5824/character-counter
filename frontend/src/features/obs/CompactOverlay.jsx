@@ -136,6 +136,56 @@ function balancedRows(entries,cols) {
   return result;
 }
 function rowWidth(row,gap){return row.reduce((n,e)=>n+e.width,0)+Math.max(0,row.length-1)*gap;}
+function VerticalStatCard({game,t,id,field,width,y}) {
+  const z = game === "zzz", gi = game === "gi", hsr = game === "hsr", ww = game === "ww";
+  const status = field.key === "status";
+  const extra = !["win","lose","rate","status"].includes(field.key);
+  const h = status ? 58 : (z ? 74 : 78);
+  const color = field.key === "win" ? t.win : field.key === "lose" ? "#ffadb9" : field.key === "rate" ? t.rate : t.light;
+  return <g transform={`translate(0 ${y})`} className="obs-summary">
+    {gi ? <><path d={`M22 2H${width-22}Q${width-14} ${h/2} ${width-22} ${h-2}H22Q14 ${h/2} 22 2Z`} fill={t.dark} stroke={url(id,"gold")} strokeWidth="3"/><path d={`M29 9H${width-29}Q${width-24} ${h/2} ${width-29} ${h-9}H29Q24 ${h/2} 29 9Z`} fill="none" stroke={t.edge} strokeWidth="1.4"/><Star x={20} y={h/2} size={7} fill={t.light}/><Star x={width-20} y={h/2} size={7} fill={t.light}/></> :
+      z ? <><path d={cut(width,h,14)} fill={status?url(id,"metal"):extra?url(id,"ivory"):field.key==="lose"?url(id,"red"):url(id,"orange")} stroke={status?"#8d8780":extra?"#af9b7c":field.key==="lose"?"#b24241":"#ffbf62"} strokeWidth="2.4"/><path d={cut(width-10,h-10,9)} transform="translate(5 5)" fill={status?"#141313":url(id,"dots")} stroke="#111" strokeWidth="1.2"/>{!status && !extra && <path d={`M8 6H${width*.42}L${width*.28} ${h-6}H8Z`} fill={field.key==="lose"?"#92272d":"#f54f18"} opacity=".45"/>}</> :
+      hsr ? <><path d={`M0 16L18 0H${width}V${h-16}L${width-18} ${h}H0Z`} fill={t.dark} stroke={t.edge} strokeWidth="2.6"/><path d={`M8 23L24 8H${width*.72}l12 10H${width-8}M${width-8} ${h-24}L${width-24} ${h-8}H${width*.28}l-12 -10H8`} stroke="#7364ae" fill="none" strokeWidth="1.2"/><path d={`M0 20L22 2H${width*.22}M${width} ${h-20}L${width-22} ${h-2}H${width*.78}`} stroke={t.light} fill="none" strokeWidth="2.6"/></> :
+      <><path d={`M18 1H${width-1}L${width-18} ${h-1}H1Z`} fill={t.dark} stroke={t.edge} strokeWidth="2.6"/><path d={`M24 8H${width*.36}M${width*.68} ${h-8}H${width-22}`} stroke={t.light} strokeWidth="2"/><path d={`M18 9l-3 11M14 28l-3 11M10 47l-3 11`} stroke="#ffe7a8" strokeWidth="3"/></>}
+    {status ? <Label center x={width/2} y={h*.62} size={24} max={width-24} fill={gi||hsr||ww ? t.light : "#efe7d6"}>{field.label}</Label> : <>
+      <Label data-obs-role="stat-label" data-obs-stat={field.key} x={36} y={h*.58} size={extra?18:21} max={width*.35} font={t.font} fill={z&&extra?"#1a1918":color}>{field.label}</Label>
+      <Label counter data-stat={field.key} className="compact-stat-value" x={width-36} y={h*.70} size={extra?42:48} textAnchor="end" max={width*.35} font={z?t.font:undefined} weight={700} fill={z?(extra||field.key!=="lose"?"#151413":"#f8edda"):color}>{field.value}</Label>
+    </>}
+  </g>;
+}
+
+function VerticalCompactOverlay({game,limited,scores,options,description,connection,id,t,Pair,fields,entries}) {
+  const statScale = .72;
+  const statWidth = 240;
+  const gap = 14;
+  const statsW = fields.length ? statWidth * statScale : 0;
+  const pairW = entries.length ? Math.max(...entries.map(entry => entry.width)) : 0;
+  const contentW = statsW + pairW + (statsW && pairW ? gap : 0);
+  let statsY = 0;
+  const statBlocks = fields.map(field => {
+    const h = field.key === "status" ? 58 : game === "zzz" ? 74 : 78;
+    const block = {field, y:statsY};
+    statsY += h + 8;
+    return block;
+  });
+  const statsH = fields.length ? (statsY - 8) * statScale : 0;
+  const pairH = entries.length ? entries.length * (t.height + ROW_GAP) - ROW_GAP : 0;
+  const width = Math.max(80, contentW + 2*PADDING);
+  const height = Math.max(80, Math.max(statsH,pairH) + 2*PADDING);
+  return <div className="obs-page" data-obs-game={game} data-light={options.light} data-connection={connection}>
+    <svg className="obs-widget" data-game={game} data-layout="compact-columns" data-connection-state={connection} data-roster-count={limited.length} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={description} preserveAspectRatio="xMidYMid meet">
+      <Defs id={id} t={t}/>
+      {fields.length>0&&<g className="obs-stat-column" transform={`translate(${PADDING} ${PADDING}) scale(${statScale})`}>
+        {statBlocks.map(({field,y})=><VerticalStatCard key={field.key} {...{game,t,id,field,y}} width={statWidth}/>)}
+      </g>}
+      {entries.length>0&&<g className="obs-limited-column" transform={`translate(${PADDING+statsW+(statsW?gap:0)} ${PADDING})`}>
+        {entries.map(({item,gear,width:entryW},i)=>{const key=characterKey(item);return <g key={key} className="compact-pair obs-roster-row" transform={`translate(${(pairW-entryW)/2} ${i*(t.height+ROW_GAP)})`}>
+          <Pair {...{t,id,item,gear}} count={scores[key]??0} copies={gear?scores['eq:'+gear.id]??0:0}/>
+        </g>;})}
+      </g>}
+    </svg>
+  </div>;
+}
 export default function CompactOverlay({game,limited,standard,scores,resolveEquipment,options,rate,status,connection,description}) {
   const id=`compact-${useId().replace(/[^a-zA-Z0-9_-]/g,"")}`;
   const t=THEMES[game]??THEMES.gi, Pair=PAIRS[game]??GiPair;
@@ -146,6 +196,7 @@ export default function CompactOverlay({game,limited,standard,scores,resolveEqui
   if(game==="gi"&&scores.blas>0) fields.push({key:"blas",label:"BLAS",value:scores.blas});
   if(status&&status!=="LIVE") fields.push({key:"status",label:status});
   const entries=limited.map(item=>{const resolved=options.engines?resolveEquipment(item):null;const gear=resolved?.id?resolved:null;return {item,gear,width:gear?t.pair:SOLO[game]??340};});
+  if (options.columnar) return <VerticalCompactOverlay {...{game,limited,scores,options,description,connection,id,t,Pair,fields,entries}}/>;
   // Preserve pairs, balance rows, and keep every visible component inside the viewBox.
   const featured=balancedRows(entries,t.cols);
   const regular=balancedRows(standard.map(item=>({item,width:STANDARD_W})),9);

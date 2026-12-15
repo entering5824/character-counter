@@ -385,6 +385,8 @@ export default function DashboardScreen() {
                 {canViewAnalytics ? <Link to="/admin/analytics" className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("Thống kê")}</Link> : null}
                 <Link to={buildObsPath(gameId, { owner: user?.username })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">Overlay OBS</Link>
                 <Link to={buildObsPath(gameId, { owner: user?.username }, { layout: "compact" })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("OBS gọn · Trong suốt")}</Link>
+                <Link to={buildObsPath(gameId, { owner: user?.username }, { layout: "compact-limited" })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("OBS gọn · Chỉ Limited")}</Link>
+                <Link to={buildObsPath(gameId, { owner: user?.username }, { layout: "compact-columns" })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("OBS gọn · 2 cột")}</Link>
               </div>
             </details>
           </>

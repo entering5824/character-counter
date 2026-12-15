@@ -47,22 +47,22 @@ html[data-obs-animate] .obs-page[data-light="true"] .obs-motion { display: none;
   paint-order:stroke fill;
   filter:drop-shadow(0 0 6px #ffcd67);
 }
-.obs-page .obs-widget[data-layout="compact"] .obs-summary [data-stat] {
+.obs-page .obs-widget[data-layout^="compact"] .obs-summary [data-stat] {
   filter: none;
   stroke: none;
 }
 
 /* Premium compact only: no global backdrop, no broad Full-overlay filters. */
-.obs-page .obs-widget[data-layout="compact"] { overflow: hidden; background: transparent; }
-.obs-page .obs-widget[data-layout="compact"] .obs-summary .compact-stat-value {
+.obs-page .obs-widget[data-layout^="compact"] { overflow: hidden; background: transparent; }
+.obs-page .obs-widget[data-layout^="compact"] .obs-summary .compact-stat-value {
   stroke: none;
   filter: drop-shadow(0 0 5px rgb(255 228 170 / 32%));
 }
-.obs-page .obs-widget[data-layout="compact"][data-game="zzz"] .obs-summary .compact-stat-value { filter: none; }
-.obs-page .obs-widget[data-layout="compact"] .compact-badge text { stroke: none; filter: none; }
-.obs-page .obs-widget[data-layout="compact"] .compact-pair { filter: drop-shadow(0 3px 3px rgb(0 0 0 / 38%)); }
-.obs-page .obs-widget[data-layout="compact"] .obs-standard { filter: drop-shadow(0 2px 2px rgb(0 0 0 / 35%)); }
-.obs-page .obs-widget[data-layout="compact"] .obs-unowned { filter: saturate(.35) brightness(.78); }
+.obs-page .obs-widget[data-layout^="compact"][data-game="zzz"] .obs-summary .compact-stat-value { filter: none; }
+.obs-page .obs-widget[data-layout^="compact"] .compact-badge text { stroke: none; filter: none; }
+.obs-page .obs-widget[data-layout^="compact"] .compact-pair { filter: drop-shadow(0 3px 3px rgb(0 0 0 / 38%)); }
+.obs-page .obs-widget[data-layout^="compact"] .obs-standard { filter: drop-shadow(0 2px 2px rgb(0 0 0 / 35%)); }
+.obs-page .obs-widget[data-layout^="compact"] .obs-unowned { filter: saturate(.35) brightness(.78); }
 
 
 /* Full and Compact: one font contract; override legacy SVG presentation attributes. */
