@@ -72,7 +72,7 @@ export function Frame({ x = 0, y = 0, w, h, cut = 8, color, bg = "none", stroke 
     d={`M${cut} 0H${w-cut}L${w} ${cut}V${h/2-edge}l${-edge} ${edge} ${edge} ${edge}V${h-cut}L${w-cut} ${h}H${cut}L0 ${h-cut}V${h/2+edge}l${edge} ${-edge} ${-edge} ${-edge}V${cut}Z`}/>;
 }
 
-export function Art({ game, item, dense = undefined, catalogOnly = false, box, fallbackBox = box, fit = "xMidYMid meet", ...attrs }) {
+export function Art({ game, item, dense = undefined, catalogOnly = false, box, fallbackBox = box, fit = "xMidYMid meet", fallbackFill = "#b49a77", ...attrs }) {
   const [failed, setFailed] = useState([]);
   const key = game + "/" + item.slug;
   const variant = dense && artwork.has(key + "-dense") ? key + "-dense" : key;
@@ -82,7 +82,7 @@ export function Art({ game, item, dense = undefined, catalogOnly = false, box, f
   const [x, y, width, height] = url === themed ? box : fallbackBox;
   const name = item.name || item.label || item.slug;
   if (!url) return <Label x={x+width/2} y={y+height*.58} size={Math.min(height,width)*.38}
-    fill="#b49a77" center>{name.slice(0,2).toUpperCase()}</Label>;
+    fill={fallbackFill} center>{name.slice(0,2).toUpperCase()}</Label>;
   return <image key={url} href={url} x={x} y={y} width={width} height={height} aria-label={name}
     preserveAspectRatio={url === themed ? "none" : fit}
     onError={() => setFailed(list => [...list,url])} {...attrs}/>;
