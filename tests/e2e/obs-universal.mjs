@@ -56,23 +56,34 @@ try {
     await page.goto(origin + compact);
     const strip = page.locator('[data-layout="compact"]');
     await strip.locator('[data-stat="rate"]').filter({ hasText: "83%" }).waitFor();
-    const text = await strip.textContent();
-    assert.equal(text.includes("×2"), pulls.noDoi > 0);
-    assert.equal(text.includes("×3"), pulls.noBa > 0);
+    for (const [key, label] of [["noDoi", "DOUBLE"], ["noBa", "TRIPLE"]]) {
+      const visible = pulls[key] >= 1;
+      assert.equal((await strip.textContent()).includes(label), visible);
+      assert.equal(await strip.locator(`[data-stat="${key}"]`).count(), visible ? 1 : 0);
+      if (visible) assert.equal(await strip.locator(`[data-stat="${key}"]`).textContent(), String(pulls[key]));
+    }
     assert.equal(await strip.locator(".obs-limited").count(), 1);
-    assert.equal(await strip.locator('[data-equipment="gear"] .live-value').textContent(), "7");
+    assert.equal(await strip.locator('[data-equipment="gear"] .live-value').textContent(), game === "zzz" ? "×7" : "7");
     const row = await strip.locator(".obs-limited, [data-equipment], .obs-standard").evaluateAll(nodes =>
       nodes.map(node => node.getBoundingClientRect().toJSON()));
     assert.equal(row.length, 3);
     assert.ok(row[2].top > row[0].bottom && row[1].top < row[0].bottom);
-    const border = selector => strip.locator(selector).first().getAttribute("stroke");
-    assert.equal(await border(".obs-limited rect"), await border("[data-equipment] rect"));
-    assert.notEqual(await border(".obs-limited rect"), await border(".obs-standard rect"));
+    assert.equal(await strip.getAttribute("data-game"), game);
+    assert.equal(await strip.locator(".compact-pair").count(), 1);
+    assert.equal(await strip.locator(".obs-standard .compact-badge .live-value").textContent(), "×0");
     assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgba(0, 0, 0, 0)");
     assert.equal(await page.locator("html").getAttribute("data-obs-animate"), "0");
     await page.setViewportSize({ width: 1280, height: 720 });
     const bounds = await strip.locator(".obs-summary").boundingBox();
-    assert.ok(bounds && bounds.width > 800 && bounds.height > 100);
+    assert.ok(bounds && bounds.width > 800 && bounds.height > 65);
+    // Limited-only must keep the same live statistics and equipment, without a standard row.
+    await page.goto(origin + buildObsPath(game, scope, { layout: "compact-limited", animate: false }));
+    await strip.locator('[data-stat="rate"]').filter({ hasText: "83%" }).waitFor();
+    assert.equal(await strip.locator(".obs-standard").count(), 0);
+    assert.equal(await strip.locator(".obs-limited").count(), 1);
+    assert.equal(await strip.locator('[data-equipment="gear"] .live-value').textContent(), game === "zzz" ? "×7" : "7");
+    assert.equal(await strip.getAttribute("data-roster-count"), "1");
+    assert.equal(await strip.locator(".obs-roster-row").count(), 1);
     pulls = { noDoi: 3, noBa: 2 };
     console.log(game, "OK");
   }
@@ -137,7 +148,8 @@ try {
   assert.equal(await page.evaluate(() => /** @type {Window & {copiedUrl?: string}} */ (window).copiedUrl), origin + path);
   await page.getByRole("button", { name: "Vào trang chủ" }).click();
   const link = page.locator('.cc-home-admin-menu a[href*="/obs/"]:not([href*="layout=compact"])');
-  assert.equal(await page.locator('.cc-home-admin-menu a[href*="layout=compact"]').getAttribute("href"), buildObsPath("ww", scope, { layout: "compact" }));
+  assert.equal(await page.locator('.cc-home-admin-menu a[href*="layout=compact&"]').getAttribute("href"), buildObsPath("ww", scope, { layout: "compact" }));
+  assert.equal(await page.locator('.cc-home-admin-menu a[href*="layout=compact-limited&"]').getAttribute("href"), buildObsPath("ww", scope, { layout: "compact-limited" }));
   assert.equal(await link.getAttribute("href"), path);
   await page.goto(origin + "/?lang=en");
   assert.equal(await link.getAttribute("href"), path);

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { Label, Star } from "./OverlayParts.jsx";
+import { getVisiblePulls, multiPullWidth } from "./obsPulls.js";
 
 const labels = ["WIN", "LOSS", "RATE"];
 const palettes = {
@@ -8,16 +9,16 @@ const palettes = {
   hsr: ["#bff6ff","#e0c2ff","#faf3ff"],
 };
 
-const pullWidth = 470;
-const pulls = [["noDoi", "DOUBLE"], ["noBa", "TRIPLE"]];
-
 export function MultiPulls({game, scores, x, y, compact = false}) {
-  if (game === "gi" && scores.blas > 0) {
+  const pulls = getVisiblePulls(game, scores);
+  if (!pulls.length) return null;
+  const pullWidth = multiPullWidth(pulls.length);
+  if (pulls.length === 3) {
     return <g transform={`translate(${x} ${y})`} fill={palettes.gi[0]}>
-      {[...pulls, ["blas", "BLAS"]].map(([key, label], i) => (
-        <g key={key} data-pull={key} transform={`translate(${(i + .5) * pullWidth / 3} 0)`}>
+      {pulls.map(({key, label, value}, i) => (
+        <g key={key} data-pull={key} transform={`translate(${(i + .5) * pullWidth / pulls.length} 0)`}>
           <Label center x={0} y={compact ? -9 : -13} size={compact ? 17 : 23}>{label}</Label>
-          <Label center counter x={0} y={compact ? 23 : 32} size={compact ? 30 : 44} max={140} data-stat={key}>{scores[key] ?? 0}</Label>
+          <Label center counter x={0} y={compact ? 23 : 32} size={compact ? 30 : 44} max={140} data-stat={key}>{value}</Label>
         </g>
       ))}
     </g>;
@@ -27,13 +28,13 @@ export function MultiPulls({game, scores, x, y, compact = false}) {
   const height = compact ? 60 : 98;
   return <g transform={`translate(${x} ${y})`} fontFamily="Arial, sans-serif" fill={ink}>
     {zzz && <rect y={-height/2} width={pullWidth} height={height} rx={13} fill="url(#ivory)" stroke="#aa9677" strokeWidth="2"/>}
-    <path d={zzz ? "M243 -24L227 24" : "M235 -22V22"} stroke={ink} strokeWidth={zzz?5:2} opacity=".55"/>
-    {pulls.map(([key, label], i) => (
-      <g key={key} data-pull={key} transform={`translate(${i*pullWidth/2} 0)`}>
-        <Label x={81} center y={13} size={34} width={i?107:122}>{label}</Label>
+    {pulls.length > 1 && <path d={zzz ? "M243 -24L227 24" : "M235 -22V22"} stroke={ink} strokeWidth={zzz?5:2} opacity=".55"/>}
+    {pulls.map(({key, label, value}, i) => (
+      <g key={key} data-pull={key} transform={`translate(${i*235} 0)`}>
+        <Label x={81} center y={13} size={34} width={label === "DOUBLE" ? 122 : 107}>{label}</Label>
         <Label x={186} center y={compact?17:22} size={compact?48:62} max={76}
           font={zzz?"Impact, sans-serif":undefined} weight={zzz?400:700}
-          fill={zzz?ink:palettes[game][2]} counter data-stat={key}>{scores[key]??0}</Label>
+          fill={zzz?ink:palettes[game][2]} counter data-stat={key}>{value}</Label>
       </g>
     ))}
   </g>;
@@ -120,6 +121,7 @@ function SignalMark({scores,motion}) {
 }
 
 function Signal({values,left,scores,notice,motion}) {
+  const pullWidth=multiPullWidth(getVisiblePulls("zzz",scores).length);
   const width=(1583-left-pullWidth)/3;
   return <g fill="#080808" fontFamily="Impact, sans-serif">
     <rect x={27} y={18} width={1567} height={120} rx={17} fill="url(#ivory)" stroke="#c6af89" strokeWidth="3"/>
@@ -147,6 +149,7 @@ export default function OverlayHeader({game,scores,rate,notice,motion}) {
   const gi=game==="gi",warp=game==="hsr",zzz=game==="zzz";
   const left=170;
   if(zzz) return <Signal {...{values,left,scores,notice,motion}}/>;
+  const pullWidth=multiPullWidth(getVisiblePulls(game,scores).length);
   const width=(1560-left-pullWidth)/3;
   const size=gi?91:warp?91:76;
   return <>
@@ -172,7 +175,7 @@ export default function OverlayHeader({game,scores,rate,notice,motion}) {
           <Label center counter data-stat={["win","lose","rate"][i]} x={width*(i===2?.7:.68)} y={78+(i===2?74:size)*.36} size={i===2?74:size} max={width*.46}
             className={i===2&&game!=="ww"?"obs-glint":""}>{values[i]}</Label>
         </g>)}
-        <g transform="translate(1090 0)"><Divider game={game}/></g>
+        {pullWidth>0&&<g transform={`translate(${1560-pullWidth} 0)`}><Divider game={game}/></g>}
         <MultiPulls game={game} scores={scores} x={1560-pullWidth} y={78}/>
       </g>
   </>;

@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { Art, ArtWindow, Label, Star } from "./OverlayParts.jsx";
 import { characterKey } from "./obsPresentation.js";
+import { getVisiblePulls } from "./obsPulls.js";
 
 const THEMES = {
   gi: { edge: "#e8c47c", light: "#fff1c5", dark: "#09183a", mid: "#21578b", win: "#ffe5a0", loss: "#ffabbc", rate: "#ffe8ad", standard: "#eacb83", font: "Cambria, Georgia, serif", pair: 252, height: 154, cols: 4 },
@@ -191,9 +192,7 @@ export default function CompactOverlay({game,limited,standard,scores,resolveEqui
   const t=THEMES[game]??THEMES.gi, Pair=PAIRS[game]??GiPair;
   const fields=[];
   if(options.stats) fields.push({key:"win",label:"WIN",value:scores.win??0},{key:"lose",label:"LOSS",value:scores.lose??0},{key:"rate",label:"RATE",value:rate==null?"—":`${rate}%`});
-  if(options.stats||scores.noDoi>0) fields.push({key:"noDoi",label:"DOUBLE",value:scores.noDoi??0});
-  if(options.stats||scores.noBa>0) fields.push({key:"noBa",label:"TRIPLE",value:scores.noBa??0});
-  if(game==="gi"&&scores.blas>0) fields.push({key:"blas",label:"BLAS",value:scores.blas});
+  fields.push(...getVisiblePulls(game, scores));
   if(status&&status!=="LIVE") fields.push({key:"status",label:status});
   const entries=limited.map(item=>{const resolved=options.engines?resolveEquipment(item):null;const gear=resolved?.id?resolved:null;return {item,gear,width:gear?t.pair:SOLO[game]??340};});
   if (options.columnar) return <VerticalCompactOverlay {...{game,limited,scores,options,description,connection,id,t,Pair,fields,entries}}/>;

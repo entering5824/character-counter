@@ -4,6 +4,7 @@ import PullEffects from "./PullEffects.jsx";
 import { Backdrop, Corners } from "./OverlayDetail.jsx";
 import { characterKey } from "./obsPresentation.js";
 import OverlayHeader, { MultiPulls } from "./OverlayHeader.jsx";
+import { getVisiblePulls, multiPullWidth } from "./obsPulls.js";
 import OverlayCard from "./OverlayCards.jsx";
 import { HologramDefs, PortraitWindow, Stardust } from "./OverlayMotion.jsx";
 import { Art, ArtWindow, Frame, Gradients, Label, Star } from "./OverlayParts.jsx";
@@ -125,7 +126,8 @@ export default function BroadcastOverlay({game,limited,standard,scores,resolveEq
   const sy=dense?568+(rows-2)*205+(cols===3?61:0):limited.length?layout.standard[1]:203;
   const bottom=standard.length?sy+(dense?136:608-layout.standard[1])+(Math.ceil(standard.length/9)-1)*((dense?107:layout.standard[3])+37)
     :limited.length?sy-17:180;
-  const showPulls=scores.noDoi>0||scores.noBa>0||(game==="gi"&&scores.blas>0);
+  const pullCount=getVisiblePulls(game,scores).length;
+  const showPulls=pullCount>0;
   const notice=status==="LIVE"?"":status;
   const compactOffset=!limited.length?128:dense?81:game==="zzz"?88:104;
   // Keep the compact strip clear of the upper frame and raised portraits.
@@ -150,7 +152,7 @@ export default function BroadcastOverlay({game,limited,standard,scores,resolveEq
         </g>
       ) : (
         <>
-          {showPulls&&<MultiPulls game={game} scores={scores} x={w/2-235} y={58} compact/>}
+          {showPulls&&<MultiPulls game={game} scores={scores} x={(w-multiPullWidth(pullCount))/2} y={58} compact/>}
           {notice&&<Label x={showPulls?180:w/2} center y={67} size={28} max={220} fill="#ebc67a">{notice}</Label>}
         </>
       )}
