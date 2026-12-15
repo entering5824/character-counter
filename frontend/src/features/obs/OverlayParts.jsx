@@ -5,7 +5,7 @@ const artwork = new Set(illustrations);
 
 // Coordinates and text metrics are in source pixels. A single outer viewBox
 // scales artwork, borders and type together when the OBS source is resized.
-export function Label({ x, y, size, width = undefined, max = undefined, fill = undefined, center = undefined, children, weight = 700, font = undefined, counter = undefined, "data-obs-role": obsRole = undefined, ...attrs }) {
+export function Label({ x, y, size, width = undefined, max = undefined, fill = undefined, center = undefined, children, weight = 700, font = undefined, counter = undefined, changeFlash = false, "data-obs-role": obsRole = undefined, ...attrs }) {
   const text = String(children);
   const node = useRef(null);
   const previous = useRef(text);
@@ -14,6 +14,13 @@ export function Label({ x, y, size, width = undefined, max = undefined, fill = u
     previous.current = text;
     if (!counter || old === text || document.documentElement.dataset.obsAnimate !== "1" ||
         window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Opt-in GI outcome pulse: one short opacity flash, no displacement or timer.
+    if (changeFlash) {
+      const flash = node.current?.animate?.([
+        {opacity: 1}, {opacity: .5, offset: .18}, {opacity: 1},
+      ], {duration: 500, easing: "ease-out"});
+      return () => flash?.cancel();
+    }
     const light = node.current.closest('[data-light="true"]');
     const numeric = s => parseFloat(s.replace("×","")) || 0;
     const direction = numeric(text) < numeric(old) ? -1 : 1;
@@ -28,7 +35,7 @@ export function Label({ x, y, size, width = undefined, max = undefined, fill = u
       { transform: "translateY(0)", opacity: 1 },
     ], { duration: light ? 180 : 300, easing: "ease-out" });
     return () => { roll.cancel(); flash?.cancel(); };
-  }, [text, counter]);
+  }, [text, counter, changeFlash]);
   // Measure the actual glyphs, not an estimated character width. Never stretch
   // short values; only fit text that would overflow its allocated space.
   const limit = width ?? max;

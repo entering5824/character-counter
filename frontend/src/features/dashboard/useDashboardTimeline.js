@@ -1,3 +1,4 @@
+import { customCounterId } from "../../../../shared/counters/customCounters.js";
 import { translate } from "../../shared/i18n/language.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { applyScoreDelta } from "@/shared/lib/scoreUtils.js";
@@ -53,7 +54,7 @@ export function useDashboardTimeline({ scope, setScores }) {
     if (!action) return null;
     // Rebase only this action's changes onto the latest server/queued scores.
     const changes = diffScoreMutations(action.before, action.after)
-      .filter(({ key }) => action.type !== "score" || !action.meta.key || key === action.meta.key);
+      .filter(({ key }) => action.type !== "score" || !action.meta.key || key === action.meta.key || (customCounterId(key) !== null && customCounterId(key) === customCounterId(action.meta.key)));
     let replayed;
     const applied = setScores(current => {
       const result = changes.reduce(

@@ -1,5 +1,6 @@
+import { MAX_CUSTOM_COUNTERS, MAX_CUSTOM_LABEL_LENGTH, customKey, normalizeCustomLabel, validCustomLabel } from "../../../../shared/counters/customCounters.js";
 import { translate } from "../../shared/i18n/language.js";
-import { memo, useMemo } from "react";
+import { memo, useMemo, useState } from "react";
 import ScoreStepper from "@/shared/components/ScoreStepper.jsx";
 import { BarChart3, Check, Sparkles, Star, Trophy, X } from "lucide-react";
 
@@ -36,6 +37,9 @@ function MainCounterPanel({
   x2,
   x3,
   blas,
+  customCounters = [],
+  onCustomChange = /** @type {((kind: string, id: string, label?: string) => boolean) | undefined} */ (undefined),
+  customDisabled = false,
   onScoreChange,
   canEditValue,
   onReset,
@@ -49,6 +53,16 @@ function MainCounterPanel({
   hiddenCounters = [],
   counterFeedbackSound = false,
 }) {
+  const [draft, setDraft] = useState("");
+  const [editing, setEditing] = useState(null);
+  const label = normalizeCustomLabel(draft);
+  const labelValid = (!editing || customCounters.some(row=>row.id===editing)) && validCustomLabel(label) && !customCounters.some(row=>row.id!==editing && row.label===label);
+  const submitCustom = event => {
+    event.preventDefault();
+    if (!labelValid || customDisabled || !onCustomChange || (!editing && customCounters.length>=MAX_CUSTOM_COUNTERS)) return;
+    const id = editing || (globalThis.crypto?.randomUUID?.() ?? `c_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,12)}`);
+    if (onCustomChange(editing ? "rename" : "create", id, label)) { setDraft(""); setEditing(null); }
+  };
   const judgedPulls = win + lose;
   const winRate = judgedPulls > 0 ? Math.round((win / judgedPulls) * 100) : null;
   const shortcuts = {
@@ -73,7 +87,7 @@ function MainCounterPanel({
   const secondaryTiles = scoreTiles.filter((item) => item.priority === "secondary");
 
   return (
-    <section className="cc-home-counter" aria-label={translate("Đếm chính")}>
+    <section className="cc-home-counter" data-custom-enabled={Boolean(onCustomChange)} aria-label={translate("Đếm chính")}>
       <div className="cc-main-control-panel">
         <div className="cc-main-summary-bar">
           <div className="cc-main-summary-heading">
@@ -115,7 +129,25 @@ function MainCounterPanel({
               />
             </div>
           ))}
+          {customCounters.map(row => (
+            <div key={row.id} className="cc-main-counter-card cc-main-counter-card--custom cc-main-counter-card--secondary">
+              <div className="cc-main-counter-card__meta cc-custom-counter-meta">
+                <span className="cc-main-counter-card__label" title={row.label}>{row.label}</span>
+                <span className="cc-custom-counter-tools">
+                  <button type="button" disabled={customDisabled} aria-label={`${translate("Đổi tên")} ${row.label}`} title={translate("Đổi tên")} onClick={()=>{setEditing(row.id);setDraft(row.label);}}>✎</button>
+                  <button type="button" disabled={customDisabled} aria-label={`${translate("Xóa")} ${row.label}`} title={translate("Xóa")} onClick={()=>{if(row.value>0 && !window.confirm(translate("Xóa bộ đếm {}?",row.label))) return; if(onCustomChange?.("delete",row.id,undefined)&&editing===row.id){setEditing(null);setDraft("");}}}><X size={12}/></button>
+                </span>
+              </div>
+              <ScoreStepper size="compact" value={row.value} onChange={customDisabled?undefined:delta=>onScoreChange(customKey(row),delta)} ariaLabel={row.label} canEditValue={canEditValue&&!customDisabled} feedbackSound={counterFeedbackSound}/>
+            </div>
+          ))}
         </div>
+        {onCustomChange && (editing || customCounters.length < MAX_CUSTOM_COUNTERS) && <form className="cc-custom-counter-form" onSubmit={submitCustom}>
+          <input aria-label={translate("Tên bộ đếm tùy chỉnh")} placeholder={editing?translate("Đổi tên"):"X4, X5, EARLY…"} value={draft} maxLength={MAX_CUSTOM_LABEL_LENGTH} disabled={customDisabled} onChange={event=>setDraft(event.target.value)} autoComplete="off" />
+          <button type="submit" disabled={!labelValid||customDisabled} title={editing?translate("Lưu"):translate("Thêm bộ đếm")} aria-label={editing?translate("Lưu"):translate("Thêm bộ đếm")}>{editing?<Check size={16}/>:"+"}</button>
+          {editing&&<button type="button" onClick={()=>{setEditing(null);setDraft("");}} aria-label={translate("Hủy")}><X size={16}/></button>}
+          {draft.trim()&&!labelValid&&<small role="status">{translate("Tên trùng hoặc không hợp lệ (A–Z, 0–9, tối đa 10 ký tự).")}</small>}
+        </form>}
 
         <div className="cc-main-action-row">
           <button type="button" className="cc-main-reset-trigger" disabled={resetDisabled}

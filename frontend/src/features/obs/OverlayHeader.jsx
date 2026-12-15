@@ -13,11 +13,23 @@ export function MultiPulls({game, scores, x, y, compact = false}) {
   const pulls = getVisiblePulls(game, scores);
   if (!pulls.length) return null;
   const pullWidth = multiPullWidth(pulls.length);
+  if (pulls.length > 3) {
+    // Eight fields maximum (three presets + five custom). Keep within the
+    // existing 470-unit header allocation rather than extending past it.
+    const cols = Math.ceil(pulls.length/2), cell = pullWidth/cols, rowH = compact?27:44;
+    const ink = game === "zzz" ? "#fff1d7" : palettes[game][0];
+    return <g transform={`translate(${x} ${y})`} fill={ink}>
+      {pulls.map(({key,label,value},i)=><g key={key} data-pull={key} transform={`translate(${(i%cols)*cell} ${Math.floor(i/cols)*rowH-rowH})`}>
+        <Label center x={cell*.27} y={rowH*.72} size={compact?12:17} max={cell*.47}>{label}</Label>
+        <Label center counter x={cell*.76} y={rowH*.77} size={compact?20:27} max={cell*.43} data-stat={key}>{value}</Label>
+      </g>)}
+    </g>;
+  }
   if (pulls.length === 3) {
-    return <g transform={`translate(${x} ${y})`} fill={palettes.gi[0]}>
+    return <g transform={`translate(${x} ${y})`} fill={game==="zzz"?"#fff1d7":palettes[game][0]}>
       {pulls.map(({key, label, value}, i) => (
         <g key={key} data-pull={key} transform={`translate(${(i + .5) * pullWidth / pulls.length} 0)`}>
-          <Label center x={0} y={compact ? -9 : -13} size={compact ? 17 : 23}>{label}</Label>
+          <Label center x={0} y={compact ? -9 : -13} size={compact ? 17 : 23} max={pullWidth/pulls.length-12}>{label}</Label>
           <Label center counter x={0} y={compact ? 23 : 32} size={compact ? 30 : 44} max={140} data-stat={key}>{value}</Label>
         </g>
       ))}
@@ -31,7 +43,7 @@ export function MultiPulls({game, scores, x, y, compact = false}) {
     {pulls.length > 1 && <path d={zzz ? "M243 -24L227 24" : "M235 -22V22"} stroke={ink} strokeWidth={zzz?5:2} opacity=".55"/>}
     {pulls.map(({key, label, value}, i) => (
       <g key={key} data-pull={key} transform={`translate(${i*235} 0)`}>
-        <Label x={81} center y={13} size={34} width={label === "DOUBLE" ? 122 : 107}>{label}</Label>
+        <Label x={81} center y={13} size={34} max={label === "DOUBLE" ? 122 : 107}>{label}</Label>
         <Label x={186} center y={compact?17:22} size={compact?48:62} max={76}
           font={zzz?"Impact, sans-serif":undefined} weight={zzz?400:700}
           fill={zzz?ink:palettes[game][2]} counter data-stat={key}>{value}</Label>

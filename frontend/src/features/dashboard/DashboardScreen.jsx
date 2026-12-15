@@ -1,3 +1,4 @@
+import { applyCustomMutation, customCounterId, customKey, customOperation, readCustomCounters, replaceCustomScores } from "../../../../shared/counters/customCounters.js";
 import { translate } from "../../shared/i18n/language.js";
 import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -10,6 +11,7 @@ import { useAuth } from "@/features/auth/AuthProvider.jsx";
 import { PRIVATE_CAPABILITIES } from "@/shared/lib/privateAccess.js";
 import { useGame } from "@/shared/lib/games/GameContext.jsx";
 import { useDashboardPreferences } from "./useDashboardPreferences.js";
+import { toggleStandardSectionPreference } from "./dashboardPreferences.js";
 import { useDashboardTimeline } from "./useDashboardTimeline.js";
 import PageLayout from "@/features/shell/PageLayout.jsx";
 import SectionTitle from "@/shared/components/SectionTitle.jsx";
@@ -47,7 +49,12 @@ export default function DashboardScreen() {
   const [selected] = useSelectedCharacters();
   const [savedScores, setScores, resetServerScores, sync] = useScores(gameId);
   const storageScope = useMemo(() => ({ owner: user?.username, game: gameId }), [gameId, user?.username]);
-  const { preferences } = useDashboardPreferences({ owner: user?.username, gameId });
+  const { preferences, updatePreferences } = useDashboardPreferences({ owner: user?.username, gameId });
+  const standardCollapsed = preferences.collapsedSections.includes("standard");
+  const showStandardCollapseHint = !standardCollapsed && !preferences.standardCollapseHintSeen;
+  const toggleStandardSection = useCallback(() => {
+    updatePreferences(toggleStandardSectionPreference);
+  }, [updatePreferences]);
   const {
     record: recordTimelineAction,
     undo: undoTimelineAction,
@@ -109,8 +116,8 @@ export default function DashboardScreen() {
       if (after !== before) {
         action = { previous, next, meta: {
           type: "score",
-          label: `${key}: ${before} → ${after}`,
-          groupKey: `score:${key}`,
+          label: `${readCustomCounters(previous).find(row=>customKey(row)===key)?.label ?? key}: ${before} → ${after}`,
+          groupKey: `score:${customCounterId(key) ?? key}`,
           meta: { key, delta: after - before },
         } };
       }
@@ -118,6 +125,16 @@ export default function DashboardScreen() {
     });
     if (applied && action) recordTimelineAction(action.previous, action.next, action.meta);
   }, [gameId, recordTimelineAction, setScores]);
+
+  const changeCustomCounter = useCallback((kind, id, label) => {
+    if (resetBusy || !sync.canEditValue) return false;
+    try {
+      return setScores(previous => replaceCustomScores(previous, applyCustomMutation(readCustomCounters(previous), customOperation(kind, id, label), 1)));
+    } catch (error) {
+      notify(translate(error.message), "error");
+      return false;
+    }
+  }, [resetBusy, sync.canEditValue, setScores, notify]);
 
   const getEquipmentKeys = useCallback(() => {
     const selectedEquipmentKeys = limitedCharacterViews
@@ -130,6 +147,7 @@ export default function DashboardScreen() {
   const resetScopes = useMemo(() => {
     const mainKeys = ["win", "lose", "noDoi", "noBa"];
     if (gameId === "gi") mainKeys.push("blas");
+    mainKeys.push(...readCustomCounters(scores).map(customKey));
     const limitedKeys = uniqueKeys([...limitedChars.map(characterKey), ...getEquipmentKeys()]);
     const standardKeys = standardChars.map(characterKey);
     const existingScoreKeys = Object.entries(scores)
@@ -170,7 +188,7 @@ export default function DashboardScreen() {
     if (resetBusy || !scope?.keys?.length) return;
 
     setToasts(current => current.filter(toast => toast.scope !== toastScope));
-    const remote = isAuthenticated || scope.id === "all" || scope.id === "main";
+    const remote = isAuthenticated;
     setConfirmReset(null);
     let previous, next;
     if (remote) {
@@ -264,7 +282,10 @@ export default function DashboardScreen() {
   const resetAllScope = resetScopes.find((scope) => scope.id === "all");
   const renderMainSection = () => (
     <MainCounterPanel
-      key="main"
+      key={`main-${storageScope.owner}-${gameId}`}
+      customCounters={readCustomCounters(scores)}
+      onCustomChange={changeCustomCounter}
+      customDisabled={resetBusy || !sync.canEditValue}
       win={wins}
       lose={loses}
       x2={Number(scores.noDoi ?? 0)}
@@ -335,33 +356,53 @@ export default function DashboardScreen() {
     const targetRows = Math.max(1, Math.floor(Math.sqrt(count)));
     const targetColumns = Math.max(1, Math.ceil(count / targetRows));
     return (
-      <section key="standard" className="cc-home-module cc-home-module--standard">
+      <section key="standard" className={`cc-home-module cc-home-module--standard${standardCollapsed ? " is-standard-collapsed" : ""}`}>
         <div className="cc-home-module__header">
           <div className="cc-home-module__title-group">
             <span className="cc-home-module__icon cc-home-module__icon--standard" aria-hidden="true">✦</span>
             <h2 className="cc-home-module__title">{translate("Nhân vật thường")}</h2>
             <span className="cc-home-module__badge">{standardChars.length} {translate("nhân vật")}</span>
           </div>
-          <button type="button" className="cc-home-panel-reset" disabled={resetScopes.find((scope) => scope.id === "standard")?.affectedCount === 0} onClick={() => requestResetScope(resetScopes.find((scope) => scope.id === "standard"))} aria-label={translate("Đặt lại nhóm nhân vật thường")} title={translate("Đặt lại nhóm nhân vật thường")}><RotateCcw size={16} aria-hidden="true"/><span>{translate("Đặt lại")}</span></button>
+          {!standardCollapsed && <button type="button" className="cc-home-panel-reset" disabled={resetScopes.find((scope) => scope.id === "standard")?.affectedCount === 0} onClick={() => requestResetScope(resetScopes.find((scope) => scope.id === "standard"))} aria-label={translate("Đặt lại nhóm nhân vật thường")} title={translate("Đặt lại nhóm nhân vật thường")}><RotateCcw size={16} aria-hidden="true"/><span>{translate("Đặt lại")}</span></button>}
+          <button
+            type="button"
+            className={`cc-standard-collapse-toggle${showStandardCollapseHint ? " is-discovery" : ""}`}
+            onClick={toggleStandardSection}
+            aria-expanded={!standardCollapsed}
+            aria-controls="cc-standard-content"
+            aria-describedby={showStandardCollapseHint ? "cc-standard-collapse-hint" : undefined}
+            aria-label={translate(standardCollapsed ? "Mở rộng nhóm nhân vật thường" : "Thu gọn nhóm nhân vật thường")}
+            title={translate(standardCollapsed ? "Mở rộng nhóm nhân vật thường" : "Thu gọn nhóm nhân vật thường")}
+          >
+            <svg className="cc-standard-collapse-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 7l5 5-5 5M12 7l5 5-5 5M21 5v14" />
+            </svg>
+          </button>
         </div>
+        <div id="cc-standard-content" className="cc-standard-content" hidden={standardCollapsed}>
+          {showStandardCollapseHint && <p id="cc-standard-collapse-hint" className="cc-standard-collapse-hint">
+            <span aria-hidden="true">✦</span>
+            <span>{translate("Dùng OBS chỉ có thống kê và Limited? Nhấn nút thu gọn để mở rộng vùng đếm chính.")}</span>
+          </p>}
 
-        {standardChars.length === 0 ? (
-          <StateMessage type="empty" title={translate("Không có nhân vật phù hợp")} description={canUseSettings ? translate("Chọn thêm nhân vật thường trong Cài đặt.") : translate("Chưa có nhân vật được chọn để hiển thị.")} compact />
-        ) : (
-          <div className="cc-home-character-grid cc-home-character-grid--standard" style={{ "--cc-standard-columns": targetColumns }}>
-            {standardChars.map((character) => (
-              <MemoStandardCharacterCard
-                key={characterKey(character)}
-                character={character}
-                value={Number(scores[characterKey(character)] ?? 0)}
-                onScoreChange={updateScore}
-                canEditValue={sync.canEditValue}
-                onRequestReset={resetKeys}
-                counterFeedbackSound={preferences.counterFeedbackSound}
-              />
-            ))}
-          </div>
-        )}
+          {standardChars.length === 0 ? (
+            <StateMessage type="empty" title={translate("Không có nhân vật phù hợp")} description={canUseSettings ? translate("Chọn thêm nhân vật thường trong Cài đặt.") : translate("Chưa có nhân vật được chọn để hiển thị.")} compact />
+          ) : (
+            <div className="cc-home-character-grid cc-home-character-grid--standard" style={{ "--cc-standard-columns": targetColumns }}>
+              {standardChars.map((character) => (
+                <MemoStandardCharacterCard
+                  key={characterKey(character)}
+                  character={character}
+                  value={Number(scores[characterKey(character)] ?? 0)}
+                  onScoreChange={updateScore}
+                  canEditValue={sync.canEditValue}
+                  onRequestReset={resetKeys}
+                  counterFeedbackSound={preferences.counterFeedbackSound}
+                />
+              ))}
+            </div>
+          )}
+        </div>
       </section>
     );
   };
@@ -399,7 +440,7 @@ export default function DashboardScreen() {
         {catalogError ? <StateMessage type="error" title={hasCachedCatalog ? translate("Chưa cập nhật được danh mục nhân vật") : translate("Không tải được danh mục nhân vật")} description={hasCachedCatalog ? translate("Đang hiển thị danh mục đã tải gần nhất.") : translate("Dữ liệu danh mục đang tạm thời không sẵn sàng. Hãy thử tải lại.")} action={<button type="button" className="cc-button-accent rounded-full px-5 py-2 text-sm font-bold" onClick={() => refetchCatalog().catch(() => {})}>{translate("Thử lại")}</button>} /> : null}
         {hasCachedCatalog || (!catalogLoading && !catalogError) ? (
           <>
-            <div className="cc-home-dashboard-grid" inert={resetBusy} aria-busy={resetBusy}>
+            <div className={`cc-home-dashboard-grid${standardCollapsed ? " is-standard-collapsed" : ""}`} inert={resetBusy} aria-busy={resetBusy}>
               {renderMainSection()}
               {renderLimitedSection()}
               {renderStandardSection()}

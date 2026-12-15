@@ -1,3 +1,4 @@
+import { applyCustomMutation, customScoreEntries, isCustomKey, readCustomCounters, replaceCustomScores } from "../../../../shared/counters/customCounters.js";
 import { createGameCatalog } from "./games/catalog.js";
 import { DEFAULT_GAME_ID, isGameId } from "./games/registry.js";
 
@@ -82,7 +83,7 @@ export function normalizeScores(gameOrValue, maybeValue) {
 
   for (const name of rules.catalog.defaultSelected) next[name] = 0;
   for (const [rawKey, rawValue] of Object.entries(input)) {
-    if (rawKey === "standardHistory" || rawKey === "limitedHistory") continue;
+    if (rawKey === "standardHistory" || rawKey === "limitedHistory" || isCustomKey(rawKey)) continue;
     const key = toEquipmentKey(rawKey);
     const scoreKey = !isEquipmentKey(key) && !SPECIAL_SCORE_KEYS.has(key) ? rules.toCharacterKey(key) : key;
     // Scores can arrive before the catalog, or refer to a temporarily hidden
@@ -98,7 +99,7 @@ export function normalizeScores(gameOrValue, maybeValue) {
     .map(toEquipmentKey)
     .map((key) => (isEquipmentKey(key) ? key : rules.toCharacterKey(key)))
     .filter((key) => typeof key === "string" && (rules.isLimitedCharacter(key) || isEquipmentKey(key) || CANONICAL_SLUG_RE.test(key)));
-  return next;
+  return {...next,...customScoreEntries(readCustomCounters(input))};
 }
 
 export function applyScoreDelta(gameOrScores, scoresOrKey, keyOrDelta, maybeDelta) {
@@ -108,6 +109,10 @@ export function applyScoreDelta(gameOrScores, scoresOrKey, keyOrDelta, maybeDelt
   const rawKey = hasGame ? keyOrDelta : scoresOrKey;
   const delta = hasGame ? maybeDelta : keyOrDelta;
   if (!delta) return scores;
+  if (isCustomKey(rawKey)) {
+    try { return replaceCustomScores(scores, applyCustomMutation(readCustomCounters(scores), rawKey, delta)); }
+    catch { return scores; } // A stale queued action must not recreate a deleted counter.
+  }
 
   const rules = getRules(gameId);
   const normalizedKey = toEquipmentKey(rawKey);

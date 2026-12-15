@@ -1,3 +1,4 @@
+import { customScoreEntries, readCustomCounters } from "../../../../shared/counters/customCounters.js";
 import { GAME_ID_ALIASES as GAME_ALIASES, canonicalGameId as canonicalGame } from "../../../../shared/games/ids.js";
 export { canonicalGame };
 
@@ -58,6 +59,7 @@ export function scoreView(score, selected) {
       standardHistory: (score?.history?.standard || []).map((entry) => String(entry).replace(/^character:/, "")),
       limitedHistory: (score?.history?.limited || []).map((entry) => String(entry).replace(/^equipment:/, "eq:").replace(/^character:/, "")),
       ...(score?.characterScores || {}),
+      ...customScoreEntries(readCustomCounters(customScoreEntries(score?.customCounters))),
       ...Object.fromEntries(Object.entries(score?.equipmentScores || {}).map(([key, value]) => [`eq:${key}`, value])),
     },
     revision: Number(score?.revision || 0), updatedAt: score?.updatedAt || null,

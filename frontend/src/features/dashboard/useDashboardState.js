@@ -1,3 +1,4 @@
+import { customScoreEntries, readCustomCounters, isCustomKey } from "../../../../shared/counters/customCounters.js";
 import { translate } from "../../shared/i18n/language.js";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -351,6 +352,18 @@ export function useScores(requestedGameId) {
           if (activeScopeRef.current === scopeKey) setSyncFailure(missing.size ? { scopeKey, status: 404 } : null);
         } catch (error) {
           const status = Number(error?.status ?? 0);
+          if ([400,404].includes(status) && isCustomKey(mutation.key)) {
+            // A concurrent rename/delete/create can invalidate an optimistic action.
+            // Remove only the rejected item, rebase from the server, and notify.
+            removeCounterMutation(queueScope, mutation.clientMutationId);
+            retryState.current.delete(scopeKey);
+            if (activeScopeRef.current === scopeKey) {
+              setSyncFailure({ scopeKey, status });
+              setHydrationAttempt(v => v + 1);
+              window.alert(translate("Không thể lưu bộ đếm tùy chỉnh. Dữ liệu sẽ được cập nhật lại từ máy chủ."));
+            }
+            break;
+          }
           if (status === 404 && error.payload?.error === "character not found") {
             missing.set(mutation.key, mutation.clientMutationId);
             retryState.current.delete(scopeKey);
@@ -432,7 +445,7 @@ export function useScores(requestedGameId) {
 
     const previous = stateRef.current.value;
     const selected = new Set(keys);
-    const value = resetScope === "all" ? normalizeScores(gameId, {}) : {
+    const value = resetScope === "all" ? {...normalizeScores(gameId, {}),...customScoreEntries(readCustomCounters(previous).map(row=>({...row,value:0})))} : {
       ...previous,
       ...Object.fromEntries(keys.map(key => [key, 0])),
       limitedHistory: previous.limitedHistory.filter(key => !selected.has(key)),

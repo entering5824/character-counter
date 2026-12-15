@@ -1,5 +1,6 @@
+import { diffCustomCounters, isCustomKey } from "../../../../shared/counters/customCounters.js";
 import { translate } from "../../shared/i18n/language.js";
-import { applyScoreDelta } from "@/shared/lib/scoreUtils.js";
+import { applyScoreDelta } from "../../shared/lib/scoreUtils.js";
 
 const STORAGE_PREFIX = "cc:counter-mutations";
 const QUEUE_CHANGED_EVENT = "cc:counter-mutation-queue-changed";
@@ -219,9 +220,9 @@ export function diffScoreMutations(previous, next) {
   const after = next && typeof next === "object" ? next : {};
   const ignored = new Set(["standardHistory", "limitedHistory"]);
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
-  const mutations = [];
+  const mutations = diffCustomCounters(before,after);
   for (const key of keys) {
-    if (ignored.has(key)) continue;
+    if (ignored.has(key) || isCustomKey(key)) continue;
     const previousValue = Number(before[key] ?? 0);
     const nextValue = Number(after[key] ?? 0);
     if (!Number.isFinite(previousValue) || !Number.isFinite(nextValue)) continue;

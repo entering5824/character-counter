@@ -1,3 +1,4 @@
+import { applyCustomMutation, customScoreEntries, isCustomKey, readCustomCounters } from "../../../../shared/counters/customCounters.js";
 import { canonicalGameId as canonicalGame } from "../../../../shared/games/ids.js";
 
 const SUMMARY = { win: "win", lose: "lose", noDoi: "x2", x2: "x2", noBa: "x3", x3: "x3", blas: "blas" };
@@ -13,7 +14,7 @@ function normalizeClientSnapshot(input, game) {
   const characterScores = {};
   const equipmentScores = {};
   for (const [rawKey, value] of Object.entries(input)) {
-    if (Object.hasOwn(SUMMARY, rawKey) || ["standardHistory", "limitedHistory"].includes(rawKey)) continue;
+    if (Object.hasOwn(SUMMARY, rawKey) || isCustomKey(rawKey) || ["standardHistory", "limitedHistory"].includes(rawKey)) continue;
     const equipment = rawKey.startsWith("eq:");
     const slug = slugify(equipment ? rawKey.slice(3) : rawKey);
     if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) (equipment ? equipmentScores : characterScores)[slug] = bounded(value);
@@ -55,6 +56,7 @@ export function createCounterService({ scores, characters }) {
       const game = canonicalGame(gameValue);
       if (!game || !validCounterId(counterId)) throw error(400, "invalid counter scope");
       const snapshot = normalizeClientSnapshot(clientScores, game);
+      // Legacy snapshots do not own custom definitions or values. Preserve them.
       await scores.ensure(userId, game, counterId);
       for (let attempt = 0; attempt < 5; attempt += 1) {
         const current = await scores.find(userId, game, counterId);
@@ -75,7 +77,10 @@ export function createCounterService({ scores, characters }) {
       if (!current) throw error(409, "counter changed; reload before resetting");
       if (Number(current.revision || 0) !== expectedRevision) throw error(409, "counter changed; reload before resetting");
       const fields = { updatedAt: new Date() };
-      if (scope !== "selection") fields.summary = { win: 0, lose: 0, x2: 0, x3: 0, ...(game === "gi" ? { blas: 0 } : {}) };
+      if (scope !== "selection") {
+        fields.summary = { win: 0, lose: 0, x2: 0, x3: 0, ...(game === "gi" ? { blas: 0 } : {}) };
+        if (Array.isArray(current.customCounters)) fields.customCounters = current.customCounters.map(row=>({...row,value:0}));
+      }
       if (scope === "all") Object.assign(fields, { characterScores: {}, equipmentScores: {}, history: { standard: [], limited: [] } });
       if (scope === "selection") {
         if (!Array.isArray(keys) || !keys.length || keys.length > 50000) throw error(400, "invalid reset selection");
@@ -104,21 +109,24 @@ export function createCounterService({ scores, characters }) {
       const rawKey = String(slug ?? key ?? "").trim();
       if (rawKey === "blas" && game !== "gi") throw error(400, "invalid counter for game");
       const amount = Number(delta);
+      const custom = isCustomKey(rawKey);
       const type = entityType || (rawKey.startsWith("eq:") ? "equipment" : "character");
       const id = slugify(rawKey.startsWith("eq:") ? rawKey.slice(3) : rawKey);
       if (clientMutationId !== undefined && (typeof clientMutationId !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(clientMutationId))) throw error(400, "invalid clientMutationId");
-      if (!game || !validCounterId(counterId) || !Number.isInteger(amount) || amount === 0 || !["character", "equipment"].includes(type) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) throw error(400, "invalid counter mutation");
+      if (!game || !validCounterId(counterId) || !Number.isInteger(amount) || amount === 0 || !["character", "equipment"].includes(type) || (!custom && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))) throw error(400, "invalid counter mutation");
       await scores.ensure(userId, game, counterId);
       for (let attempt = 0; attempt < 5; attempt += 1) {
         const current = await scores.find(userId, game, counterId);
         if (!current) continue;
         if (clientMutationId && (current.acknowledgedMutationIds || []).includes(clientMutationId)) return current;
         const summaryField = Object.hasOwn(SUMMARY, rawKey) ? SUMMARY[rawKey] : null;
-        const character = !summaryField && type === "character" ? await characters.findActive(game, id) : null;
-        if (!summaryField && type === "character" && !character) throw error(404, "character not found");
+        const character = !custom && !summaryField && type === "character" ? await characters.findActive(game, id) : null;
+        if (!custom && !summaryField && type === "character" && !character) throw error(404, "character not found");
         const fields = { updatedAt: new Date() };
         if (clientMutationId) fields.acknowledgedMutationIds = [...(current.acknowledgedMutationIds || []), clientMutationId].slice(-5000);
-        if (summaryField) {
+        if (custom) {
+          fields.customCounters = applyCustomMutation(readCustomCounters(customScoreEntries(current.customCounters)), rawKey, amount);
+        } else if (summaryField) {
           fields[`summary.${summaryField}`] = bounded(bounded(current.summary?.[summaryField]) + amount);
         } else {
           const scoreField = type === "equipment" ? "equipmentScores" : "characterScores";
