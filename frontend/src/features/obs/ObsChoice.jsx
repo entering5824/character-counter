@@ -4,7 +4,6 @@ import { translate } from "@/shared/i18n/language.js";
 import { buildObsPath } from "./obsUrl.js";
 import { Copy } from "lucide-react";
 import { getDefaultEquipmentForCharacter } from "@/shared/lib/games/catalog.js";
-import BroadcastOverlay from "./BroadcastOverlay.jsx";
 import CompactOverlay from "./CompactOverlay.jsx";
 import "./ObsScreen.css";
 import "./ObsChoice.css";
@@ -42,8 +41,6 @@ export default function ObsChoice({ gameId, gameLabel, username, limited, standa
     connection: "live", status: "LIVE", description: "",
   };
   const choices = [
-    { layout: "classic", sample: <BroadcastOverlay {...preview} />, name: translate("Nguyên bản"),
-      detail: translate("Khung và nền theo chủ đề game giúp bộ đếm nổi bật.") },
     { layout: "compact", sample: <CompactOverlay {...preview} />, name: translate("Gọn · Trong suốt"),
       detail: translate("Nền trong suốt để bạn vẫn thấy game giữa các biểu tượng.") },
     { layout: "compact-limited", sample: <CompactOverlay {...preview} standard={[]} options={{ ...preview.options, limitedOnly: true }} />, name: translate("Gọn · Chỉ Limited"),

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {GI_V3 as g, giCompactLayout, giRateFraction, giRateTone} from './giCompactLayout.js';
+import {GI_V3 as g, compactStatLayout, giCompactLayout, giRateFraction, giRateTone} from './giCompactLayout.js';
 import {GI_PORTRAIT_RATIO} from './giPortraitGeometry.js';
 const fields=[{key:'win',value:12},{key:'lose',value:15},{key:'rate',value:'44%'},{key:'noDoi',value:2},{key:'noBa',value:4},{key:'blas',value:3},{key:'status',label:'RECONNECTING'}];
 test('rate and related stats grouped with each original field retained once',()=>{
@@ -48,4 +48,28 @@ test('rate is a secondary line within outcome; standalone fallback remains compa
 
 test('rate colors preserve missing values and exact thresholds',()=>{
   for(const [value,tone] of [['—','neutral'],[null,'neutral'],['0%','low'],['49%','low'],['50%','mid'],['69%','mid'],['70%','high'],['100%','high']]) assert.equal(giRateTone(value),tone);
+});
+
+test('custom outcome height offsets extras and status only when stats are visible',()=>{
+  const scale=2, height=146;
+  const {blocks,statsH}=compactStatLayout(fields,scale,height);
+  assert.equal(blocks[1].y,height+g.statGap);
+  assert.equal(statsH,(blocks[2].y+blocks[2].h)*scale);
+  const extras=compactStatLayout(fields.slice(3),scale,height);
+  assert.equal(extras.blocks[0].y,0);
+  assert.equal(statsH-extras.statsH,(height+g.statGap)*scale);
+});
+
+test('framed extras and connection status reserve their own vertical padding',()=>{
+  const scale=1.25;
+  const rows={padding:23,rowHeight:34};
+  const {blocks,statsH}=compactStatLayout(fields,scale,140,rows);
+  const [outcome,extras,status]=blocks;
+  assert.equal(outcome.h,140);
+  assert.equal(extras.h,2*rows.padding+3*rows.rowHeight);
+  assert.equal(status.h,2*rows.padding+rows.rowHeight);
+  assert.equal(status.y,extras.y+extras.h+g.statGap);
+  assert.equal(statsH,(status.y+status.h)*scale);
+  const isolated=compactStatLayout([fields.at(-1)],scale,140,rows);
+  assert.equal(isolated.statsH,status.h*scale);
 });

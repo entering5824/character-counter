@@ -20,7 +20,7 @@ for (const game of ["gi", "hsr", "zzz", "ww"]) {
 }
 test("only explicit limited-only layout hides standard", () => {
   for (const query of ["", "?layout=classic", "?layout=unknown"]) {
-    assert.deepEqual(readObsLayout(query), { compact: false, limitedOnly: false, columnar: false });
+    assert.deepEqual(readObsLayout(query), { compact: true, limitedOnly: false, columnar: false });
   }
   assert.deepEqual(readObsLayout("?layout=compact"), { compact: true, limitedOnly: false, columnar: false });
 });

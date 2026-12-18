@@ -20,21 +20,27 @@ export function giRateTone(value) {
   return fraction === null ? 'neutral' : fraction < .5 ? 'low' : fraction < .7 ? 'mid' : 'high';
 }
 
-export function giCompactLayout(fields, entries) {
+export function compactStatLayout(fields, scale = GI_V3.statScale, outcomeHeight = 104, {padding=8, rowHeight=28} = {}) {
   const g = GI_V3;
   const rate = fields.find(f => f.key === 'rate');
   const outcome = fields.filter(f => f.key === 'win' || f.key === 'lose');
   const extras = fields.filter(f => !['rate', 'win', 'lose', 'status'].includes(f.key));
   const status = fields.filter(f => f.key === 'status');
   const groups = [];
-  if (outcome.length) groups.push({kind: 'outcome', fields: rate ? [...outcome, rate] : outcome, h: rate ? 104 : 76});
+  if (outcome.length) groups.push({kind: 'outcome', fields: rate ? [...outcome, rate] : outcome, h: rate ? outcomeHeight : 76});
   else if (rate) groups.push({kind: 'rate', fields: [rate], h: 44});
-  if (extras.length) groups.push({kind: 'extras', fields: extras, h: 16 + extras.length * 28});
-  for (const field of status) groups.push({kind: 'status', fields: [field], h: 44});
+  if (extras.length) groups.push({kind: 'extras', fields: extras, h: 2 * padding + extras.length * rowHeight});
+  for (const field of status) groups.push({kind: 'status', fields: [field], h: 2 * padding + rowHeight});
   let y = 0;
   const blocks = groups.map(group => { const block = {...group, y}; y += group.h + g.statGap; return block; });
-  const statsW = blocks.length ? g.statWidth * g.statScale : 0;
-  const statsH = blocks.length ? (y - g.statGap) * g.statScale : 0;
+  const statsW = blocks.length ? g.statWidth * scale : 0;
+  const statsH = blocks.length ? (y - g.statGap) * scale : 0;
+  return {blocks, statsW, statsH};
+}
+
+export function giCompactLayout(fields, entries) {
+  const g = GI_V3;
+  const {blocks, statsW, statsH} = compactStatLayout(fields);
   const widths = entries.map(e => (e.gear ? g.pairWidth : g.soloWidth) * g.pairScale);
   const pairW = widths.length ? Math.max(...widths) : 0;
   const pairH = entries.length ? ((entries.length - 1) * g.pitch + g.rowBottom - g.rowTop) * g.pairScale : 0;
