@@ -39,8 +39,7 @@ function uniqueKeys(keys) {
 
 export default function DashboardScreen() {
   const { user, hasPrivateCapability, isAuthenticated } = useAuth();
-  const canUseSettings = hasPrivateCapability(PRIVATE_CAPABILITIES.SETTINGS);
-  const canViewAnalytics = hasPrivateCapability(PRIVATE_CAPABILITIES.ANALYTICS);
+  const canManageRoster = hasPrivateCapability(PRIVATE_CAPABILITIES.CATALOG);
   const { gameId, gameConfig } = useGame();
   const { catalog, loading: catalogLoading, error: catalogError, refetch: refetchCatalog } = useCharacterCatalog(gameId);
   const availableCharacters = catalog.availableCharacters;
@@ -289,7 +288,6 @@ export default function DashboardScreen() {
       win={wins}
       lose={loses}
       x2={Number(scores.noDoi ?? 0)}
-      x3={Number(scores.noBa ?? 0)}
       blas={gameId === "gi" ? Number(scores.blas ?? 0) : undefined}
       onScoreChange={updateScore}
       canEditValue={sync.canEditValue}
@@ -315,8 +313,8 @@ export default function DashboardScreen() {
             <h2 className="cc-home-module__title">{translate("Nhân vật giới hạn")}</h2>
             <span className="cc-home-module__badge">{limitedCharacterViews.length} {translate("nhân vật ·")} {gameConfig.equipmentLabel}</span>
           </div>
-          {canUseSettings ? (
-            <Link to={`/admin/${gameId}/settings`} className="cc-home-module__action-link" title={translate("Quản lý nhân vật hiển thị")}>
+          {canManageRoster ? (
+            <Link to={`/admin/${gameId}/roster`} className="cc-home-module__action-link" title={translate("Quản lý nhân vật hiển thị")}>
               {translate("Chọn nhân vật")}
             </Link>
           ) : null}
@@ -326,9 +324,9 @@ export default function DashboardScreen() {
         {availableCharacters.length === 0 ? (
           <StateMessage type="empty" title={translate("Chưa có dữ liệu cho {}", gameConfig.label)} description={translate("Chưa có danh mục nhân vật cho game này.")} />
         ) : selectedChars.length === 0 ? (
-          <StateMessage type="empty" title={translate("Chưa chọn nhân vật")} description={canUseSettings ? translate("Mở Thiết lập hiển thị để chọn nhân vật cho Home và OBS.") : translate("Chưa có nhân vật được chọn để hiển thị.")} action={canUseSettings ? <Link to={`/admin/${gameId}/settings`} className="cc-button-accent inline-flex rounded-xl px-6 py-3 text-sm font-semibold">{translate("Thiết lập hiển thị")}</Link> : null} />
+          <StateMessage type="empty" title={translate("Chưa chọn nhân vật")} description={translate("Quản lý đội hình hiển thị trên Home và OBS.")} action={<Link to={`/admin/${gameId}/roster`} className="cc-button-accent inline-flex rounded-xl px-6 py-3 text-sm font-semibold">{translate("Mở đội hình")}</Link>} />
         ) : limitedCharacterViews.length === 0 ? (
-          <StateMessage type="empty" title={translate("Chưa có nhân vật giới hạn")} description={canUseSettings ? translate("Chọn thêm nhân vật giới hạn trong Cài đặt.") : translate("Chưa có nhân vật giới hạn được chọn để hiển thị.")} compact />
+          <StateMessage type="empty" title={translate("Chưa có nhân vật giới hạn")} description={canManageRoster ? translate("Mở Đội hình để chọn nhân vật giới hạn.") : translate("Chưa có nhân vật giới hạn được chọn để hiển thị.")} compact />
         ) : (
           <div className="cc-home-character-grid cc-home-character-grid--limited">
             {limitedCharacterViews.map(({ character, equipment }) => (
@@ -386,7 +384,7 @@ export default function DashboardScreen() {
           </p>}
 
           {standardChars.length === 0 ? (
-            <StateMessage type="empty" title={translate("Không có nhân vật phù hợp")} description={canUseSettings ? translate("Chọn thêm nhân vật thường trong Cài đặt.") : translate("Chưa có nhân vật được chọn để hiển thị.")} compact />
+            <StateMessage type="empty" title={translate("Không có nhân vật phù hợp")} description={canManageRoster ? translate("Mở Đội hình để chọn nhân vật thường.") : translate("Chưa có nhân vật được chọn để hiển thị.")} compact />
           ) : (
             <div className="cc-home-character-grid cc-home-character-grid--standard" style={{ "--cc-standard-columns": targetColumns }}>
               {standardChars.map((character) => (
@@ -422,8 +420,6 @@ export default function DashboardScreen() {
             <details className="cc-home-secondary-actions group relative">
               <summary className="cc-button-minimal cursor-pointer list-none whitespace-nowrap px-3 py-1.5 text-xs font-semibold"><Grid2X2 aria-hidden="true" />{translate("Công cụ")} <span aria-hidden="true">⌄</span></summary>
               <div className="cc-panel cc-home-admin-menu absolute right-0 top-full mt-1 z-50 grid min-w-44 gap-1 p-2 shadow-[var(--cc-shadow-lg)]">
-                {canUseSettings ? <Link to={`/admin/${gameId}/settings`} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("Thiết lập")}</Link> : null}
-                {canViewAnalytics ? <Link to="/admin/analytics" className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("Thống kê")}</Link> : null}
                 <Link to={buildObsPath(gameId, { owner: user?.username })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">Overlay OBS</Link>
                 <Link to={buildObsPath(gameId, { owner: user?.username }, { layout: "compact" })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("OBS gọn · Trong suốt")}</Link>
                 <Link to={buildObsPath(gameId, { owner: user?.username }, { layout: "compact-limited" })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("OBS gọn · Chỉ Limited")}</Link>

@@ -51,14 +51,6 @@ export function wwGearPoints() {
   return [[left(28),28],[right(28),28],[right(117),117],[left(117),117]];
 }
 
-// One fourfold-symmetric sparkle, in badge-local source pixels.
-export const GI_BADGE_SPARKLE_PATH = "M0 -5C.18 -1.35 1.35 -.18 5 0C1.35 .18 .18 1.35 0 5C-.18 1.35 -1.35 .18 -5 0C-1.35 -.18 -.18 -1.35 0 -5Z";
-export function giBadgeSparkles(w,h) {
-  const cx=w/2, cy=h/2, r=cy-.65; // Anchor inside the rim, not on its outer edge.
-  return [{x:cx,y:cy-r,angle:0},{x:cx+r,y:cy,angle:90},
-    {x:cx,y:cy+r,angle:180},{x:cx-r,y:cy,angle:270}];
-}
-
 // Shrink the decorative weapon frame only, around its existing center.
 // The artwork viewport and counter are independent and remain unchanged.
 export function giEquipmentFrame(columnar=false) {

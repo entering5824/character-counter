@@ -54,6 +54,15 @@ html[data-obs-animate] .obs-page[data-light="true"] .obs-motion { display: none;
 
 /* Premium compact only: no global backdrop, no broad Full-overlay filters. */
 .obs-page .obs-widget[data-layout^="compact"] { overflow: hidden; background: transparent; }
+/* Keep outline thickness stable when OBS scales a compact two-column source. */
+.obs-page .obs-widget[data-layout="compact-columns"] :is(path, rect, circle, ellipse, line, polyline, polygon) {
+  vector-effect: non-scaling-stroke;
+}
+.obs-page .obs-widget[data-layout="compact-columns"] .obs-signature path { vector-effect: none; }
+.obs-page .obs-widget[data-layout="compact-columns"] [data-gi-source-portrait] :is(path, rect, circle, ellipse, line, polyline, polygon) { vector-effect: none; }
+.obs-widget[data-game="gi"] :is([data-obs-card-strokes], [data-gi-card-border], [data-gi-weapon-badge], [data-gi-standard-badge]) :is(path, rect, circle, ellipse, line, polyline, polygon) {
+  vector-effect: non-scaling-stroke;
+}
 .obs-page .obs-widget[data-layout^="compact"] .obs-summary .compact-stat-value {
   stroke: none;
   filter: drop-shadow(0 0 5px rgb(255 228 170 / 32%));
@@ -61,12 +70,13 @@ html[data-obs-animate] .obs-page[data-light="true"] .obs-motion { display: none;
 .obs-page .obs-widget[data-layout^="compact"][data-game="zzz"] .obs-summary .compact-stat-value { filter: none; }
 .obs-page .obs-widget[data-layout^="compact"] .compact-badge text { stroke: none; filter: none; }
 .obs-page .obs-widget[data-layout^="compact"] .compact-pair { filter: drop-shadow(0 3px 3px rgb(0 0 0 / 38%)); }
+/* Avoid rasterizing the entire scaled GI pair into a shadow layer at low zoom. */
+.obs-page .obs-widget[data-game="gi"][data-layout="compact-columns"] .compact-pair { filter: none; }
 .obs-page .obs-widget[data-layout^="compact"] .obs-standard { filter: drop-shadow(0 2px 2px rgb(0 0 0 / 35%)); }
-.obs-page .obs-widget[data-layout^="compact"] .obs-unowned { filter: saturate(.35) brightness(.78); }
 
 
 /* Full and Compact: one font contract; override legacy SVG presentation attributes. */
-.obs-widget[data-game="gi"] { --obs-font: "OBS Noto Serif", Georgia, serif; --obs-weight: 700; }
+.obs-widget[data-game="gi"] { --obs-font: Arial, sans-serif; --obs-weight: 700; }
 .obs-widget[data-game="hsr"] { --obs-font: "OBS Exo 2", Arial, sans-serif; --obs-weight: 700; }
 .obs-widget[data-game="zzz"] { --obs-font: "OBS Barlow Condensed", "Arial Narrow", sans-serif; --obs-weight: 800; }
 .obs-widget[data-game="ww"] { --obs-font: "OBS Chakra Petch", Arial, sans-serif; --obs-weight: 700; }
@@ -91,4 +101,82 @@ html[data-obs-animate] .obs-page[data-light="true"] .obs-motion { display: none;
 .obs-widget[data-game] text[data-stat="lose"] {
   stroke: none;
   filter: drop-shadow(0 0 5px rgb(255 120 145 / 40%));
+}
+
+.obs-page .obs-widget[data-game="gi"] text[data-obs-role="character-name"] {
+  letter-spacing: .065em;
+}
+.obs-page .obs-widget[data-game="gi"] text[data-obs-role="stat-label"] {
+  fill: #e1d3b6;
+}
+.obs-page .obs-widget[data-game="gi"] [data-gi-stat-panel] text[data-obs-type] {
+  stroke: none;
+  filter: none;
+}
+.obs-widget[data-game="gi"] [data-gi-character-badge] text {
+  font-family: var(--obs-font);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: var(--obs-weight);
+}
+
+[data-gi-broadcast] [data-hydro-character-card="limited"] [id$="-counter"] {
+  display: none;
+}
+[data-gi-broadcast] [data-hydro-character-card="weapon"] {
+  filter: brightness(.90) saturate(.85);
+}
+[data-gi-standard="empty"] [data-hydro-character-card="standard"] {
+  opacity: .65;
+}
+[data-gi-broadcast] [data-gi-score] text:has(.live-value),
+[data-gi-broadcast] [data-gi-weapon-score] text:has(.live-value),
+[data-gi-broadcast] [data-pull="noDoi"] text {
+  filter: none;
+  stroke: none;
+}
+[data-gi-broadcast] .cc-pulse:has(> rect) {
+  filter: drop-shadow(0 0 4px #ffda81);
+}
+[data-gi-broadcast] [data-pull="noDoi"] text { fill: #9eedff; }
+[data-gi-broadcast] [data-outcome-symbol="lose"],
+.obs-widget[data-gi-broadcast] text[data-stat="lose"] {
+  fill: #ff8792;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-obs-animate="1"] .obs-page[data-light="false"]
+    .obs-widget[data-game="gi"][data-connection-state="live"] [data-gi-celestial-mark] {
+    animation: gi-celestial-shimmer 8s ease-in-out var(--phase, 0s) infinite;
+  }
+}
+@keyframes gi-celestial-shimmer {
+  0%, 70%, 100% { opacity: .83; }
+  84% { opacity: 1; }
+}
+
+/* GI Celestial refinement: crisp ink at OBS downscale, no text raster glow. */
+.obs-page .obs-widget[data-game="gi"] :is(text[data-stat], .obs-summary .compact-stat-value, .obs-limited text:has(.live-value)) {
+  filter: none;
+  stroke: none;
+}
+.obs-page .obs-widget[data-game="gi"] [data-gi-standard="empty"] [data-hydro-character-card="standard"] {
+  opacity: .82;
+}
+.obs-page .obs-widget[data-game="gi"] .obs-unowned {
+  filter: saturate(.55) brightness(.88);
+}
+
+/* GI broadcast readability: use robust glyphs without raster glow. */
+.obs-page .obs-widget[data-game="gi"] text[data-obs-type="label"] {
+  letter-spacing: .015em;
+}
+.obs-page .obs-widget[data-game="gi"] [data-gi-stat-panel] text[data-obs-role="stat-label"] {
+  fill: #fff2ce;
+}
+
+/* Full GI insignia: keep the numeric ink sharp at broadcast scale. */
+.obs-widget[data-gi-broadcast] [data-gi-full-badge] text {
+  stroke: none;
+  filter: none;
+  font-variant-numeric: lining-nums tabular-nums;
 }

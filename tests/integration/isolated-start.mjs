@@ -7,6 +7,7 @@ import { randomBytes, createHash } from "node:crypto";
 import { MongoClient, ObjectId } from "mongodb";
 import assert from "node:assert/strict";
 import { createBackupService } from "../../backend/src/modules/management/backup.mjs";
+import { createSessionCodec } from "../../backend/src/modules/auth/sessions.mjs";
 
 const dir = await mkdtemp(join(tmpdir(),"cc-test-"));
 const port = 31000 + Math.floor(Math.random()*8000);
@@ -70,6 +71,41 @@ try {
   }
   assert.equal((await fetch(origin + "/api/nonexistent")).status, 404);
   assert.equal((await fetch(origin + "/admin.html")).status, 404);
+
+  const accounts = db.collection("users");
+  const oldDate = new Date(Date.now() - 100 * 24 * 60 * 60 * 1000);
+  const oldAccount = { role: "user", active: true, createdAt: oldDate, updatedAt: oldDate, sessionVersion: 0 };
+  const usernames = ["remove", "returning", "unselected", "scored", "legacy-scored", "string-scored", "former-admin", "suspended", "old-admin"];
+  const users = Object.fromEntries(usernames.map((username) => [username, { ...oldAccount, username, _id: new ObjectId() }]));
+  users.suspended.active = false;
+  users["old-admin"].role = "admin";
+  await accounts.insertMany(Object.values(users));
+  await db.collection("scores").insertMany([
+    { userId: users.scored._id, game: "gi", counterId: "default" },
+    { userId: "legacy-scored", game: "gi", counterId: "default" },
+    { userId: String(users["string-scored"]._id), game: "ww", counterId: "default" },
+  ]);
+  await db.collection("characters").insertOne({ game: "gi", slug: "cleanup-fixture", rosterUpdatedBy: "former-admin" });
+  const codec = createSessionCodec({ secret: env.REBUILD_SESSION_SECRET, ttlSeconds: 28800 });
+  const headersFor = (user) => ({ authorization: `Bearer ${codec.issue(user)}`, "content-type": "application/json" });
+  const adminHeaders = headersFor(await accounts.findOne({ username: "fixture" }));
+  const target = `${origin}/api/admin/users/inactive`;
+  const selection = JSON.stringify({ ids: ["remove", "returning", "scored", "old-admin"].map((name) => String(users[name]._id)) });
+  assert.equal((await fetch(target)).status, 401);
+  assert.equal((await fetch(target, { method: "DELETE", headers: headersFor(users.scored), body: selection })).status, 403);
+  const preview = await (await fetch(target, { headers: adminHeaders })).json();
+  assert.deepEqual(preview.users.map((user) => user.username).sort(), ["remove", "returning", "unselected"]);
+  assert.equal((await fetch(`${origin}/api/auth/session`, { headers: headersFor(users.returning) })).status, 200);
+  assert.ok((await accounts.findOne({ username: "returning" })).lastActiveAt > oldDate);
+  assert.equal((await fetch(target, { method: "DELETE", headers: adminHeaders, body: JSON.stringify({ ids: [{ $ne: null }] }) })).status, 400);
+  const deleteAccounts = () => fetch(target, { method: "DELETE", headers: adminHeaders, body: selection }).then((response) => response.json());
+  assert.deepEqual(await deleteAccounts(), { deleted: 1, skipped: 3 });
+  assert.deepEqual(await deleteAccounts(), { deleted: 0, skipped: 4 });
+  assert.equal(await accounts.countDocuments({ username: "remove" }), 0);
+  assert.equal(await accounts.countDocuments({ username: { $in: ["returning", "unselected", "scored", "old-admin"] } }), 4);
+  assert.equal((await fetch(`${origin}/api/admin/users`, { method: "POST", headers: adminHeaders, body: JSON.stringify({ username: "remove", password: "replacement-password" }) })).status, 201);
+  assert.equal((await fetch(`${origin}/api/auth/session`, { headers: headersFor(users.remove) })).status, 401);
+  console.log("PASS inactive account preview, authorization, activity recheck, data protection and session invalidation");
   console.log("PASS integrated entry point, health, readiness, API and SPA deep links");
   console.log("PASS isolated startup, indexes, legacy restore, checksum, cleanup dry-run/apply/rollback");
 } finally {

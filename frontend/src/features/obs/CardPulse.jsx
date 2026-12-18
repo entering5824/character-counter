@@ -38,7 +38,7 @@ function Motif({game, equipment}) {
   </>;
 }
 
-export default function CardPulse({game, value, dense=false, equipment=false, bounds=undefined}) {
+export default function CardPulse({game, value, dense=false, equipment=false, bounds=undefined, outline=false}) {
   const [last,setLast] = useState({value,active:false});
   if (last.value !== value) setLast({value,active:value > last.value});
   if (!last.active) return null;
@@ -49,6 +49,7 @@ export default function CardPulse({game, value, dense=false, equipment=false, bo
     className="cc-pulse" style={{"--length":bounds?"520ms":equipment?"900ms":"760ms"}}
     onAnimationEnd={e=>{if(e.target===e.currentTarget) setLast({value,active:false});}}
     fill="none" stroke="var(--signal)" strokeWidth="2.6">
-    <Motif game={game} equipment={equipment}/>
+    {outline?<rect x="2" y="3" width="196" height="144" rx="5" strokeWidth="3"
+      vectorEffect="non-scaling-stroke"/>:<Motif game={game} equipment={equipment}/>}
   </svg>;
 }

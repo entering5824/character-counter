@@ -24,7 +24,7 @@ import "../../shared/management/styles.css";
 import "./admin.css";
 
 const GAMES = ["gi", "hsr", "zzz", "ww"];
-const ADMIN_VIEWS = new Set(["catalog", "settings", "settingsRoster", "roster", "management", "import", "assets", "scores", "backup", "integrity", "health"]);
+const ADMIN_VIEWS = new Set(["roster"]);
 
 function currentAdminIndex(state = window.history.state) {
   return Number(state?.usr?.adminIndex ?? state?.adminIndex ?? 0);
@@ -42,20 +42,9 @@ function readAdminRoute(fallbackGame = "zzz", pathname = window.location.pathnam
 }
 
 function AdminTopNavigation({ auth, game, view, disabled, onDashboard, onNavigate, onGameChange, onLogout }) {
-  const capabilities = auth.user.privateCapabilities || {};
-  const managementAccess = capabilities.analytics || capabilities.operations || capabilities.control;
   const items = [
-    managementAccess && { view: "management", label: translate("Tổng quan") },
-    capabilities.catalog && { view: "catalog", label: translate("Nhân vật") },
-    capabilities.catalog && { view: "roster", label: "Roster" },
-    capabilities.catalog && { view: "import", label: "Import" },
-    capabilities.operations && { view: "assets", label: translate("Thư viện ảnh") },
-    capabilities.operations && { view: "scores", label: translate("Bộ đếm") },
-    capabilities.operations && { view: "backup", label: translate("Sao lưu") },
-    capabilities.operations && { view: "integrity", label: translate("Kiểm tra dữ liệu") },
-    capabilities.operations && { view: "health", label: translate("Hệ thống") },
-    capabilities.settings && { view: "settings", label: translate("Cài đặt") },
-  ].filter(Boolean);
+    { view: "roster", label: translate("Đội hình") },
+  ];
   const selectedGame = getGameUiMeta(game);
 
   return (
@@ -323,7 +312,7 @@ function Catalog({ auth, onLogout, initialView = "catalog", settingsOnly = false
     }
     if (!mayLeaveRoster()) return;
     if (!skipEditorGuard && !mayLeaveActiveDraft()) return;
-    const nextAllowedView = allowedView(ADMIN_VIEWS.has(nextView) ? nextView : "catalog");
+    const nextAllowedView = allowedView(ADMIN_VIEWS.has(nextView) ? nextView : "roster");
     const currentRoute = readAdminRoute(game);
     const managementSection = currentRoute.section || (auth.user.privateCapabilities?.analytics ? "analytics" : auth.user.privateCapabilities?.operations ? "operations" : "accounts");
     setViewState(nextAllowedView);
@@ -420,7 +409,7 @@ function Catalog({ auth, onLogout, initialView = "catalog", settingsOnly = false
   }
 
   if (["assets","scores","backup","integrity","health"].includes(view)) return frame(error && view === "assets" ? <p role="alert">{error}</p> : <DataWorkspace key={game + view} auth={auth} game={game} view={view} items={items} reload={reload} close={() => setView("catalog")} />);
-  if (view === "roster") return frame(<Roster auth={auth} initialGame={game} onGameChange={changeGame} onState={onRosterState} onClose={() => { setView("catalog"); reload(); }} />);
+  if (view === "roster") return frame(<Roster auth={auth} initialGame={game} onGameChange={changeGame} onState={onRosterState} onClose={navigateToDashboard} />);
   if (view === "management") return frame(<Management auth={auth} onClose={navigateToDashboard} onRouteChange={(section) => writeAdminRoute({ view: "management", game, section }, navigate)} />);
   if (view === "settings") return frame(activeRoute.section === "appearance"
     ? <AppearanceSettingsScreen gameId={game} />

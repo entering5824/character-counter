@@ -2,7 +2,7 @@
 // keeps user-defined counters out of character slugs, histories and aggregates.
 export const MAX_CUSTOM_COUNTERS = 5;
 export const MAX_CUSTOM_LABEL_LENGTH = 10;
-const RESERVED = new Set(['WIN','LOSS','LOSE','RATE','DOUBLE','TRIPLE','BLAS','X2','X3']);
+const RESERVED = new Set(['WIN','LOSS','LOSE','RATE','DOUBLE','TRIPLE','BLAS','X2']);
 const ID = '[a-z0-9_-]{1,64}';
 const KEY = new RegExp(`^custom:(${ID}):([A-Z0-9][A-Z0-9 -]{0,9})$`);
 const OP = new RegExp(`^custom-(create|rename|delete):(${ID})(?::([A-Z0-9][A-Z0-9 -]{0,9}))?$`);

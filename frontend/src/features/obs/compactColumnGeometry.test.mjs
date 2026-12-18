@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GI_BOTTOM, GI_BOTTOM_RADIUS, roundedArchPath, polygonPath, insetPolygon, hsrPanelPoints, wwPanelPoints, wwPortraitPoints, wwGearPoints, WW_SKEW, WW_GEAR_GAP, giBadgeSparkles, GI_BADGE_SPARKLE_PATH, giEquipmentFrame, COLUMN_PAIR, COLUMN_SPACING, columnLayout } from './compactColumnGeometry.js';
+import { GI_BOTTOM, GI_BOTTOM_RADIUS, roundedArchPath, polygonPath, insetPolygon, hsrPanelPoints, wwPanelPoints, wwPortraitPoints, wwGearPoints, WW_SKEW, WW_GEAR_GAP, giEquipmentFrame, COLUMN_PAIR, columnLayout } from './compactColumnGeometry.js';
 
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
 const geometry={cx:72,cy:72,radius:66,bottom:GI_BOTTOM,corner:GI_BOTTOM_RADIUS};
@@ -36,37 +36,6 @@ test('WuWa portrait and both equipment diagonals share a slope and fixed gap',()
   near(slope(gLeftTop,gLeftBottom),-WW_SKEW);
   near(slope(gRightTop,gRightBottom),-WW_SKEW);
   for(const [x,y] of [gLeftTop,gLeftBottom]) near(x-(pTop[0]-(y-pTop[1])*WW_SKEW),WW_GEAR_GAP);
-});
-
-
-test('GI compact column badge sparkles share an exact radius and one symmetric shape',()=>{
-  const points=giBadgeSparkles(44,44);
-  assert.equal(points.length,4);
-  assert.deepEqual(points.map(p=>p.angle),[0,90,180,270]);
-  for(const {x,y} of points) near(Math.hypot(x-22,y-22),21.35);
-  assert.equal(GI_BADGE_SPARKLE_PATH,'M0 -5C.18 -1.35 1.35 -.18 5 0C1.35 .18 .18 1.35 0 5C-.18 1.35 -1.35 .18 -5 0C-1.35 -.18 -.18 -1.35 0 -5Z');
-});
-
-test('GI character and equipment sparkle extents fit within compact column viewBox and row pitch',()=>{
-  // 5-unit path radius, 1.10 shadow scale; V7 uses the reduced row pitch and padding.
-  const extent=5*1.10;
-  for(const [originX,originY,pairW] of [[95,99,144],[151-COLUMN_PAIR.gi.gearShift+52,24+75,COLUMN_PAIR.gi.width]]) {
-    for(const {x,y} of giBadgeSparkles(44,44)) {
-      assert.ok(originX+x-extent>=-COLUMN_SPACING.padding);
-      assert.ok(originX+x+extent<=pairW+COLUMN_SPACING.padding);
-      assert.ok(originY+y-extent>=0);
-      assert.ok(originY+y+extent<COLUMN_PAIR.gi.pitch);
-    }
-  }
-});
-
- test('GI sparkle straddles rim and remains outside inner ring at its center',()=>{
-  const r=22, inner=r-4.5, outer=r+1;
-  for(const {x,y} of giBadgeSparkles(44,44)) {
-    const anchor=Math.hypot(x-r,y-r);
-    assert.ok(anchor<r && anchor>inner);
-    assert.ok(anchor+5>outer && anchor-5<inner);
-  }
 });
 
 

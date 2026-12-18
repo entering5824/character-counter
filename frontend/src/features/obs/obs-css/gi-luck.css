@@ -1,0 +1,56 @@
+/* No filters, timers, or React state. Existing SVG contour, separate paint. */
+.gi-luck-trace { display: none; }
+.obs-widget[data-gi-luck] {
+  --gi-luck-ink: #fff0b8;
+  --gi-luck-rim-opacity: .975;
+  --gi-luck-orbit-opacity: 1;
+  --gi-luck-period: 9s;
+}
+.obs-widget[data-gi-luck="divine"] {
+  --gi-luck-ink: #fff0c9;
+  --gi-luck-rim-opacity: 1;
+  --gi-luck-orbit-opacity: 1;
+  --gi-luck-period: 7s;
+}
+.obs-widget[data-gi-luck="heavenly"] {
+  --gi-luck-ink: #fff8e6;
+  --gi-luck-rim-opacity: 1;
+  --gi-luck-orbit-opacity: 1;
+  --gi-luck-period: 5s;
+}
+.obs-widget[data-gi-luck] .gi-luck-trace { display: inline; }
+.gi-luck-rim { stroke: var(--gi-luck-ink); opacity: var(--gi-luck-rim-opacity); }
+.gi-luck-entry, .gi-luck-orbit { stroke: var(--gi-luck-ink); opacity: 0; }
+/* Keep text opaque even during the old shared rate reveal. */
+html .obs-page .obs-widget[data-gi-luck] text[data-stat="rate"] { animation: none; opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-obs-animate="1"] .obs-page[data-light="false"] .obs-widget[data-gi-luck][data-connection-state="live"] .gi-luck-entry {
+    stroke-dasharray: 36 64;
+    animation: gi-luck-awakening 2.5s ease-out both;
+  }
+  html[data-obs-animate="1"] .obs-page[data-light="false"] .obs-widget[data-gi-luck][data-connection-state="live"] .gi-luck-orbit {
+    stroke-dasharray: 10.5 89.5;
+    animation: gi-luck-orbit var(--gi-luck-period) linear 2.5s infinite;
+  }
+}
+@keyframes gi-luck-awakening {
+  0% { stroke-dashoffset: 100; opacity: 0; }
+  15% { opacity: 1; }
+  65% { opacity: .9; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes gi-luck-orbit {
+  from { stroke-dashoffset: 100; opacity: var(--gi-luck-orbit-opacity); }
+  to { stroke-dashoffset: 0; opacity: var(--gi-luck-orbit-opacity); }
+}
+
+/* GI-only celebration: illuminate existing panel contours, never artwork or ink. */
+.obs-widget[data-gi-luck] :is([data-gi-frame="stats"], [data-gi-card-border]) .gi-luck-panel-rim { stroke: var(--gi-luck-ink); opacity: .9; }
+.gi-luck-panel-rim, .gi-luck-panel-entry { display: none; fill: none; pointer-events: none; }
+.obs-widget[data-gi-luck] .gi-luck-panel-rim { display: inline; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-obs-animate="1"] .obs-page[data-light="false"] .obs-widget[data-gi-luck][data-connection-state="live"] .gi-luck-panel-entry {
+    display: inline; stroke: #fff8df; stroke-dasharray: 36 64;
+    animation: gi-luck-awakening 2.5s ease-out both;
+  }
+}

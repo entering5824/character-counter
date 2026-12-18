@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { ALLOWED_COLLECTIONS } from "../config.mjs";
 import { PRIVATE_CAPABILITIES } from "../private-access.mjs";
 import { hashPasswordString } from "../../src/modules/auth/passwords.mjs";
@@ -13,7 +14,7 @@ export function registerAdminRoutes({ app, runtime, asyncRoute, requirePrivateCa
     const role = req.body?.role ?? "user";
     if (!/^[a-zA-Z0-9_.-]{3,80}$/.test(username) || typeof password !== "string" || password.length < 8 || password.length > 500 || !["admin", "user"].includes(role)) fail(400, "invalid account data");
     const now = new Date();
-    const user = { username, password: await hashPasswordString(password), role, active: true, sessionVersion: 0, createdAt: now, updatedAt: now };
+    const user = { username, password: await hashPasswordString(password), role, active: true, sessionVersion: 0, sessionEpoch: randomUUID(), createdAt: now, updatedAt: now };
     const result = await runtime.usersRepository.insertUser(user);
     res.status(201).json({ user: serializeUser({ ...user, _id: result.insertedId }) });
   }));

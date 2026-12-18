@@ -35,7 +35,6 @@ function MainCounterPanel({
   win,
   lose,
   x2,
-  x3,
   blas,
   customCounters = [],
   onCustomChange = /** @type {((kind: string, id: string, label?: string) => boolean) | undefined} */ (undefined),
@@ -78,16 +77,15 @@ function MainCounterPanel({
       { key: "win", label: translate("Thắng"), shortcut: shortcuts.win.toUpperCase(), value: win, priority: "primary" },
       { key: "lose", label: translate("Thua"), shortcut: shortcuts.lose.toUpperCase(), value: lose, priority: "primary" },
       { key: "noDoi", label: "X2", value: x2, priority: "secondary", description: translate("Số lần ghi nhận kết quả hệ số 2") },
-      { key: "noBa", label: "X3", value: x3, priority: "secondary", description: translate("Số lần ghi nhận kết quả hệ số 3") },
       ...(blas === undefined ? [] : [{ key: "blas", label: "BLAS", value: blas, priority: "secondary", description: translate("Bắt Lấy Ánh Sáng") }]),
     ].filter((item) => !hidden.has(item.key));
-  }, [blas, hiddenCounters, lose, shortcuts.lose, shortcuts.win, win, x2, x3]);
+  }, [blas, hiddenCounters, lose, shortcuts.lose, shortcuts.win, win, x2]);
 
   const primaryTiles = scoreTiles.filter((item) => item.priority === "primary");
   const secondaryTiles = scoreTiles.filter((item) => item.priority === "secondary");
 
   return (
-    <section className="cc-home-counter" data-custom-enabled={Boolean(onCustomChange)} aria-label={translate("Đếm chính")}>
+    <section className="cc-home-counter" aria-label={translate("Đếm chính")}>
       <div className="cc-main-control-panel">
         <div className="cc-main-summary-bar">
           <div className="cc-main-summary-heading">
@@ -143,7 +141,7 @@ function MainCounterPanel({
           ))}
         </div>
         {onCustomChange && (editing || customCounters.length < MAX_CUSTOM_COUNTERS) && <form className="cc-custom-counter-form" onSubmit={submitCustom}>
-          <input aria-label={translate("Tên bộ đếm tùy chỉnh")} placeholder={editing?translate("Đổi tên"):"X4, X5, EARLY…"} value={draft} maxLength={MAX_CUSTOM_LABEL_LENGTH} disabled={customDisabled} onChange={event=>setDraft(event.target.value)} autoComplete="off" />
+          <input aria-label={translate("Tên bộ đếm tùy chỉnh")} placeholder={editing?translate("Đổi tên"):"X3, X4, EARLY…"} value={draft} maxLength={MAX_CUSTOM_LABEL_LENGTH} disabled={customDisabled} onChange={event=>setDraft(event.target.value)} autoComplete="off" />
           <button type="submit" disabled={!labelValid||customDisabled} title={editing?translate("Lưu"):translate("Thêm bộ đếm")} aria-label={editing?translate("Lưu"):translate("Thêm bộ đếm")}>{editing?<Check size={16}/>:"+"}</button>
           {editing&&<button type="button" onClick={()=>{setEditing(null);setDraft("");}} aria-label={translate("Hủy")}><X size={16}/></button>}
           {draft.trim()&&!labelValid&&<small role="status">{translate("Tên trùng hoặc không hợp lệ (A–Z, 0–9, tối đa 10 ký tự).")}</small>}

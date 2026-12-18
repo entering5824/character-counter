@@ -47,6 +47,7 @@ export function createAuthenticationService({ users, issueSession, serializeUser
         }
         if (user.active === false) throw invalidCredentials();
       }
+      if (users.recordActivity && !await users.recordActivity(user, true)) throw invalidCredentials();
       return { user: serializeUser(user), token: await issueSession(user) };
     },
 

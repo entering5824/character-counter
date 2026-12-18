@@ -2494,7 +2494,7 @@ body.obs-overlay {
 .cc-home-counter .cc-main-counter-card--lose { border-color: rgba(253, 164, 175, .34); background: rgba(244, 63, 94, .08); }
 .cc-home-counter .cc-main-counter-card--win .cc-main-counter-card__label, .cc-home-counter .cc-main-counter-card--win .cc-counter-value { color: #86efac; }
 .cc-home-counter .cc-main-counter-card--lose .cc-main-counter-card__label, .cc-home-counter .cc-main-counter-card--lose .cc-counter-value { color: #fda4af; }
-.cc-home-counter .cc-main-counter-card--noDoi .cc-main-counter-card__label, .cc-home-counter .cc-main-counter-card--noBa .cc-main-counter-card__label { color: var(--asi2-text-muted); }
+.cc-home-counter .cc-main-counter-card--noDoi .cc-main-counter-card__label { color: var(--asi2-text-muted); }
 .cc-home-counter .cc-main-summary-tools { display: flex; gap: 6px; }
 .cc-home-counter .cc-main-action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .cc-home-counter .cc-main-reset-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; flex: 1; }
@@ -3050,12 +3050,10 @@ body.obs-overlay {
 .cc-home-counter .cc-main-counter-card--win::before { background: #22c55e; }
 .cc-home-counter .cc-main-counter-card--lose::before { background: #f43f5e; }
 .cc-home-counter .cc-main-counter-card--noDoi::before { background: #06b6d4; }
-.cc-home-counter .cc-main-counter-card--noBa::before { background: #a855f7; }
 
 .cc-home-counter .cc-main-counter-card--win { background: linear-gradient(90deg, rgba(34,197,94,.08), rgba(14,19,27,.75)); }
 .cc-home-counter .cc-main-counter-card--lose { background: linear-gradient(90deg, rgba(244,63,94,.08), rgba(14,19,27,.75)); }
 .cc-home-counter .cc-main-counter-card--noDoi { background: linear-gradient(90deg, rgba(6,182,212,.08), rgba(14,19,27,.75)); }
-.cc-home-counter .cc-main-counter-card--noBa { background: linear-gradient(90deg, rgba(168,85,247,.08), rgba(14,19,27,.75)); }
 
 .cc-main-counter-card__meta {
   display: flex;
@@ -3086,8 +3084,6 @@ body.obs-overlay {
 .cc-home-counter .cc-main-counter-card--lose .cc-counter-value { color: #fb7185; }
 .cc-home-counter .cc-main-counter-card--noDoi .cc-main-counter-card__label,
 .cc-home-counter .cc-main-counter-card--noDoi .cc-counter-value { color: #38bdf8; }
-.cc-home-counter .cc-main-counter-card--noBa .cc-main-counter-card__label,
-.cc-home-counter .cc-main-counter-card--noBa .cc-counter-value { color: #c084fc; }
 
 .cc-home-counter .cc-main-action-row {
   display: flex;
@@ -3886,7 +3882,6 @@ body.obs-overlay {
 .cc-home-shell .cc-main-counter-card--win .cc-counter-value,
 .cc-home-shell .cc-main-counter-card--lose .cc-counter-value,
 .cc-home-shell .cc-main-counter-card--noDoi .cc-counter-value,
-.cc-home-shell .cc-main-counter-card--noBa .cc-counter-value { color: #f5f7fa; }
 .cc-home-shell .cc-home-counter .cc-main-total:first-child > .cc-main-summary-label { display: inline-flex; align-items: center; gap: 9px; font-size: clamp(18px, 1.45vw, 28px); font-weight: 850; letter-spacing: .035em; text-transform: uppercase; }
 .cc-home-shell .cc-home-counter .cc-main-total:first-child > .cc-main-summary-label svg,
 .cc-home-shell .cc-home-counter .cc-main-rate > .cc-main-summary-label svg { width: 1em; height: 1em; }
@@ -3905,14 +3900,6 @@ body.obs-overlay {
 .cc-home-shell .cc-home-counter .cc-main-rate__bar .cc-main-rate__bar-lose { justify-content: flex-end; color: #f4f6fa; background: #585e6a; }
 .cc-home-shell .cc-home-counter .cc-main-counter-card { border: 1px solid rgba(210,220,232,.14); background: rgba(20,25,32,.82); }
 .cc-home-shell .cc-home-counter .cc-main-counter-card::before { display: none; }
-.cc-home-shell .cc-home-counter .cc-main-counter-card--win,
-.cc-home-shell .cc-home-counter .cc-main-counter-card--lose,
-.cc-home-shell .cc-home-counter .cc-main-counter-card--noDoi,
-.cc-home-shell .cc-home-counter .cc-main-counter-card--noBa { background: rgba(20,25,32,.82); border-color: rgba(210,220,232,.14); }
-.cc-home-shell .cc-home-counter .cc-main-counter-card--win .cc-main-counter-card__label,
-.cc-home-shell .cc-home-counter .cc-main-counter-card--lose .cc-main-counter-card__label,
-.cc-home-shell .cc-home-counter .cc-main-counter-card--noDoi .cc-main-counter-card__label,
-.cc-home-shell .cc-home-counter .cc-main-counter-card--noBa .cc-main-counter-card__label { color: #f0f3f7; }
 .cc-home-shell .cc-main-counter-card__shortcut { display: none; }
 .cc-home-shell .cc-home-counter .cc-main-counter-card__label { font-size: clamp(13px, 1vw, 17px); }
 .cc-home-shell .cc-home-counter .cc-main-counter-card .cc-score-stepper.cc-counter--compact .cc-counter-value { font-size: clamp(32px, 2.3vw, 44px); }

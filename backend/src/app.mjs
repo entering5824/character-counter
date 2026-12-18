@@ -50,7 +50,9 @@ export function createApp({
     const session = sessions.verify(match?.[1]);
     if (!session) return null;
     const user = await users.findByUsername(session.sub);
-    return user && user.active !== false && Number(user.sessionVersion || 0) === session.sv && (user.sessionEpoch || "") === (session.se || "") ? user : null;
+    if (!user || user.active === false || Number(user.sessionVersion || 0) !== session.sv || (user.sessionEpoch || "") !== (session.se || "")) return null;
+    if (users.recordActivity && !await users.recordActivity(user)) return null;
+    return user;
   }
 
   async function requireUser(req, res, next) {

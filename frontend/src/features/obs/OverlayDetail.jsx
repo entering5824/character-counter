@@ -38,8 +38,8 @@ export function Corners({w,h,signal=false,scale=1,game="gi"}) {
   return [0,w].flatMap(x=>[0,h].map(y=>
     <g key={x+"-"+y} transform={`translate(${x} ${y}) scale(${x?-scale:scale} ${y?-scale:scale})`}>
       {signal?<g className="obs-fire">
-        <path d="M-5 52V10L10-5H72L82 3H15L3 15V44Z" fill="url(#flame)" stroke="#ffb068" strokeWidth="1.6"/>
-        <path d="M9 35V16L16 9H35Z" fill="#ff862a" stroke="#ffe6a4"/>
+        <path data-awakened-rim="" d="M-5 52V10L10-5H72L82 3H15L3 15V44Z" fill="url(#flame)" stroke="#ffb068" strokeWidth="1.6"/>
+        <path data-awakened-dial="" d="M9 35V16L16 9H35Z" fill="#ff862a" stroke="#ffe6a4"/>
       </g>:game==="hsr"?<g fill="none">
         <path d="M3 48V18L18 3H86" stroke="#bdaeff" strokeWidth="5"/>
         <path d="M11 42V22L22 11H54" stroke="#82eaff" strokeWidth="3"/>
@@ -58,8 +58,9 @@ export function Corners({w,h,signal=false,scale=1,game="gi"}) {
 export function Backdrop({game,w,h}) {
   const signal=game==="zzz";
   const sky=game==="gi";
-  return <g>
+  return <>
     <Finishes/>
+    <g data-awakened-backdrop="">
     <ellipse cx={w*.5} cy={h} rx={w*.76} ry={h*.89} fill={signal?"url(#fire)":game==="ww"?"url(#jade)":"url(#frost)"} opacity={signal?.28:.22}/>
     {signal?<><rect width={w} height={h} fill="url(#screenDots)"/>
       <path d={`M0 0H210L0 214ZM${w} ${h}h-280l280-280Z`} fill="#ff7130" opacity=".08"/>
@@ -79,5 +80,6 @@ export function Backdrop({game,w,h}) {
         <Corners game="hsr" w={w} h={h}/>
       </>}
     </>}
-  </g>;
+    </g>
+  </>;
 }

@@ -1,5 +1,5 @@
 const SECTION_IDS = ["main", "limited", "standard"];
-const COUNTER_IDS = ["win", "lose", "noDoi", "noBa"];
+const COUNTER_IDS = ["win", "lose", "noDoi"];
 const DENSITIES = new Set(["compact", "comfortable", "spacious"]);
 
 export const DEFAULT_DASHBOARD_PREFERENCES = Object.freeze({
@@ -65,7 +65,7 @@ export function normalizeDashboardPreferences(input = {}) {
     collapsedSections: uniqueStrings(source.collapsedSections, SECTION_IDS.length, 24)
       .filter((item) => SECTION_IDS.includes(item)),
     standardCollapseHintSeen: source.standardCollapseHintSeen === true,
-    hiddenCounters: uniqueStrings(source.hiddenCounters, COUNTER_IDS.length, 24)
+    hiddenCounters: uniqueStrings(source.hiddenCounters, COUNTER_IDS.length + 1, 24)
       .filter((item) => COUNTER_IDS.includes(item)),
     counterFeedbackSound: source.counterFeedbackSound === true,
     keyboardShortcuts: normalizeKeyboardShortcuts(source.keyboardShortcuts),

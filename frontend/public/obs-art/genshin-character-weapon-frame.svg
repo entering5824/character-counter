@@ -1,0 +1,195 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ns0:svg xmlns:ns0="http://www.w3.org/2000/svg" viewBox="0 0 1000 1333" preserveAspectRatio="none">
+  <ns0:defs>
+    <ns0:linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <ns0:stop offset="0" stop-color="#e5ca9c" />
+      <ns0:stop offset="0.12" stop-color="#566581" />
+      <ns0:stop offset="0.25" stop-color="#697388" />
+      <ns0:stop offset="0.4" stop-color="#8c8b92" />
+      <ns0:stop offset="0.55" stop-color="#aa9e95" />
+      <ns0:stop offset="0.7" stop-color="#c4b097" />
+      <ns0:stop offset="0.85" stop-color="#e1c197" />
+      <ns0:stop offset="1" stop-color="#fbebbd" />
+    </ns0:linearGradient>
+    <ns0:linearGradient id="gold" x1="0" y1="0" x2=".8" y2="1">
+      <ns0:stop stop-color="#fff4ce" />
+      <ns0:stop offset=".23" stop-color="#c28e40" />
+      <ns0:stop offset=".42" stop-color="#fff0bd" />
+      <ns0:stop offset=".65" stop-color="#b08038" />
+      <ns0:stop offset=".83" stop-color="#fff3cd" />
+      <ns0:stop offset="1" stop-color="#c18b40" />
+    </ns0:linearGradient>
+    <ns0:radialGradient id="glow" cx=".5" cy="1" r=".8">
+      <ns0:stop stop-color="#ffe3a5" stop-opacity=".7" />
+      <ns0:stop offset="1" stop-color="#ffe3a5" stop-opacity="0" />
+    </ns0:radialGradient>
+    <ns0:clipPath id="clip">
+      <ns0:path d="M150 125 H850 Q870 125 870 145 V1120 Q870 1140 850 1140 H150 Q130 1140 130 1120 V145 Q130 125 150 125Z" />
+    </ns0:clipPath>
+    <ns0:linearGradient id="metalV6" x1="0" y1="0" x2="1" y2="1">
+      <ns0:stop offset="0" stop-color="#9a682e" />
+      <ns0:stop offset="0.12" stop-color="#f8dfa2" />
+      <ns0:stop offset="0.27" stop-color="#fff7df" />
+      <ns0:stop offset="0.48" stop-color="#c49a55" />
+      <ns0:stop offset="0.63" stop-color="#fff0c5" />
+      <ns0:stop offset="0.82" stop-color="#d4ad69" />
+      <ns0:stop offset="1" stop-color="#93652f" />
+    </ns0:linearGradient>
+    <ns0:linearGradient id="columnV6" x1="0" y1="0" x2="1" y2="0">
+      <ns0:stop offset="0" stop-color="#f9e5b1" />
+      <ns0:stop offset="0.5" stop-color="#e7c88d" />
+      <ns0:stop offset="1" stop-color="#f2d9a5" />
+    </ns0:linearGradient>
+    <ns0:linearGradient id="fadeV6" x1="0" y1="0" x2="0" y2="1">
+      <ns0:stop offset="0" stop-color="white" />
+      <ns0:stop offset=".55" stop-color="white" />
+      <ns0:stop offset="1" stop-color="white" stop-opacity=".15" />
+    </ns0:linearGradient>
+    <ns0:mask id="columnMask" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1240">
+      <ns0:rect x="0" y="0" width="1000" height="1240" fill="url(#fadeV6)" />
+    </ns0:mask>
+  </ns0:defs>
+  <ns0:g id="frame" transform="translate(0 -1) scale(1 1.018) ">
+    <ns0:g id="metal-frame-v10" transform="translate(0 0.982318) scale(0.92081 0.90453)">
+      <ns0:path d="M176 92 H910 Q962 92 962 144 V1243 Q962 1295 910 1295 H176 Q124 1295 124 1243 V144 Q124 92 176 92Z M228 143 H858 Q858 195 910 195 V1192 Q858 1192 858 1244 H228 Q228 1192 176 1192 V195 Q228 195 228 143Z" fill="#fae9c8" fill-rule="evenodd" />
+      <ns0:path d="M176 92 H910 Q962 92 962 144 V1243 Q962 1295 910 1295 H176 Q124 1295 124 1243 V144 Q124 92 176 92Z" fill="none" stroke="#946c35" stroke-width="2.5" />
+      <ns0:path d="M176 95 H910 Q959 95 959 144 V1243 Q959 1292 910 1292 H176 Q127 1292 127 1243 V144 Q127 95 176 95Z" fill="none" stroke="#e1b977" stroke-width="3" />
+      <ns0:path d="M176 98 H910 Q956 98 956 144 V1243 Q956 1289 910 1289 H176 Q130 1289 130 1243 V144 Q130 98 176 98Z" fill="none" stroke="#fff1c8" stroke-width="3" />
+      <ns0:path d="M176 101 H910 Q953 101 953 144 V1243 Q953 1286 910 1286 H176 Q133 1286 133 1243 V144 Q133 101 176 101Z" fill="none" stroke="#c49a58" stroke-width="3" />
+      <ns0:path d="M176 105 H910 Q949 105 949 144 V1243 Q949 1282 910 1282 H176 Q137 1282 137 1243 V144 Q137 105 176 105Z" fill="none" stroke="#a57c46" stroke-width="2" />
+      <ns0:path d="M176 108 H910 Q946 108 946 144 V1243 Q946 1279 910 1279 H176 Q140 1279 140 1243 V144 Q140 108 176 108Z" fill="none" stroke="#fff6da" stroke-width="2" />
+      <ns0:path d="M176 115 H910 Q939 115 939 144 V1243 Q939 1272 910 1272 H176 Q147 1272 147 1243 V144 Q147 115 176 115Z" fill="none" stroke="#fff2d4" stroke-width="2" />
+      <ns0:path d="M176 120 H910 Q934 120 934 144 V1243 Q934 1267 910 1267 H176 Q152 1267 152 1243 V144 Q152 120 176 120Z" fill="none" stroke="#a47b48" stroke-width="2" />
+      <ns0:path d="M176 123 H910 Q931 123 931 144 V1243 Q931 1264 910 1264 H176 Q155 1264 155 1243 V144 Q155 123 176 123Z" fill="none" stroke="#d4ae79" stroke-width="3" />
+      <ns0:path d="M220 135 H866 Q866 187 918 187 V1200 Q866 1200 866 1252 H220 Q220 1200 168 1200 V187 Q220 187 220 135Z" fill="none" stroke="#a47b48" stroke-width="2.5" />
+      <ns0:path d="M223 138 H863 Q863 190 915 190 V1197 Q863 1197 863 1249 H223 Q223 1197 171 1197 V190 Q223 190 223 138Z" fill="none" stroke="#e0bb83" stroke-width="3" />
+      <ns0:path d="M226 141 H860 Q860 193 912 193 V1194 Q860 1194 860 1246 H226 Q226 1194 174 1194 V193 Q226 193 226 141Z" fill="none" stroke="#fff4d3" stroke-width="3" />
+      <ns0:path d="M228 143 H858 Q858 195 910 195 V1192 Q858 1192 858 1244 H228 Q228 1192 176 1192 V195 Q228 195 228 143Z" fill="none" stroke="#9d794b" stroke-width="2" />
+      <ns0:path d="M231 146 H855 Q855 198 907 198 V1189 Q855 1189 855 1241 H231 Q231 1189 179 1189 V198 Q231 198 231 146Z" fill="none" stroke="#f8e4b9" stroke-width="2" />
+      <ns0:g transform="translate(176 142) rotate(45)" id="corner-176-142">
+        <ns0:path d="M0 -19 Q3 -4 19 0 Q3 4 0 19 Q-3 4 -19 0 Q-3 -4 0 -19Z" fill="#c79a55" stroke="#fff6db" stroke-width="2.4" />
+        <ns0:path d="M0 -16 L3 -3 L0 0 L-3 -3Z" fill="#fff2ca" stroke="none" stroke-width="0" />
+        <ns0:path d="M19 0 L3 3 L0 0 L3 -3Z" fill="#a77938" stroke="none" stroke-width="0" />
+        <ns0:path d="M0 19 L-3 3 L0 0 L3 3Z" fill="#e9c98b" stroke="none" stroke-width="0" />
+        <ns0:path d="M-19 0 L-3 -3 L0 0 L-3 3Z" fill="#f8dfa6" stroke="none" stroke-width="0" />
+      </ns0:g>
+      <ns0:g transform="translate(910 142) rotate(45)" id="corner-910-142">
+        <ns0:path d="M0 -19 Q3 -4 19 0 Q3 4 0 19 Q-3 4 -19 0 Q-3 -4 0 -19Z" fill="#c79a55" stroke="#fff6db" stroke-width="2.4" />
+        <ns0:path d="M0 -16 L3 -3 L0 0 L-3 -3Z" fill="#fff2ca" stroke="none" stroke-width="0" />
+        <ns0:path d="M19 0 L3 3 L0 0 L3 -3Z" fill="#a77938" stroke="none" stroke-width="0" />
+        <ns0:path d="M0 19 L-3 3 L0 0 L3 3Z" fill="#e9c98b" stroke="none" stroke-width="0" />
+        <ns0:path d="M-19 0 L-3 -3 L0 0 L-3 3Z" fill="#f8dfa6" stroke="none" stroke-width="0" />
+      </ns0:g>
+      <ns0:g transform="translate(176 1245) rotate(45)" id="corner-176-1245">
+        <ns0:path d="M0 -19 Q3 -4 19 0 Q3 4 0 19 Q-3 4 -19 0 Q-3 -4 0 -19Z" fill="#c79a55" stroke="#fff6db" stroke-width="2.4" />
+        <ns0:path d="M0 -16 L3 -3 L0 0 L-3 -3Z" fill="#fff2ca" stroke="none" stroke-width="0" />
+        <ns0:path d="M19 0 L3 3 L0 0 L3 -3Z" fill="#a77938" stroke="none" stroke-width="0" />
+        <ns0:path d="M0 19 L-3 3 L0 0 L3 3Z" fill="#e9c98b" stroke="none" stroke-width="0" />
+        <ns0:path d="M-19 0 L-3 -3 L0 0 L-3 3Z" fill="#f8dfa6" stroke="none" stroke-width="0" />
+      </ns0:g>
+      <ns0:g transform="translate(910 1245) rotate(45)" id="corner-910-1245">
+        <ns0:path d="M0 -19 Q3 -4 19 0 Q3 4 0 19 Q-3 4 -19 0 Q-3 -4 0 -19Z" fill="#c79a55" stroke="#fff6db" stroke-width="2.4" />
+        <ns0:path d="M0 -16 L3 -3 L0 0 L-3 -3Z" fill="#fff2ca" stroke="none" stroke-width="0" />
+        <ns0:path d="M19 0 L3 3 L0 0 L3 -3Z" fill="#a77938" stroke="none" stroke-width="0" />
+        <ns0:path d="M0 19 L-3 3 L0 0 L3 3Z" fill="#e9c98b" stroke="none" stroke-width="0" />
+        <ns0:path d="M-19 0 L-3 -3 L0 0 L-3 3Z" fill="#f8dfa6" stroke="none" stroke-width="0" />
+      </ns0:g>
+    </ns0:g>
+    <ns0:g transform="translate(500 97) scale(1.82 1.92)">
+      <ns0:path d="M0 -50 Q13 -15 50 0 Q13 15 0 50 Q-13 15 -50 0 Q-13 -15 0 -50Z" fill="url(#gold)" stroke="#a57937" stroke-width="2" />
+      <ns0:path d="M0 -39 L13 -13 L39 0 L13 13 L0 39 L-13 13 L-39 0 L-13 -13Z" fill="#fff2c6" stroke="#b98a45" stroke-width="1.5" />
+      <ns0:path d="M0 -39 L13 -13 L0 0Z" fill="#e4eaff" />
+      <ns0:path d="M0 -39 L-13 -13 L0 0Z" fill="#f6cfe3" />
+      <ns0:path d="M-39 0 L-13 -13 L0 0Z" fill="#c5edff" />
+      <ns0:path d="M-39 0 L-13 13 L0 0Z" fill="#659bd8" />
+      <ns0:path d="M0 39 L-13 13 L0 0Z" fill="#b8f0ff" />
+      <ns0:path d="M0 39 L13 13 L0 0Z" fill="#399ed4" />
+      <ns0:path d="M39 0 L13 13 L0 0Z" fill="#3777bd" />
+      <ns0:path d="M39 0 L13 -13 L0 0Z" fill="#a4e6ff" />
+    </ns0:g>
+    <ns0:g transform="translate(500 1155) scale(1.1 1.14)">
+      <ns0:path d="M0 -50 Q13 -15 50 0 Q13 15 0 50 Q-13 15 -50 0 Q-13 -15 0 -50Z" fill="url(#gold)" stroke="#a57937" stroke-width="2" />
+      <ns0:path d="M0 -39 L13 -13 L39 0 L13 13 L0 39 L-13 13 L-39 0 L-13 -13Z" fill="#fff2c6" stroke="#b98a45" stroke-width="1.5" />
+      <ns0:path d="M0 -39 L13 -13 L0 0Z" fill="#fff8df" />
+      <ns0:path d="M0 -39 L-13 -13 L0 0Z" fill="#e0b96d" />
+      <ns0:path d="M-39 0 L-13 -13 L0 0Z" fill="#fff8df" />
+      <ns0:path d="M-39 0 L-13 13 L0 0Z" fill="#b9873c" />
+      <ns0:path d="M0 39 L-13 13 L0 0Z" fill="#f9df9c" />
+      <ns0:path d="M0 39 L13 13 L0 0Z" fill="#bd8b3c" />
+      <ns0:path d="M39 0 L13 13 L0 0Z" fill="#f8d78c" />
+      <ns0:path d="M39 0 L13 -13 L0 0Z" fill="#fff8df" />
+    </ns0:g>
+    <ns0:g transform="translate(115 645) scale(1.06 1.1)">
+      <ns0:path d="M0 -50 Q13 -15 50 0 Q13 15 0 50 Q-13 15 -50 0 Q-13 -15 0 -50Z" fill="url(#gold)" stroke="#a57937" stroke-width="2" />
+      <ns0:path d="M0 -39 L13 -13 L39 0 L13 13 L0 39 L-13 13 L-39 0 L-13 -13Z" fill="#fff2c6" stroke="#b98a45" stroke-width="1.5" />
+      <ns0:path d="M0 -39 L13 -13 L0 0Z" fill="#fff8df" />
+      <ns0:path d="M0 -39 L-13 -13 L0 0Z" fill="#e0b96d" />
+      <ns0:path d="M-39 0 L-13 -13 L0 0Z" fill="#fff8df" />
+      <ns0:path d="M-39 0 L-13 13 L0 0Z" fill="#b9873c" />
+      <ns0:path d="M0 39 L-13 13 L0 0Z" fill="#f9df9c" />
+      <ns0:path d="M0 39 L13 13 L0 0Z" fill="#bd8b3c" />
+      <ns0:path d="M39 0 L13 13 L0 0Z" fill="#f8d78c" />
+      <ns0:path d="M39 0 L13 -13 L0 0Z" fill="#fff8df" />
+    </ns0:g>
+    <ns0:g transform="translate(885 645) scale(1.06 1.1)">
+      <ns0:path d="M0 -50 Q13 -15 50 0 Q13 15 0 50 Q-13 15 -50 0 Q-13 -15 0 -50Z" fill="url(#gold)" stroke="#a57937" stroke-width="2" />
+      <ns0:path d="M0 -39 L13 -13 L39 0 L13 13 L0 39 L-13 13 L-39 0 L-13 -13Z" fill="#fff2c6" stroke="#b98a45" stroke-width="1.5" />
+      <ns0:path d="M0 -39 L13 -13 L0 0Z" fill="#fff8df" />
+      <ns0:path d="M0 -39 L-13 -13 L0 0Z" fill="#e0b96d" />
+      <ns0:path d="M-39 0 L-13 -13 L0 0Z" fill="#fff8df" />
+      <ns0:path d="M-39 0 L-13 13 L0 0Z" fill="#b9873c" />
+      <ns0:path d="M0 39 L-13 13 L0 0Z" fill="#f9df9c" />
+      <ns0:path d="M0 39 L13 13 L0 0Z" fill="#bd8b3c" />
+      <ns0:path d="M39 0 L13 13 L0 0Z" fill="#f8d78c" />
+      <ns0:path d="M39 0 L13 -13 L0 0Z" fill="#fff8df" />
+    </ns0:g>
+    <ns0:g transform="translate(90 585) scale(0.26 0.34)">
+      <ns0:path d="M0 -50 Q13 -15 50 0 Q13 15 0 50 Q-13 15 -50 0 Q-13 -15 0 -50Z" fill="url(#gold)" stroke="#a57937" stroke-width="2" />
+      <ns0:path d="M0 -39 L13 -13 L39 0 L13 13 L0 39 L-13 13 L-39 0 L-13 -13Z" fill="#fff2c6" stroke="#b98a45" stroke-width="1.5" />
+      <ns0:path d="M0 -39 L13 -13 L0 0Z" fill="#fff8df" />
+      <ns0:path d="M0 -39 L-13 -13 L0 0Z" fill="#e0b96d" />
+      <ns0:path d="M-39 0 L-13 -13 L0 0Z" fill="#fff8df" />
+      <ns0:path d="M-39 0 L-13 13 L0 0Z" fill="#b9873c" />
+      <ns0:path d="M0 39 L-13 13 L0 0Z" fill="#f9df9c" />
+      <ns0:path d="M0 39 L13 13 L0 0Z" fill="#bd8b3c" />
+      <ns0:path d="M39 0 L13 13 L0 0Z" fill="#f8d78c" />
+      <ns0:path d="M39 0 L13 -13 L0 0Z" fill="#fff8df" />
+    </ns0:g>
+    <ns0:g transform="translate(90 705) scale(0.26 0.34)">
+      <ns0:path d="M0 -50 Q13 -15 50 0 Q13 15 0 50 Q-13 15 -50 0 Q-13 -15 0 -50Z" fill="url(#gold)" stroke="#a57937" stroke-width="2" />
+      <ns0:path d="M0 -39 L13 -13 L39 0 L13 13 L0 39 L-13 13 L-39 0 L-13 -13Z" fill="#fff2c6" stroke="#b98a45" stroke-width="1.5" />
+      <ns0:path d="M0 -39 L13 -13 L0 0Z" fill="#fff8df" />
+      <ns0:path d="M0 -39 L-13 -13 L0 0Z" fill="#e0b96d" />
+      <ns0:path d="M-39 0 L-13 -13 L0 0Z" fill="#fff8df" />
+      <ns0:path d="M-39 0 L-13 13 L0 0Z" fill="#b9873c" />
+      <ns0:path d="M0 39 L-13 13 L0 0Z" fill="#f9df9c" />
+      <ns0:path d="M0 39 L13 13 L0 0Z" fill="#bd8b3c" />
+      <ns0:path d="M39 0 L13 13 L0 0Z" fill="#f8d78c" />
+      <ns0:path d="M39 0 L13 -13 L0 0Z" fill="#fff8df" />
+    </ns0:g>
+    <ns0:g transform="translate(910 585) scale(0.26 0.34)">
+      <ns0:path d="M0 -50 Q13 -15 50 0 Q13 15 0 50 Q-13 15 -50 0 Q-13 -15 0 -50Z" fill="url(#gold)" stroke="#a57937" stroke-width="2" />
+      <ns0:path d="M0 -39 L13 -13 L39 0 L13 13 L0 39 L-13 13 L-39 0 L-13 -13Z" fill="#fff2c6" stroke="#b98a45" stroke-width="1.5" />
+      <ns0:path d="M0 -39 L13 -13 L0 0Z" fill="#fff8df" />
+      <ns0:path d="M0 -39 L-13 -13 L0 0Z" fill="#e0b96d" />
+      <ns0:path d="M-39 0 L-13 -13 L0 0Z" fill="#fff8df" />
+      <ns0:path d="M-39 0 L-13 13 L0 0Z" fill="#b9873c" />
+      <ns0:path d="M0 39 L-13 13 L0 0Z" fill="#f9df9c" />
+      <ns0:path d="M0 39 L13 13 L0 0Z" fill="#bd8b3c" />
+      <ns0:path d="M39 0 L13 13 L0 0Z" fill="#f8d78c" />
+      <ns0:path d="M39 0 L13 -13 L0 0Z" fill="#fff8df" />
+    </ns0:g>
+    <ns0:g transform="translate(910 705) scale(0.26 0.34)">
+      <ns0:path d="M0 -50 Q13 -15 50 0 Q13 15 0 50 Q-13 15 -50 0 Q-13 -15 0 -50Z" fill="url(#gold)" stroke="#a57937" stroke-width="2" />
+      <ns0:path d="M0 -39 L13 -13 L39 0 L13 13 L0 39 L-13 13 L-39 0 L-13 -13Z" fill="#fff2c6" stroke="#b98a45" stroke-width="1.5" />
+      <ns0:path d="M0 -39 L13 -13 L0 0Z" fill="#fff8df" />
+      <ns0:path d="M0 -39 L-13 -13 L0 0Z" fill="#e0b96d" />
+      <ns0:path d="M-39 0 L-13 -13 L0 0Z" fill="#fff8df" />
+      <ns0:path d="M-39 0 L-13 13 L0 0Z" fill="#b9873c" />
+      <ns0:path d="M0 39 L-13 13 L0 0Z" fill="#f9df9c" />
+      <ns0:path d="M0 39 L13 13 L0 0Z" fill="#bd8b3c" />
+      <ns0:path d="M39 0 L13 13 L0 0Z" fill="#f8d78c" />
+      <ns0:path d="M39 0 L13 -13 L0 0Z" fill="#fff8df" />
+    </ns0:g>
+  </ns0:g>
+</ns0:svg>

@@ -10,6 +10,8 @@ import BroadcastOverlay from "./BroadcastOverlay.jsx";
 import CompactOverlay from "./CompactOverlay.jsx";
 import "./ObsScreen.css";
 
+const EMPTY_ROSTER = Object.freeze([]);
+
 const wwWeapons = {
   "moongazer-s-sigil": "moongazers-sigil",
   "daybreaker-s-spine": "daybreakers-spine",
@@ -166,8 +168,9 @@ function ObsGame({ gameId }) {
   if (connectionState === "retrying") return <ObsStateWidget gameId={gameId} state="retrying" message={`Reconnecting…`} />;
   if (connectionState === "offline" && !lastSyncedAt) return <ObsStateWidget gameId={gameId} state="offline" message={`Data source offline`} />;
   const Overlay = obsConfig.compact ? CompactOverlay : BroadcastOverlay;
-  return <Overlay game={gameId} limited={limitedChars} standard={obsConfig.limitedOnly ? [] : standardChars}
-    scores={scores} resolveEquipment={resolveEquipment} options={obsConfig} rate={winRate}
+  const rateEffect = winRate > 70;
+  return <Overlay game={gameId} limited={limitedChars} standard={obsConfig.limitedOnly ? EMPTY_ROSTER : standardChars}
+    scores={scores} resolveEquipment={resolveEquipment} options={obsConfig} rate={winRate} rateEffect={rateEffect}
     connection={connectionState} status={connectionLabel}
     description={`${gameId} · ${connectionLabel} · ${matchSignal.label} · ${nextOutcome ? nextOutcome.winRate+"% / "+nextOutcome.loseRate+"%" : "—"}`}/>;
 }

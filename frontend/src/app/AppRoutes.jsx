@@ -75,17 +75,6 @@ function RequireValidGame({ overlay = false }) {
   return <Outlet />;
 }
 
-function RequireAdminAnalytics() {
-  const { authReady, hasPrivateCapability } = useAuth();
-  const location = useLocation();
-  const section = new URLSearchParams(location.search).get("section");
-  const required = section === "operations" ? PRIVATE_CAPABILITIES.OPERATIONS : PRIVATE_CAPABILITIES.ANALYTICS;
-  if (!authReady) return <RouteFallback label={translate("Đang xác minh quyền…")} />;
-  if (hasPrivateCapability(required)) return <Outlet />;
-  if (required === PRIVATE_CAPABILITIES.ANALYTICS && hasPrivateCapability(PRIVATE_CAPABILITIES.CONTROL)) return <Navigate to="/admin/accounts" replace />;
-  return <Navigate to="/" replace />;
-}
-
 function AdminRoutePage() {
   return <LazyPage label={translate("Đang tải quản trị…")}><AdminApp /></LazyPage>;
 }
@@ -93,11 +82,7 @@ function AdminRoutePage() {
 function AdminHomeRedirect() {
   const { authReady, hasPrivateCapability } = useAuth();
   if (!authReady) return <RouteFallback label={translate("Đang xác minh quyền…")} />;
-  const target = hasPrivateCapability(PRIVATE_CAPABILITIES.CATALOG) ? "/admin/zzz/characters"
-    : hasPrivateCapability(PRIVATE_CAPABILITIES.SETTINGS) ? "/admin/zzz/settings"
-      : hasPrivateCapability(PRIVATE_CAPABILITIES.CONTROL) ? "/admin/accounts"
-        : hasPrivateCapability(PRIVATE_CAPABILITIES.OPERATIONS) ? "/admin/analytics?section=operations" : "/admin/analytics";
-  return <Navigate to={target} replace />;
+  return <Navigate to={hasPrivateCapability(PRIVATE_CAPABILITIES.CATALOG) ? "/admin/zzz/roster" : "/"} replace />;
 }
 
 function InvalidGame() {
@@ -171,26 +156,8 @@ export default function AppRoutes() {
           <Route path="/admin" element={<AdminHomeRedirect />} />
           <Route element={<RequirePrivateCapability capability={PRIVATE_CAPABILITIES.CATALOG} />}>
             <Route element={<RequireValidGame />}>
-              <Route path="/admin/:game/characters/*" element={<AdminRoutePage />} />
               <Route path="/admin/:game/roster" element={<AdminRoutePage />} />
-              <Route path="/admin/:game/assets" element={<AdminRoutePage />} />
-              <Route path="/admin/:game/scores" element={<AdminRoutePage />} />
-              <Route path="/admin/:game/backup" element={<AdminRoutePage />} />
-              <Route path="/admin/:game/integrity" element={<AdminRoutePage />} />
-              <Route path="/admin/:game/health" element={<AdminRoutePage />} />
-              <Route path="/admin/:game/import" element={<AdminRoutePage />} />
             </Route>
-          </Route>
-          <Route element={<RequirePrivateCapability capability={PRIVATE_CAPABILITIES.SETTINGS} />}>
-            <Route element={<RequireValidGame />}>
-              <Route path="/admin/:game/settings" element={<AdminRoutePage />} />
-            </Route>
-          </Route>
-          <Route element={<RequirePrivateCapability capability={PRIVATE_CAPABILITIES.CONTROL} />}>
-            <Route path="/admin/accounts" element={<AdminRoutePage />} />
-          </Route>
-          <Route element={<RequireAdminAnalytics />}>
-            <Route path="/admin/analytics" element={<AdminRoutePage />} />
           </Route>
 
         </Route>

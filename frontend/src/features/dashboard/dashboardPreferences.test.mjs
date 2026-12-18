@@ -26,3 +26,9 @@ test("collapse and expand Standard preserve other preferences and dismiss the hi
 test("invalid saved hint values are normalized", () => {
   assert.equal(normalizeDashboardPreferences({ standardCollapseHintSeen: "true" }).standardCollapseHintSeen, false);
 });
+
+test("saved X3 toggle is discarded and the other counter preferences are preserved", () => {
+  const preferences = normalizeDashboardPreferences({ showX3: true, hiddenCounters: ["win", "noBa", "lose", "noDoi"] });
+  assert.equal(Object.hasOwn(preferences, "showX3"), false);
+  assert.deepEqual(preferences.hiddenCounters, ["win", "lose", "noDoi"]);
+});

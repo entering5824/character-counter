@@ -1,6 +1,5 @@
 const GAME_IDS = new Set(["gi", "hsr", "ww", "zzz"]);
-const GAME_SECTIONS = new Set(["characters", "roster", "import", "assets", "scores", "backup", "integrity", "health", "settings"]);
-const MANAGEMENT_SECTIONS = new Set(["analytics", "operations", "accounts"]);
+const GAME_SECTIONS = new Set(["roster"]);
 
 function safeDecode(value) {
   try { return decodeURIComponent(value); } catch { return value; }
@@ -11,16 +10,8 @@ export function parseAdminRoute(pathname = window.location.pathname, search = wi
   const params = new URLSearchParams(search);
   if (parts[0] !== "admin") return null;
 
-  if (parts.length === 2 && parts[1] === "accounts") {
-    return { view: "management", game: fallbackGame, characterId: "", section: "accounts" };
-  }
-  if (parts.length === 2 && parts[1] === "analytics") {
-    const requested = params.get("section");
-    return { view: "management", game: fallbackGame, characterId: "", section: requested === "operations" ? "operations" : "analytics" };
-  }
-
   const [, game, section, ...tail] = parts;
-  if (!game || !section) return null;
+  if (!game || !section) return parts.length === 1 ? null : { view: "invalid", game: fallbackGame, characterId: "", section: "" };
   const view = section === "characters" ? "catalog" : section;
   if (!GAME_SECTIONS.has(section)) return { view: "invalid", game, characterId: "", section: "" };
   return {
@@ -31,17 +22,9 @@ export function parseAdminRoute(pathname = window.location.pathname, search = wi
   };
 }
 
-export function buildAdminPath({ view = "catalog", game = "zzz", characterId = "", section = "" }) {
-  if (view === "management") {
-    const active = MANAGEMENT_SECTIONS.has(section) ? section : "analytics";
-    if (active === "accounts") return "/admin/accounts";
-    return active === "operations" ? "/admin/analytics?section=operations" : "/admin/analytics";
-  }
-
+export function buildAdminPath({ view = "roster", game = "zzz" }) {
   if (!GAME_IDS.has(game)) game = "zzz";
-  const routeSection = view === "catalog" ? "characters" : view;
-  if (!GAME_SECTIONS.has(routeSection)) return `/admin/${game}/characters`;
-  const character = routeSection === "characters" && characterId ? `/${encodeURIComponent(characterId)}` : "";
-  const settingsMode = routeSection === "settings" && section === "appearance" ? "?section=appearance" : "";
-  return `/admin/${game}/${routeSection}${character}${settingsMode}`;
+  const routeSection = view;
+  if (!GAME_SECTIONS.has(routeSection)) return `/admin/${game}/roster`;
+  return `/admin/${game}/${routeSection}`;
 }

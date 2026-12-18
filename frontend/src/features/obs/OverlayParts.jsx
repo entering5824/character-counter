@@ -1,26 +1,26 @@
 import { useId, useState, useRef, useLayoutEffect } from "react";
 import illustrations from "./illustrations.json";
+import { animateGiCounter } from "./giCounterMotion.js";
+import { centerGiBadgeText } from "./giBadgeGeometry.js";
 
 const artwork = new Set(illustrations);
 
 // Coordinates and text metrics are in source pixels. A single outer viewBox
 // scales artwork, borders and type together when the OBS source is resized.
-export function Label({ x, y, size, width = undefined, max = undefined, fill = undefined, center = undefined, children, weight = 700, font = undefined, counter = undefined, changeFlash = false, "data-obs-role": obsRole = undefined, ...attrs }) {
+export function Label({ x, y, size, width = undefined, max = undefined, fitFont = false, fill = undefined, center = undefined, centerInk = false, children, weight = 700, font = undefined, counter = undefined, "data-obs-role": obsRole = undefined, ...attrs }) {
   const text = String(children);
   const node = useRef(null);
   const previous = useRef(text);
   useLayoutEffect(() => {
     const old = previous.current;
     previous.current = text;
-    if (!counter || old === text || document.documentElement.dataset.obsAnimate !== "1" ||
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    // Opt-in GI outcome pulse: one short opacity flash, no displacement or timer.
-    if (changeFlash) {
-      const flash = node.current?.animate?.([
-        {opacity: 1}, {opacity: .5, offset: .18}, {opacity: 1},
-      ], {duration: 500, easing: "ease-out"});
+    if (!counter || old === text || !node.current?.closest('[data-connection-state="live"]')) return;
+    if (node.current.closest('[data-game="gi"]')) {
+      const flash = animateGiCounter(node.current);
       return () => flash?.cancel();
     }
+    if (document.documentElement.dataset.obsAnimate !== "1" ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const light = node.current.closest('[data-light="true"]');
     const numeric = s => parseFloat(s.replace("×","")) || 0;
     const direction = numeric(text) < numeric(old) ? -1 : 1;
@@ -35,7 +35,7 @@ export function Label({ x, y, size, width = undefined, max = undefined, fill = u
       { transform: "translateY(0)", opacity: 1 },
     ], { duration: light ? 180 : 300, easing: "ease-out" });
     return () => { roll.cancel(); flash?.cancel(); };
-  }, [text, counter, changeFlash]);
+  }, [text, counter]);
   // Measure the actual glyphs, not an estimated character width. Never stretch
   // short values; only fit text that would overflow its allocated space.
   const limit = width ?? max;
@@ -46,11 +46,15 @@ export function Label({ x, y, size, width = undefined, max = undefined, fill = u
     const fit = () => {
       if (!active || !el.isConnected) return;
       el.removeAttribute("textLength");
-      if (!(limit > 0)) return;
-      const natural = el.getComputedTextLength();
-      if (Number.isFinite(natural) && natural > limit) {
-        el.setAttribute("textLength", String(limit));
+      if (fitFont) el.setAttribute("font-size", String(size));
+      if (limit > 0) {
+        const natural = el.getComputedTextLength();
+        if (Number.isFinite(natural) && natural > limit) {
+          if (fitFont) el.setAttribute("font-size", String(size * limit / natural));
+          else el.setAttribute("textLength", String(limit));
+        }
       }
+      if (centerInk) centerGiBadgeText(el, x, y);
     };
     fit();
     const fonts = document.fonts;
@@ -60,10 +64,10 @@ export function Label({ x, y, size, width = undefined, max = undefined, fill = u
       active = false;
       fonts?.removeEventListener("loadingdone", fit);
     };
-  }, [text, limit, size, font, weight, counter, obsRole]);
+  }, [text, limit, size, fitFont, font, weight, counter, obsRole, centerInk, x, y]);
   return <text ref={node} x={x} y={y} fontSize={size} fontFamily={font} fontWeight={weight}
-    fill={fill} textAnchor={center ? "middle" : "start"} data-obs-type={counter ? "number" : "label"} data-obs-role={obsRole}
-    lengthAdjust="spacingAndGlyphs" {...attrs}>
+    fill={fill} textAnchor={center || centerInk ? "middle" : "start"} data-obs-type={counter ? "number" : "label"} data-obs-role={obsRole}
+    lengthAdjust={fitFont ? undefined : "spacingAndGlyphs"} {...attrs}>
     {counter ? <tspan className="live-value" key={text}>{text}</tspan> : text}
   </text>;
 }
@@ -73,9 +77,10 @@ export function Star({ x, y, size = 8, fill = "#c2ab84" }) {
     d="M0-10Q2-2 10 0Q2 2 0 10Q-2 2-10 0Q-2-2 0-10" fill={fill}/>;
 }
 
-export function Frame({ x = 0, y = 0, w, h, cut = 8, color, bg = "none", stroke = 2, notch = false }) {
+export function Frame({ x = 0, y = 0, w, h, cut = 8, color, bg = "none", stroke = 2, notch = false, awakenedFace = false, awakenedDial = false, awakenedEdge = false }) {
   const edge = notch ? 7 : 0;
-  return <path transform={`translate(${x} ${y})`} stroke={color} fill={bg} strokeWidth={stroke}
+  return <path data-awakened-face={awakenedFace?"":undefined} data-awakened-dial={awakenedDial?"":undefined}
+    data-awakened-edge={awakenedEdge?"":undefined} transform={`translate(${x} ${y})`} stroke={color} fill={bg} strokeWidth={stroke}
     d={`M${cut} 0H${w-cut}L${w} ${cut}V${h/2-edge}l${-edge} ${edge} ${edge} ${edge}V${h-cut}L${w-cut} ${h}H${cut}L0 ${h-cut}V${h/2+edge}l${edge} ${-edge} ${-edge} ${-edge}V${cut}Z`}/>;
 }
 
@@ -108,7 +113,7 @@ export function ArtWindow({bounds, radius=0, outline = undefined, children}) {
 export function Gradients() {
   return <defs>
     {[
-      ["sea","#071643","#0c3373","#14548a"],
+      ["sea","#0a1428","#172a47","#354d76"],
       ["night","#100d28","#20164a","#462577"],
       ["nightSmall","#100d28","#20164a","#462577"],
       ["warp","#100e23","#322356","#222347"],

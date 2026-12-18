@@ -1,11 +1,12 @@
 // GI Compact Columns V3.3. Source geometry uses native SVG units.
 // Keep the original portrait arch and scale the complete gear frame uniformly.
-export const GI_V3 = Object.freeze({
-  padding: 12, gap: 4, statWidth: 160, statScale: 1.05, statGap: 6,
-  pairScale: .78, portraitWidth: 144, gearX: 145, gearScale: .90, gearY: 35,
-  pairWidth: 244, badgeY: 105, badgeSize: 36, portraitBadgeX: 102, gearBadgeX: 198,
-  rowTop: -2, rowBottom: 148, pitch: 156,
-});
+const geometry = {
+  padding: 12, gap: 12, statWidth: 180, statScale: 1.05, statGap: 6,
+  pairScale: .78, portraitWidth: 156, portraitHeight: 170, soloWidth: 170, gearX: 155, gearScale: .90, gearY: 42,
+  pairWidth: 256, gearBadgeX: 218, gearBadgeY: 123,
+  rowTop: -2, rowBottom: 175, pitch: 178,
+};
+export const GI_V3 = Object.freeze(geometry);
 
 export function giRateFraction(value) {
   if (value == null || typeof value === 'string' && !/^\s*\d+(?:\.\d+)?\s*%?\s*$/.test(value)) return null;
@@ -26,7 +27,7 @@ export function giCompactLayout(fields, entries) {
   const extras = fields.filter(f => !['rate', 'win', 'lose', 'status'].includes(f.key));
   const status = fields.filter(f => f.key === 'status');
   const groups = [];
-  if (outcome.length) groups.push({kind: 'outcome', fields: rate ? [...outcome, rate] : outcome, h: rate ? 90 : 70});
+  if (outcome.length) groups.push({kind: 'outcome', fields: rate ? [...outcome, rate] : outcome, h: rate ? 104 : 76});
   else if (rate) groups.push({kind: 'rate', fields: [rate], h: 44});
   if (extras.length) groups.push({kind: 'extras', fields: extras, h: 16 + extras.length * 28});
   for (const field of status) groups.push({kind: 'status', fields: [field], h: 44});
@@ -34,7 +35,7 @@ export function giCompactLayout(fields, entries) {
   const blocks = groups.map(group => { const block = {...group, y}; y += group.h + g.statGap; return block; });
   const statsW = blocks.length ? g.statWidth * g.statScale : 0;
   const statsH = blocks.length ? (y - g.statGap) * g.statScale : 0;
-  const widths = entries.map(e => (e.gear ? g.pairWidth : g.portraitWidth) * g.pairScale);
+  const widths = entries.map(e => (e.gear ? g.pairWidth : g.soloWidth) * g.pairScale);
   const pairW = widths.length ? Math.max(...widths) : 0;
   const pairH = entries.length ? ((entries.length - 1) * g.pitch + g.rowBottom - g.rowTop) * g.pairScale : 0;
   const contentH = Math.max(statsH, pairH);

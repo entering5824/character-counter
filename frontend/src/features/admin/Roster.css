@@ -1,0 +1,89 @@
+.roster-page { max-width: 1500px; padding-top: 24px; }
+.roster-page__back { display: inline-flex; align-items: center; min-height: 36px; margin: 0 0 18px -8px; color: var(--admin-accent, #f0b94e); }
+.roster-page__heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.roster-page__heading h1 { margin: 0; color: #f7f5ef; font-family: var(--cc-font-display-family, inherit); font-size: clamp(28px, 3vw, 38px); font-weight: 750; letter-spacing: -.035em; line-height: 1.12; }
+.roster-page__heading p { max-width: 720px; margin: 10px 0 0; color: #a9afbc; font-size: 14px; line-height: 1.6; }
+.roster-page__save-actions { display: flex; flex: none; gap: 9px; }
+.roster-page__save-actions .primary,.roster-page__save-actions .admin-secondary { min-height: 42px; padding: 10px 16px; }
+.roster-page__save-actions .primary { background: var(--admin-accent, #f0b94e); }
+.roster-page__toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 24px 0 18px; padding: 11px 13px; border: 1px solid var(--admin-border, rgba(255,255,255,.1)); border-radius: 12px; background: color-mix(in srgb, var(--admin-panel, #14151a) 84%, transparent); }
+.roster-page__games { display: flex; gap: 5px; padding: 4px; border-radius: 9px; background: color-mix(in srgb, var(--admin-canvas, #08090d) 68%, transparent); }
+.roster-page__games button { min-width: 58px; min-height: 36px; padding: 7px 13px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: #aab0bc; font-size: 12px; font-weight: 800; letter-spacing: .06em; transition: color .16s ease, background .16s ease, border-color .16s ease; }
+.roster-page__games button:hover:not(:disabled) { color: #f7f5ef; background: rgba(255,255,255,.045); }
+.roster-page__games button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--admin-accent, #f0b94e) 35%, transparent); background: color-mix(in srgb, var(--admin-accent, #f0b94e) 14%, transparent); color: var(--admin-accent, #f0b94e); }
+.roster-page__reload { min-height: 38px; padding: 8px 13px; }
+.roster-page__toolbar-actions,.roster-page__cleanup-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.roster-page .roster-page__cleanup-button { color: var(--cc-text-danger, #ffc4c8); border-color: rgba(235,111,122,.45); }
+.roster-page__cleanup { width: min(540px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; margin: auto; padding: 24px; border: 1px solid var(--admin-border, #393c46); border-radius: 12px; background: var(--admin-panel, #14151a); color: #f3f1eb; }
+.roster-page__cleanup::backdrop { background: rgba(0,0,0,.7); }
+.roster-page__cleanup h2 { margin: 0 0 12px; }
+.roster-page__cleanup p { margin: 0 0 16px; color: #c2c6cf; font-size: 14px; line-height: 1.55; }
+.roster-page__cleanup-list { display: grid; gap: 4px; max-height: min(32vh, 280px); overflow: auto; margin: 8px 0 16px; padding: 0; list-style: none; }
+.roster-page__cleanup-account { display: flex; align-items: center; gap: 10px; padding: 7px 8px; overflow-wrap: anywhere; }
+.roster-page__cleanup-account input { flex: none; accent-color: var(--admin-accent, #f0b94e); }
+.roster-page__cleanup-account small { display: block; color: #a9afbc; }
+.roster-page__columns { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: start; gap: 16px; }
+.roster-page__panel { min-width: 0; overflow: hidden; border: 1px solid var(--admin-border, rgba(255,255,255,.1)); border-radius: 13px; background: var(--admin-panel, #14151a); }
+.roster-page__panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 19px 20px 16px; border-bottom: 1px solid var(--admin-border, rgba(255,255,255,.1)); }
+.roster-page__panel-heading h2 { margin: 0; color: #f3f1eb; font-family: var(--cc-font-display-family, inherit); font-size: 19px; font-weight: 750; letter-spacing: -.015em; }
+.roster-page__panel-heading p { margin: 5px 0 0; color: #8f97a5; font-size: 12px; line-height: 1.45; }
+.roster-page__count { display: grid; min-width: 32px; height: 30px; place-items: center; padding: 0 8px; border: 1px solid color-mix(in srgb, var(--admin-accent, #f0b94e) 24%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--admin-accent, #f0b94e) 9%, transparent); color: var(--admin-accent, #f0b94e); font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.roster-page__list { display: grid; gap: 7px; max-height: min(68vh, 720px); overflow: auto; padding: 12px; scrollbar-color: #414657 transparent; }
+.roster-page__row { display: flex; min-width: 0; min-height: 58px; align-items: center; gap: 10px; padding: 7px 9px; border: 1px solid transparent; border-radius: 9px; background: color-mix(in srgb, var(--admin-raised, #1b1c22) 84%, transparent); transition: background .14s ease, border-color .14s ease, transform .14s ease; }
+.roster-page__row[draggable="true"] { cursor: grab; }
+.roster-page__row[draggable="true"]:active { cursor: grabbing; }
+.roster-page__row:hover { border-color: color-mix(in srgb, var(--admin-border, #fff) 75%, transparent); background: color-mix(in srgb, var(--admin-raised, #1b1c22) 72%, #fff 3%); }
+.roster-page__row.is-dragged { border-color: var(--admin-accent, #f0b94e); opacity: .52; transform: scale(.99); }
+.roster-page__position { display: grid; width: 27px; height: 30px; flex: none; place-items: center; border: 1px solid var(--admin-border, rgba(255,255,255,.1)); border-radius: 7px; color: #aeb4c0; font-size: 12px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.roster-page__row .admin-portrait { width: 40px; height: 40px; }
+.roster-page__row .admin-portrait img,.roster-page__row .admin-portrait__fallback { width: 40px; height: 40px; border-radius: 7px; }
+.roster-page__row .admin-portrait__missing { display: none; }
+.roster-page__identity { display: grid; min-width: 0; flex: 1; gap: 3px; }
+.roster-page__identity strong,.roster-page__identity small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roster-page__identity strong { color: #e9e8e4; font-size: 13px; font-weight: 680; }
+.roster-page__identity small { color: #858d9b; font-size: 11px; }
+.roster-page__row-actions { display: flex; flex: none; align-items: center; gap: 4px; }
+.roster-page__icon-button { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid var(--admin-border, rgba(255,255,255,.12)); border-radius: 7px; background: var(--admin-panel, #14151a); color: #cbd0d9; }
+.roster-page__icon-button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--admin-accent, #f0b94e) 50%, transparent); color: var(--admin-accent, #f0b94e); }
+.roster-page__icon-button svg,.roster-page__search svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+.roster-page__action-button { min-height: 32px; flex: none; padding: 6px 10px; border: 1px solid var(--admin-border, rgba(255,255,255,.14)); border-radius: 7px; background: var(--admin-panel, #14151a); color: #c9ced8; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.roster-page__action-button.is-remove { border-color: rgba(235,111,122,.28); color: #e99aa2; }
+.roster-page__action-button.is-remove:hover:not(:disabled) { border-color: #d96a76; background: rgba(217,106,118,.1); color: #ffc4c8; }
+.roster-page__action-button.is-add { border-color: color-mix(in srgb, var(--admin-accent, #f0b94e) 38%, transparent); color: var(--admin-accent, #f0b94e); }
+.roster-page__action-button.is-add:hover:not(:disabled) { background: color-mix(in srgb, var(--admin-accent, #f0b94e) 13%, transparent); }
+.roster-page__action-button:disabled { opacity: .48; }
+.roster-page__search { position: relative; display: block; margin: 12px 12px 0; }
+.roster-page__search svg { position: absolute; top: 50%; left: 12px; color: #818a99; transform: translateY(-50%); pointer-events: none; }
+.roster-page__search input { width: 100%; height: 39px; padding: 0 12px 0 37px; border: 1px solid var(--admin-border, rgba(255,255,255,.12)); border-radius: 8px; background: color-mix(in srgb, var(--admin-canvas, #08090d) 54%, transparent); color: #f2f2ef; font-size: 12px; }
+.roster-page__search input::placeholder { color: #747d8c; }
+.roster-page__empty { display: grid; min-height: 160px; place-items: center; margin: 0; padding: 24px; color: #858d9b; font-size: 13px; text-align: center; }
+.roster-page__notice { margin: 0 0 16px; padding: 12px 14px; border: 1px solid rgba(231,168,60,.32); border-radius: 9px; background: rgba(231,168,60,.09); color: #edc879; font-size: 13px; line-height: 1.5; }
+.roster-page__error { margin: 0 0 14px; padding: 11px 13px; border: 1px solid rgba(244,63,94,.3); border-radius: 8px; background: rgba(244,63,94,.08); }
+.roster-page__state { display: flex; min-height: 260px; align-items: center; justify-content: center; gap: 11px; color: #aab0bc; font-size: 13px; }
+.roster-page__spinner { width: 17px; height: 17px; border: 2px solid rgba(255,255,255,.16); border-top-color: var(--admin-accent, #f0b94e); border-radius: 50%; animation: roster-spin .7s linear infinite; }
+@keyframes roster-spin { to { transform: rotate(360deg); } }
+@media(max-width: 1000px) { .roster-page__columns { grid-template-columns: 1fr; } .roster-page__list { max-height: 480px; } }
+@media(max-width: 680px) {
+  .roster-page { padding: 18px 14px 32px; }
+  .roster-page__heading { align-items: flex-start; flex-direction: column; gap: 16px; }
+  .roster-page__heading h1 { font-size: 28px; }
+  .roster-page__heading p { font-size: 13px; }
+  .roster-page__save-actions { width: 100%; justify-content: flex-end; }
+  .roster-page__toolbar { align-items: stretch; flex-wrap: wrap; }
+  .roster-page__games { display: grid; flex: 1; grid-template-columns: repeat(4, minmax(0,1fr)); }
+  .roster-page__games button { min-width: 0; padding: 6px; }
+  .roster-page__row { gap: 7px; padding: 7px; }
+  .roster-page__row .admin-portrait,.roster-page__row .admin-portrait img,.roster-page__row .admin-portrait__fallback { width: 34px; height: 34px; }
+  .roster-page__position { width: 22px; }
+  .roster-page__icon-button { width: 30px; height: 30px; }
+  .roster-page__action-button { padding: 5px 7px; }
+  .roster-page__panel-heading { padding: 16px; }
+  .roster-page__list { padding: 9px; }
+}
+@media(max-width: 420px) {
+  .roster-page__toolbar { flex-direction: column; }
+  .roster-page__reload { align-self: flex-end; }
+  .roster-page__row-actions { gap: 2px; }
+  .roster-page__action-button { max-width: 76px; overflow: hidden; text-overflow: ellipsis; }
+}
+@media(prefers-reduced-motion: reduce) { .roster-page__spinner { animation-duration: 1.8s; } .roster-page__row,.roster-page__games button { transition: none; } }

@@ -4,14 +4,13 @@ import { useEffect } from "react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { useAuth } from "@/features/auth/AuthProvider.jsx";
 import GameSwitcher from "@/shared/components/GameSwitcher.jsx";
-import { PRIVATE_CAPABILITIES } from "@/shared/lib/privateAccess.js";
 import { getGameAccentStyle, getGameUiMeta } from "@/shared/lib/games/ui.js";
 import { useGame } from "@/shared/lib/games/GameContext.jsx";
 import { readSessionState } from "@/shared/lib/sessionState.js";
 import "./AdminShell.css";
 
 export default function AdminShell({ title, subtitle, gameId, routeBase, routeSuffix = "", actions = undefined, requestNavigation = undefined, children }) {
-  const { user, logout, hasPrivateCapability } = useAuth();
+  const { user, logout } = useAuth();
   const { gameId: contextGameId, getAppearance } = useGame();
   const location = useLocation();
   const selectedGame = gameId || contextGameId;
@@ -52,14 +51,7 @@ export default function AdminShell({ title, subtitle, gameId, routeBase, routeSu
     };
   }, [scrollKey]);
 
-  const navItems = [
-    hasPrivateCapability(PRIVATE_CAPABILITIES.ANALYTICS) && { to: "/admin/analytics?section=analytics", section: "analytics", label: translate("Phân tích"), icon: "◫" },
-    hasPrivateCapability(PRIVATE_CAPABILITIES.OPERATIONS) && { to: "/admin/analytics?section=operations", section: "operations", label: translate("Vận hành & Backup"), icon: "⌁" },
-    hasPrivateCapability(PRIVATE_CAPABILITIES.CONTROL) && { to: "/admin/analytics?section=accounts", section: "accounts", label: translate("Tài khoản"), icon: "♙" },
-    hasPrivateCapability(PRIVATE_CAPABILITIES.SETTINGS) && { to: rememberedTarget(`/admin/${selectedGame}/settings?section=display`), label: translate("Thiết lập"), icon: "⚙" },
-    hasPrivateCapability(PRIVATE_CAPABILITIES.CATALOG) && { to: rememberedTarget(`/admin/${selectedGame}/characters`), label: translate("Quản lý nhân vật"), icon: "▦" },
-    hasPrivateCapability(PRIVATE_CAPABILITIES.CATALOG) && { to: rememberedTarget(`/admin/${selectedGame}/roster`), label: translate("Roster & Hình ảnh"), icon: "▧" },
-  ].filter(Boolean);
+  const navItems = [{ to: rememberedTarget(`/admin/${selectedGame}/roster`), label: translate("Đội hình"), icon: "▧" }];
 
   return (
     <div className="cc-admin-shell app-canvas min-h-screen text-white" style={getGameAccentStyle(selectedGame, appearance.mode)}>

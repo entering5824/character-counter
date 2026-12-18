@@ -15,6 +15,12 @@ export function registerManagementRoutes(app, { management, accounts, backup, op
     app.post("/api/admin/users", requireUser, requireControl, async (req, res, next) => {
       try { res.status(201).json(await accounts.create(req.body)); } catch (error) { next(error); }
     });
+    app.get("/api/admin/users/inactive", requireUser, requireControl, async (req, res, next) => {
+      try { res.json(await accounts.previewInactive(req.user.username)); } catch (error) { next(error); }
+    });
+    app.delete("/api/admin/users/inactive", requireUser, requireControl, async (req, res, next) => {
+      try { res.json(await accounts.deleteInactive(req.user.username, req.body)); } catch (error) { next(error); }
+    });
     app.get("/api/admin/moderation/owners", requireUser, requireControl, async (_req, res, next) => {
       try { const result = await accounts.list(); res.json({ owners: result.users.map((user) => ({ ...user, status: user.active ? "active" : "suspended", moderationNote: "" })) }); } catch (error) { next(error); }
     });

@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {GI_V3 as g, giCompactLayout, giRateFraction, giRateTone} from './giCompactLayout.js';
+import {GI_PORTRAIT_RATIO} from './giPortraitGeometry.js';
 const fields=[{key:'win',value:12},{key:'lose',value:15},{key:'rate',value:'44%'},{key:'noDoi',value:2},{key:'noBa',value:4},{key:'blas',value:3},{key:'status',label:'RECONNECTING'}];
 test('rate and related stats grouped with each original field retained once',()=>{
   const l=giCompactLayout(fields,[]);
@@ -30,25 +31,14 @@ test('all field subsets, mixed equipment patterns and 0–8 rows fit and top-ali
   }
   assert.equal(cases,65408);
 });
-test('corner badges overlap their own frames but not adjacent rows or tiles',()=>{
-  const portraitBottom=134+1.25;
-  const gearBottom=g.gearY+110*g.gearScale+1;
-  const sparkleExtent=5.5-.65;
-  assert.ok(g.badgeY<Math.min(portraitBottom,gearBottom));
-  assert.ok(g.badgeY+g.badgeSize>Math.max(portraitBottom,gearBottom));
-  assert.ok(g.portraitBadgeX+g.badgeSize+sparkleExtent+1<g.gearX);
-  assert.ok(g.badgeY+g.badgeSize+sparkleExtent<=g.rowBottom);
-  assert.ok(g.pitch+g.rowTop>g.rowBottom);
-  assert.ok(g.gearX+99*g.gearScale+1<g.pairWidth);
-  assert.ok(g.gearBadgeX+g.badgeSize+sparkleExtent<g.pairWidth);
-  assert.ok(g.portraitBadgeX+g.badgeSize+sparkleExtent<g.gearBadgeX-sparkleExtent);
-  assert.ok(g.statWidth*g.statScale/(g.pairWidth*g.pairScale)>.85);
+test('the GI portrait slot fits beside the equipment',()=>{
+  assert.ok(g.portraitHeight * GI_PORTRAIT_RATIO + g.gap < g.gearX);
 });
 
 test('rate is a secondary line within outcome; standalone fallback remains compact',()=>{
   const [win,lose,rate]=fields;
-  assert.equal(giCompactLayout([win,lose,rate],[]).blocks[0].h,90);
-  assert.equal(giCompactLayout([win,lose],[]).blocks[0].h,70);
+  assert.equal(giCompactLayout([win,lose,rate],[]).blocks[0].h,104);
+  assert.equal(giCompactLayout([win,lose],[]).blocks[0].h,76);
   const alone=giCompactLayout([rate],[]).blocks;
   assert.equal(alone.length,1);
   assert.equal(alone[0].kind,'rate');

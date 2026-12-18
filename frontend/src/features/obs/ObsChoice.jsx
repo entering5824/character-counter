@@ -46,7 +46,7 @@ export default function ObsChoice({ gameId, gameLabel, username, limited, standa
       detail: translate("Khung và nền theo chủ đề game giúp bộ đếm nổi bật.") },
     { layout: "compact", sample: <CompactOverlay {...preview} />, name: translate("Gọn · Trong suốt"),
       detail: translate("Nền trong suốt để bạn vẫn thấy game giữa các biểu tượng.") },
-    { layout: "compact-limited", sample: <CompactOverlay {...preview} standard={[]} />, name: translate("Gọn · Chỉ Limited"),
+    { layout: "compact-limited", sample: <CompactOverlay {...preview} standard={[]} options={{ ...preview.options, limitedOnly: true }} />, name: translate("Gọn · Chỉ Limited"),
       detail: translate("Chỉ hiển thị Limited, trang bị và thống kê; ẩn hàng Standard.") },
     { layout: "compact-columns", sample: <CompactOverlay {...preview} standard={[]} options={{ ...preview.options, columnar: true }} />, name: translate("Gọn · 2 cột"),
       detail: translate("Cột trái là thống kê dọc, cột phải là Limited và trang bị xếp dọc.") },
