@@ -83,7 +83,7 @@
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
-    "globals": "^16.5.0",
+    "globals": "^17.15.0",
     "jscpd": "^5.4.4",
     "knip": "^6.57.0",
     "playwright": "^1.61.1",
