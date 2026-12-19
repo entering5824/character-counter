@@ -20,6 +20,7 @@ function AdminWorkspace({ user, logout }) {
   const { game: appearanceGame, setGame: setAppearanceGame } = useAppearance();
   const { gameId, setGameId } = useGame();
   const [game, setGame] = useState(() => parseAdminRoute(window.location.pathname)?.game || appearanceGame);
+  const [rosterQuery, setRosterQuery] = useState("");
   const rosterState = useRef({ dirty: false, saving: false });
   const historyRoute = useRef({ index: currentAdminIndex(), url: `${window.location.pathname}${window.location.search}` });
   const onRosterState = useCallback((state) => { rosterState.current = state; }, []);
@@ -86,7 +87,7 @@ function AdminWorkspace({ user, logout }) {
         <button className="admin-topnav__logout" type="button" onClick={signOut}>{translate("Đăng xuất")}</button>
       </div>
     </header>
-    <div className="admin-workspace"><Roster auth={auth} initialGame={game} onGameChange={changeGame} onState={onRosterState} onClose={dashboard} /></div>
+    <div className="admin-workspace"><Roster key={game} auth={auth} initialGame={game} onGameChange={changeGame} onState={onRosterState} onClose={dashboard} query={rosterQuery} onQueryChange={setRosterQuery} /></div>
   </div>;
 }
 

@@ -34,11 +34,15 @@ function Portrait({ src }) {
 
 function Dashboard({ token, user, onLogout }) {
   const [game, setGame] = useState("gi");
+  const [initialPending] = useState(() => {
+    try { return { value: readPending(localStorage, user.username, "gi"), error: "" }; }
+    catch (failure) { return { value: null, error: failure.message }; }
+  });
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [pending, setPending] = useState(null);
+  const [error, setError] = useState(() => initialPending.error || (initialPending.value ? "Có thay đổi chưa được xác nhận. Gửi lại để đồng bộ an toàn." : ""));
+  const [pending, setPending] = useState(initialPending.value);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const load = useCallback(async (signal) => {
@@ -47,15 +51,22 @@ function Dashboard({ token, user, onLogout }) {
   }, [game, token]);
   useEffect(() => {
     const controller = new AbortController();
+    Promise.all([api.state(token, game, controller.signal), api.catalog(game, controller.signal)])
+      .then(([state, catalog]) => { if (!controller.signal.aborted) setData({ state, catalog }); })
+      .catch((failure) => { if (!controller.signal.aborted && failure.name !== "AbortError") setError("Không tải được bộ đếm. Hãy thử lại."); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [game, token]);
+  function changeGame(next) {
+    if (next === game) return;
     setData(null); setLoading(true); setError("");
     try {
-      const saved = readPending(localStorage, user.username, game);
+      const saved = readPending(localStorage, user.username, next);
       setPending(saved);
       if (saved) setError("Có thay đổi chưa được xác nhận. Gửi lại để đồng bộ an toàn.");
-    } catch (failure) { setError(failure.message); }
-    load(controller.signal).catch((failure) => { if (failure.name !== "AbortError") setError("Không tải được bộ đếm. Hãy thử lại."); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [game, load, user.username]);
+    } catch (failure) { setPending(null); setError(failure.message); }
+    setGame(next);
+  }
   async function refresh() {
     setLoading(true); setError("");
     try { await load(); } catch { setError("Không tải được bộ đếm. Hãy thử lại."); } finally { setLoading(false); }
@@ -89,27 +100,36 @@ function Dashboard({ token, user, onLogout }) {
   const selected = data?.state?.main?.selected || [];
   const characters = selected.map((slug) => allCharacters.find((item) => item.slug === slug)).filter(Boolean).filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase()) && (filter === "all" || item.poolType === filter));
   const disabled = loading || busy || Boolean(pending) || Boolean(error);
-  return <div className="app-layout"><aside className="sidebar"><Brand /><nav aria-label="Điều hướng"><span className="nav-active"><Box size={21} /> Bộ đếm</span></nav></aside><div className="workspace"><header className="topbar"><div className="games"><span>Chọn game:</span>{GAMES.map((id) => <button key={id} disabled={busy} aria-pressed={game === id} className={game === id ? "selected" : ""} onClick={() => setGame(id)}>{id.toUpperCase()}</button>)}</div><div className="account"><span>{user.username}</span><button type="button" aria-label="Đăng xuất" disabled={busy} onClick={onLogout}><LogOut size={18} /></button></div></header><main className="content"><div className="heading"><div><h1><Box aria-hidden="true" /> Bộ đếm</h1><p>Ghi lại kết quả quay nhân vật và trang bị của bạn.</p></div><span className="sync" role="status">{busy ? "Đang lưu…" : pending ? "Có thay đổi đang chờ" : loading ? "Đang tải…" : error ? "Chưa đồng bộ" : "Đã đồng bộ"}</span></div>{error && <div className="notice" role="alert">{error} {pending ? <button disabled={busy} onClick={() => send(pending)}>Gửi lại</button> : <button disabled={busy} onClick={refresh}>Thử lại</button>}</div>}{loading && !data ? <p role="status">Đang tải bộ đếm…</p> : data ? <><section className="summary-grid" aria-label="Kết quả"><div className="reset-actions"><button type="button" disabled={disabled} onClick={() => reset("summary")}>Đặt lại kết quả</button><button type="button" disabled={disabled} onClick={() => reset("all")}>Đặt lại tất cả</button></div><div className="summary-row">{SUMMARY.map(([key, label, description]) => <div className="summary" key={key}><div><h2>{label}</h2><p>{description}</p></div><Stepper label={label} value={Number(scores[key] || 0)} disabled={disabled} onChange={(delta) => mutate(key, delta)} /></div>)}</div></section><section className="roster"><div className="roster-header"><div><h2><Users size={23} aria-hidden="true" /> Danh sách nhân vật</h2><p>Nhân vật được chọn trong roster hiện tại.</p></div><div className="filters"><label><Search size={18} /><span className="sr-only">Tìm nhân vật</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm nhân vật…" /></label><label><span className="sr-only">Lọc nhóm nhân vật</span><select value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">Tất cả nhân vật</option><option value="limited">Giới hạn</option><option value="standard">Thường</option></select></label></div></div>{characters.length ? <div className="character-grid">{characters.map((character) => <article className="character" key={character.slug}><Portrait key={`${character.slug}:${character.image || ""}`} src={character.image} /><div className="character-info"><h3 title={character.name}>{character.name}</h3><Stepper label={character.name} value={Number(scores[character.slug] || 0)} disabled={disabled} onChange={(delta) => mutate(character.slug, delta)} />{character.equipment && <div className="weapon"><span title={character.equipment.name}>{character.equipment.name}</span><Stepper label={character.equipment.name} value={Number(scores[`eq:${character.equipment.slug}`] || 0)} disabled={disabled} onChange={(delta) => mutate(`eq:${character.equipment.slug}`, delta)} /></div>}</div></article>)}</div> : <div className="empty">{selected.length ? "Không tìm thấy nhân vật phù hợp." : "Roster chưa có nhân vật được chọn."}</div>}<footer>Tổng: {characters.length} nhân vật <button type="button" onClick={refresh} disabled={busy}><RefreshCw size={15} /> Tải lại</button></footer></section></> : null}</main></div></div>;
+  return <div className="app-layout"><aside className="sidebar"><Brand /><nav aria-label="Điều hướng"><span className="nav-active"><Box size={21} /> Bộ đếm</span></nav></aside><div className="workspace"><header className="topbar"><div className="games"><span>Chọn game:</span>{GAMES.map((id) => <button key={id} disabled={busy} aria-pressed={game === id} className={game === id ? "selected" : ""} onClick={() => changeGame(id)}>{id.toUpperCase()}</button>)}</div><div className="account"><span>{user.username}</span><button type="button" aria-label="Đăng xuất" disabled={busy} onClick={onLogout}><LogOut size={18} /></button></div></header><main className="content"><div className="heading"><div><h1><Box aria-hidden="true" /> Bộ đếm</h1><p>Ghi lại kết quả quay nhân vật và trang bị của bạn.</p></div><span className="sync" role="status">{busy ? "Đang lưu…" : pending ? "Có thay đổi đang chờ" : loading ? "Đang tải…" : error ? "Chưa đồng bộ" : "Đã đồng bộ"}</span></div>{error && <div className="notice" role="alert">{error} {pending ? <button disabled={busy} onClick={() => send(pending)}>Gửi lại</button> : <button disabled={busy} onClick={refresh}>Thử lại</button>}</div>}{loading && !data ? <p role="status">Đang tải bộ đếm…</p> : data ? <><section className="summary-grid" aria-label="Kết quả"><div className="reset-actions"><button type="button" disabled={disabled} onClick={() => reset("summary")}>Đặt lại kết quả</button><button type="button" disabled={disabled} onClick={() => reset("all")}>Đặt lại tất cả</button></div><div className="summary-row">{SUMMARY.map(([key, label, description]) => <div className="summary" key={key}><div><h2>{label}</h2><p>{description}</p></div><Stepper label={label} value={Number(scores[key] || 0)} disabled={disabled} onChange={(delta) => mutate(key, delta)} /></div>)}</div></section><section className="roster"><div className="roster-header"><div><h2><Users size={23} aria-hidden="true" /> Danh sách nhân vật</h2><p>Nhân vật được chọn trong roster hiện tại.</p></div><div className="filters"><label><Search size={18} /><span className="sr-only">Tìm nhân vật</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm nhân vật…" /></label><label><span className="sr-only">Lọc nhóm nhân vật</span><select value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">Tất cả nhân vật</option><option value="limited">Giới hạn</option><option value="standard">Thường</option></select></label></div></div>{characters.length ? <div className="character-grid">{characters.map((character) => <article className="character" key={character.slug}><Portrait key={`${character.slug}:${character.image || ""}`} src={character.image} /><div className="character-info"><h3 title={character.name}>{character.name}</h3><Stepper label={character.name} value={Number(scores[character.slug] || 0)} disabled={disabled} onChange={(delta) => mutate(character.slug, delta)} />{character.equipment && <div className="weapon"><span title={character.equipment.name}>{character.equipment.name}</span><Stepper label={character.equipment.name} value={Number(scores[`eq:${character.equipment.slug}`] || 0)} disabled={disabled} onChange={(delta) => mutate(`eq:${character.equipment.slug}`, delta)} /></div>}</div></article>)}</div> : <div className="empty">{selected.length ? "Không tìm thấy nhân vật phù hợp." : "Roster chưa có nhân vật được chọn."}</div>}<footer>Tổng: {characters.length} nhân vật <button type="button" onClick={refresh} disabled={busy}><RefreshCw size={15} /> Tải lại</button></footer></section></> : null}</main></div></div>;
 }
 
 export default function App() {
   const [auth, setAuth] = useState(null);
-  const [checking, setChecking] = useState(true);
+  const [checking, setChecking] = useState(() => Boolean(localStorage.getItem(TOKEN_KEY)));
   const [connectionError, setConnectionError] = useState(false);
-  const verify = useCallback(async () => {
+  useEffect(() => {
     const token = localStorage.getItem(TOKEN_KEY);
-    if (!token) { setChecking(false); return; }
-    setChecking(true); setConnectionError(false);
+    if (!token) return;
+    let active = true;
+    api.session(token).then(result => { if (active) setAuth({ token, user: result.user }); })
+      .catch(error => { if (active) { if (error instanceof ApiError && error.status === 401) localStorage.removeItem(TOKEN_KEY); else setConnectionError(true); } })
+      .finally(() => { if (active) setChecking(false); });
+    return () => { active = false; };
+  }, []);
+  async function retryVerification() {
+    const token = localStorage.getItem(TOKEN_KEY);
+    setConnectionError(false);
+    if (!token) { setAuth(null); setChecking(false); return; }
+    setChecking(true);
     try { const result = await api.session(token); setAuth({ token, user: result.user }); }
     catch (error) { if (error instanceof ApiError && error.status === 401) localStorage.removeItem(TOKEN_KEY); else setConnectionError(true); }
     finally { setChecking(false); }
-  }, []);
-  useEffect(() => { void verify(); }, [verify]);
+  }
   async function logout() {
     try { await api.logout(auth.token); } catch { /* Local logout remains possible offline. */ }
     localStorage.removeItem(TOKEN_KEY); setAuth(null);
   }
   if (checking) return <div className="login-page" role="status">Đang xác minh phiên…</div>;
-  if (connectionError) return <div className="login-page"><div><p role="alert">Không thể kết nối để kiểm tra phiên.</p><button className="primary" onClick={verify}>Thử lại</button></div></div>;
+  if (connectionError) return <div className="login-page"><div><p role="alert">Không thể kết nối để kiểm tra phiên.</p><button className="primary" onClick={retryVerification}>Thử lại</button></div></div>;
   return auth ? <Dashboard token={auth.token} user={auth.user} onLogout={logout} /> : <Login onLogin={(token, user) => setAuth({ token, user })} />;
 }

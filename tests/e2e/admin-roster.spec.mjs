@@ -26,6 +26,7 @@ test("roster draft survives cancelled game changes and browser Back", async ({ p
 
   await page.goto("/admin/zzz/roster");
   await page.getByRole("button", { name: "Thêm vào đội hình" }).click();
+  await page.getByRole("searchbox", { name: "Tìm nhân vật" }).fill("Two");
   page.once("dialog", (dialog) => dialog.dismiss());
   await page.getByRole("combobox", { name: "Chọn game" }).selectOption("gi");
   await expect(page).toHaveURL(/\/admin\/zzz\/roster$/);
@@ -36,6 +37,8 @@ test("roster draft survives cancelled game changes and browser Back", async ({ p
   await page.getByRole("combobox", { name: "Chọn game" }).selectOption("gi");
   await loaded;
   await expect(page.locator('.roster-page__games button[aria-pressed="true"]')).toHaveText("GI");
+  await expect(page.getByRole("searchbox", { name: "Tìm nhân vật" })).toHaveValue("Two");
+  await page.getByRole("searchbox", { name: "Tìm nhân vật" }).clear();
   await page.getByRole("button", { name: "Thêm vào đội hình" }).click();
   await expect(page.getByRole("button", { name: "Lưu thay đổi" })).toBeEnabled();
   const dialog = page.waitForEvent("dialog");

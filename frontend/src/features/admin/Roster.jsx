@@ -1,5 +1,5 @@
 import { translate } from "../../shared/i18n/language.js";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { request, ApiError } from "../../shared/management/api.js";
 import AdminPortrait from "./AdminPortrait.jsx";
 import InactiveAccounts from "./InactiveAccounts.jsx";
@@ -36,19 +36,17 @@ function RosterRow({ item, index, selected, selectedCount = 0, saving, dragged =
   </div>;
 }
 
-export default function Roster({ auth, onClose, initialGame, onGameChange, onState }) {
-  const [game, setGame] = useState(() => GAMES.includes(initialGame) ? initialGame : GAMES.includes(new URLSearchParams(window.location.search).get("game")) ? new URLSearchParams(window.location.search).get("game") : "gi");
+export default function Roster({ auth, onClose, initialGame, onGameChange, onState, query, onQueryChange }) {
+  const game = GAMES.includes(initialGame) ? initialGame : "gi";
   const [data, setData] = useState(null);
   const [draft, setDraft] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [query, setQuery] = useState("");
   const [version, setVersion] = useState(0);
   const [draggedSlug, setDraggedSlug] = useState("");
   const dirty = Boolean(data && JSON.stringify(data.selected) !== JSON.stringify(draft));
 
-  useEffect(() => { if (initialGame && initialGame !== game) { setLoading(true); setData(null); setError(""); setGame(initialGame); } }, [game, initialGame]);
   useEffect(() => { onState?.({ dirty, saving }); return () => onState?.({ dirty: false, saving: false }); }, [dirty, onState, saving]);
   useEffect(() => {
     const controller = new AbortController();
@@ -64,7 +62,7 @@ export default function Roster({ auth, onClose, initialGame, onGameChange, onSta
   }, [dirty]);
 
   function mayLeave() { return !saving && (!dirty || window.confirm(translate("Bỏ thay đổi roster chưa lưu?"))); }
-  function switchGame(next) { if (next === game) return; if (onGameChange) onGameChange(next); else if (mayLeave()) setGame(next); }
+  function switchGame(next) { if (next !== game) onGameChange(next); }
   function toggle(slug) { setDraft((current) => current.includes(slug) ? current.filter((item) => item !== slug) : [...current, slug]); }
   function reorderVisible(sourceSlug, targetSlug) {
     setDraft((current) => {
@@ -94,7 +92,7 @@ export default function Roster({ auth, onClose, initialGame, onGameChange, onSta
     } finally { setSaving(false); }
   }
 
-  const bySlug = useMemo(() => new Map((data?.characters || []).map((item) => [item.slug, item])), [data]);
+  const bySlug = new Map((data?.characters || []).map((item) => [item.slug, item]));
   const selected = draft.map((slug) => bySlug.get(slug)).filter((item) => item && isManagedCharacter(item));
   const remaining = (data?.characters || []).filter((item) => !draft.includes(item.slug) && isManagedCharacter(item));
   const normalizedQuery = query.trim().toLocaleLowerCase();
@@ -131,7 +129,7 @@ export default function Roster({ auth, onClose, initialGame, onGameChange, onSta
 
       <section className="roster-page__panel roster-page__available" aria-labelledby="roster-available-heading">
         <header className="roster-page__panel-heading"><div><h2 id="roster-available-heading">{translate("Nhân vật khác")}</h2><p>{translate("Thêm nhân vật vào đội hình.")}</p></div><span className="roster-page__count">{remaining.length}</span></header>
-        <label className="roster-page__search"><span className="sr-only">{translate("Tìm nhân vật")}</span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={translate("Tìm nhân vật…")} /></label>
+        <label className="roster-page__search"><span className="sr-only">{translate("Tìm nhân vật")}</span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input type="search" value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder={translate("Tìm nhân vật…")} /></label>
         <div className="roster-page__list">
           {filteredRemaining.length ? filteredRemaining.map((item) => <RosterRow key={item.slug} {...{item,index:0,selected:false,saving,onToggle:toggle}} />) : <p className="roster-page__empty">{normalizedQuery ? translate("Không có nhân vật phù hợp.") : translate("Không còn nhân vật nào để thêm.")}</p>}
         </div>

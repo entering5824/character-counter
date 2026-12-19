@@ -35,6 +35,8 @@ export function useObsRemoteState(gameId, catalog, scope) {
     let hydrated = false;
     let failureCount = 0;
     let lastMappingKey;
+    // A new polling subscription must not expose the previous scope's freshness.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLastSyncedAt(null);
     setLastSyncDurationMs(null);
     setLastRecoveredAt(null);
