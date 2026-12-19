@@ -9,5 +9,5 @@ export default defineConfig({
   resolve: { alias: { "@": here("../src") } },
   plugins: [react()],
   server: { port: 5174, proxy: { "/api": "http://127.0.0.1:8788" }, fs: { allow: [here("../..")] } },
-  build: { outDir: here("../../dist-rebuild"), emptyOutDir: true, rollupOptions: { input: { main: here("./index.html") } } },
+  build: { outDir: here("../../dist-rebuild"), emptyOutDir: true, rolldownOptions: { input: { main: here("./index.html") } } },
 });

@@ -13,7 +13,7 @@ export default function ColumnOutcome({game,id,fields}) {
       const reverse=diagonal&&i===1;
       const feather=gradient+"-edge";
       // Keep the source's slashed zero and dash only for their exact values.
-      const original=String(value)===(rate?"—":"0");
+      const original=String(value)===(rate?"â€”":"0");
       const w=rate?60:z?59:53, h=rate?22:z?77:66;
       return <g key={key} aria-label={label+" "+value}>
         {original ? <rect data-stat={key} x={x-w/2} y={y-h/2} width={w} height={h} fill="transparent">
