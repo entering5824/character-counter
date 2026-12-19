@@ -12,12 +12,20 @@ html.obs-overlay-document, body.obs-overlay, body.obs-overlay #root {
   display: grid;
   place-items: center;
   font-family: Arial, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
   color: #f7f5ef;
   -webkit-font-smoothing: antialiased;
 }
-.obs-overlay .obs-page svg { vertical-align: middle; }
+.obs-overlay .obs-page svg { display: block; vertical-align: middle; }
+.obs-overlay .obs-page * { box-sizing: border-box; -webkit-text-size-adjust: 100%; }
+/* Keep the same reduced-motion timing as the dashboard reset, including SVG text. */
+@media (prefers-reduced-motion: reduce) {
+  .obs-overlay .obs-page * {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
 .obs-page > svg.obs-widget { position:absolute; inset:0; width:100%; height:100%; display:block; }
 .obs-page .obs-state {
   background:#1a222d; color:white; padding:3vmin 5vmin;
