@@ -61,7 +61,7 @@
     "express": "^5.1.0",
     "lucide-react": "^1.23.0",
     "mongodb": "^7.10.0",
-    "motion": "^12.42.2",
+    "motion": "^15.0.3",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.13.1",
