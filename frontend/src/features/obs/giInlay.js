@@ -4,6 +4,7 @@ export const GI_INLAY_COLORS = {
   shadow: "#0a1428",
 };
 
+/** @type {[number, string][]} */
 export const GI_INLAY_STOPS = [
   [0, GI_INLAY_COLORS.highlight],
   [.45, GI_INLAY_COLORS.face],

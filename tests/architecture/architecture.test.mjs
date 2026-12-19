@@ -19,6 +19,7 @@ function* walk(path) {
   }
 }
 function localImport(file, spec) {
+  spec = spec.split(/[?#]/, 1)[0];
   if (spec.startsWith('@/')) return at('frontend/src', spec.slice(2));
   if (spec.startsWith('/src/')) return at('frontend', spec.slice(1));
   if (spec.startsWith('.')) return resolve(dirname(file), spec);
@@ -89,7 +90,7 @@ test('relative imports, aliases, declared packages and boundaries', () => {
   for (const root of ['server/index.mjs', 'frontend/src/main.jsx', 'frontend/preview/main.jsx']) visit(at(root));
   for (const file of files) {
     if (!file.endsWith('.test.mjs') && !reachable.has(file) &&
-        ['backend/src', 'frontend/src', 'shared'].some(dir => inDir(file, dir))) {
+        ['backend/src', 'backend/legacy', 'frontend/src', 'shared'].some(dir => inDir(file, dir))) {
       errors.push('Unreachable: ' + relative(root, file));
     }
   }

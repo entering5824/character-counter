@@ -25,7 +25,6 @@ export function readObsScope(search) {
 export function readObsLayout(search) {
   const layout = new URLSearchParams(search).get("layout");
   return {
-    compact: true,
     limitedOnly: layout === "compact-limited" || layout === "compact-columns",
     columnar: layout === "compact-columns",
   };

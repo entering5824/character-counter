@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getVisiblePulls, multiPullWidth } from "./obsPulls.js";
+import { getVisiblePulls } from "./obsPulls.js";
 
 for (const game of ["gi", "hsr", "zzz", "ww"]) {
   test(`${game}: independently hide and reveal double/triple`, () => {
@@ -15,6 +15,3 @@ for (const game of ["gi", "hsr", "zzz", "ww"]) {
     assert.deepEqual(keys({ noDoi: 0, noBa: 0, blas: 0 }), []);
   });
 }
-test("width follows active fields", () => {
-  assert.deepEqual([0, 1, 2, 3].map(multiPullWidth), [0, 235, 470, 470]);
-});

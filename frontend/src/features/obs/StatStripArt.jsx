@@ -9,7 +9,7 @@ const trim = {
   ww: { corner:108, edge:72, side:32, notch:230, scale:.31, face:"#191c20" },
 };
 
-export function StripFrame({game,id:overlayId,width,height,columnKind}) {
+export function StripFrame({game,id:overlayId,width,height,columnKind=undefined}) {
   const {src,width:w,height:h}=statPanels[game];
   const id=columnKind ? overlayId+"-"+columnKind : overlayId;
   const {corner,edge,side,notch,face}=trim[game];

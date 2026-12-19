@@ -2,7 +2,6 @@ import "./obs-css/awakened.css";
 
 const materials = {
   gi: {
-    stage: ["#243c61", "#101d35", "#1c2c49"],
     enamel: "#182c49",
     engraving: "M0 22Q12 21 22 0Q32 21 44 22Q32 23 22 44Q12 23 0 22ZM22 8V36M8 22H36",
     grain: "#d3b888", size: 44, grainOpacity: .08,
@@ -11,7 +10,6 @@ const materials = {
     angle: [0, 1],
   },
   hsr: {
-    stage: ["#171929", "#0c1020", "#272f54"],
     enamel: "#232b44",
     engraving: "M-24 24 24-24M-18 30 30-18M0 48 48 0M6 54 54 6M14 14h6M32 38h6",
     grain: "#91a5d0", size: 48, grainOpacity: .24,
@@ -20,7 +18,6 @@ const materials = {
     angle: [1, 0],
   },
   zzz: {
-    stage: ["#282b23", "#111412", "#242822"],
     enamel: "#272b26",
     engraving: "M0 0h22v11H0Zm22 11h22v11H22ZM0 22h22v11H0Zm22 11h22v11H22Z",
     grain: "#a6ab93", size: 44, grainOpacity: .09,
@@ -29,7 +26,6 @@ const materials = {
     angle: [1, 1],
   },
   ww: {
-    stage: ["#46555a", "#17292e", "#253a3d"],
     enamel: "#263c3d",
     engraving: "M-12 10Q0 4 12 10T36 10 60 10M-12 19Q0 13 12 19T36 19 60 19M-12 28Q0 22 12 28T36 28 60 28",
     grain: "#acd4c4", size: 48, grainOpacity: .22,
@@ -40,11 +36,8 @@ const materials = {
 };
 
 export default function AwakenedMaterials({game}) {
-  const {stage,enamel,engraving,grain,size,grainOpacity,edge,dial,angle} = materials[game];
+  const {enamel,engraving,grain,size,grainOpacity,edge,dial,angle} = materials[game];
   return <defs>
-    <linearGradient id="obs-awakened-stage" x1="0" y1="0" x2=".85" y2="1">
-      {stage.map((color,i)=><stop key={color} offset={i/2} stopColor={color}/>)}
-    </linearGradient>
     <pattern id="obs-awakened-face" width={size} height={size} patternUnits="userSpaceOnUse">
       <rect width={size} height={size} fill={enamel}/>
       <path d={engraving} fill={game==="zzz"?grain:"none"} stroke={game==="zzz"?"none":grain}

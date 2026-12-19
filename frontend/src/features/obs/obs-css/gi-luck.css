@@ -45,7 +45,7 @@ html .obs-page .obs-widget[data-gi-luck] text[data-stat="rate"] { animation: non
 }
 
 /* GI-only celebration: illuminate existing panel contours, never artwork or ink. */
-.obs-widget[data-gi-luck] :is([data-gi-frame="stats"], [data-gi-card-border]) .gi-luck-panel-rim { stroke: var(--gi-luck-ink); opacity: .9; }
+.obs-widget[data-gi-luck] [data-gi-frame="stats"] .gi-luck-panel-rim { stroke: var(--gi-luck-ink); opacity: .9; }
 .gi-luck-panel-rim, .gi-luck-panel-entry { display: none; fill: none; pointer-events: none; }
 .obs-widget[data-gi-luck] .gi-luck-panel-rim { display: inline; }
 @media (prefers-reduced-motion: no-preference) {

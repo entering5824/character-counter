@@ -1,7 +1,3 @@
-.obs-widget[data-high-luck] [data-awakened-stage] { fill: url(#obs-awakened-stage); }
-.obs-widget[data-high-luck] [data-awakened-backdrop],
-.obs-widget[data-high-luck] [data-awakened-grain] { display: none; }
-
 .obs-widget[data-high-luck] [data-awakened-face] {
   fill: url(#obs-awakened-face);
   stroke: url(#obs-awakened-edge);
@@ -17,18 +13,11 @@
   stroke: url(#obs-awakened-edge);
 }
 
-/* Keep the native V13 metal and badge inlay intact; accent the badge rim only. */
-.obs-widget[data-high-luck][data-game="gi"] [data-gi-standard-badge] > path:first-child {
-  stroke: url(#obs-awakened-edge);
-}
-
-.obs-page .obs-widget[data-high-luck] :is(.obs-aura, .obs-fire, .obs-glint, text[data-stat]) {
+.obs-page .obs-widget[data-high-luck] text[data-stat] {
   filter: none;
 }
 
 .obs-page .obs-widget[data-high-luck] text[data-stat] { stroke: none; }
-.obs-widget[data-high-luck][data-game="zzz"] [data-awakened-dark-ink] { fill: #191f15; }
-.obs-widget[data-high-luck][data-game="zzz"] [data-awakened-name] { fill: #ebead8; }
 
 @media (prefers-reduced-motion: no-preference) {
   html[data-obs-animate="1"] .obs-page[data-light="false"] .obs-widget[data-high-luck][data-connection-state="live"][data-game="hsr"] [data-awakened-seam] {

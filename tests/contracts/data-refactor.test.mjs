@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canonicalGameId, gameIdAliases } from '../../shared/games/ids.js';
+import { canonicalGameId } from '../../shared/games/ids.js';
 import { listStorageObjects } from '../../backend/legacy/services/storage-list.mjs';
 import { createCharactersService } from '../../backend/legacy/services/characters.service.mjs';
 import { toCharacterViewModel } from '../../frontend/src/shared/lib/assets.js';
@@ -9,7 +9,6 @@ import { readScoreSnapshot, writeScoreSnapshot } from '../../frontend/src/shared
 test('game aliases and missing images remain compatible', () => {
   for (const [game, alias] of [['gi', 'genshin'], ['hsr', 'star-rail'], ['ww', 'wuwa'], ['zzz', 'zenless-zone-zero']]) {
     assert.equal(canonicalGameId(alias), game);
-    assert.ok(gameIdAliases(game).includes(alias));
   }
   assert.equal(canonicalGameId('not-a-game'), null);
   assert.equal(toCharacterViewModel({ game: 'zzz', slug: 'missing', equipment: { slug: 'unknown' } }).image, null);

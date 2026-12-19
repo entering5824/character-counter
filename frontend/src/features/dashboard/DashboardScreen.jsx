@@ -24,6 +24,7 @@ import { buildObsPath } from "@/features/obs/obsUrl.js";
 import ObsChoice from "@/features/obs/ObsChoice.jsx";
 import MainCounterPanel from "./MainCounterPanel.jsx";
 import { MemoLimitedCharacterCard, MemoStandardCharacterCard } from "./CharacterCounterCards.jsx";
+import DashboardSkeleton from "./DashboardSkeleton.jsx";
 
 function equipmentKey(id) {
   return `eq:${id}`;
@@ -172,16 +173,16 @@ export default function DashboardScreen() {
     setConfirmReset({ ...scope, gameId });
   }, [resetBusy, gameId]);
 
-  const resetKeys = useCallback((keys, label = translate("{} bộ đếm", keys.length)) => {
+  const resetKeys = useCallback((keys, label, affectedCount) => {
     const unique = uniqueKeys(keys);
     if (resetBusy || !unique.length) return;
     setConfirmReset({
       id: "selection", gameId,
       label,
       keys: unique,
-      affectedCount: unique.reduce((count, key) => count + (Number(scores[key] ?? 0) !== 0 ? 1 : 0), 0),
+      affectedCount,
     });
-  }, [resetBusy, scores, gameId]);
+  }, [resetBusy, gameId]);
 
   const performReset = useCallback(async (scope) => {
     if (resetBusy || !scope?.keys?.length) return;
@@ -430,7 +431,7 @@ export default function DashboardScreen() {
       >
         {sync.failed ? <StateMessage type="error" title={translate("Chưa đồng bộ với OBS")} description={sync.storageFailure ? translate("Không thể lưu thay đổi trên thiết bị; số mới chưa được áp dụng. Hãy kiểm tra dung lượng hoặc quyền lưu trữ của trình duyệt.") : !sync.pendingCount ? translate("Chưa xác nhận được kết quả. Hãy tải lại số từ máy chủ và kiểm tra trước khi đếm tiếp.") : translate("Còn {} thay đổi chưa được lưu trên máy chủ. OBS vẫn có thể hiển thị số cũ.", sync.pendingCount)} action={<button type="button" className="cc-button-accent rounded-full px-5 py-2 text-sm font-bold" onClick={sync.retry}>{translate("Thử đồng bộ lại")}</button>} /> : null}
         {catalogLoading && !hasCachedCatalog ? (
-            <div className="cc-home-loading" role="status" aria-live="polite"><span className="cc-home-loading__line" /><div>{[0,1,2,3].map((item) => <span key={item} />)}</div></div>
+          <DashboardSkeleton />
         ) : null}
         {catalogError ? <StateMessage type="error" title={hasCachedCatalog ? translate("Chưa cập nhật được danh mục nhân vật") : translate("Không tải được danh mục nhân vật")} description={hasCachedCatalog ? translate("Đang hiển thị danh mục đã tải gần nhất.") : translate("Dữ liệu danh mục đang tạm thời không sẵn sàng. Hãy thử tải lại.")} action={<button type="button" className="cc-button-accent rounded-full px-5 py-2 text-sm font-bold" onClick={() => refetchCatalog().catch(() => {})}>{translate("Thử lại")}</button>} /> : null}
         {hasCachedCatalog || (!catalogLoading && !catalogError) ? (

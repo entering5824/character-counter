@@ -61,9 +61,8 @@ test("shared pool selection and private UI depend on server-verified capabilitie
 
   assert.match(stateSource, /hasPrivateCapability\(req\.user, PRIVATE_CAPABILITIES\.SETTINGS\)/);
   assert.match(routesSource, /function RequirePrivateCapability\(/);
-  assert.match(routesSource, /PRIVATE_CAPABILITIES\.SETTINGS/);
-  assert.match(routesSource, /PRIVATE_CAPABILITIES\.ANALYTICS/);
-  assert.match(routesSource, /PRIVATE_CAPABILITIES\.CATALOG/);
+  assert.match(routesSource, /hasPrivateCapability\(capability\)/);
+  assert.match(routesSource, /<Route element=\{<RequirePrivateCapability capability=\{PRIVATE_CAPABILITIES\.CATALOG\} \/>\}>[\s\S]*?<Route path="\/admin\/:game\/roster"/);
   assert.match(authProviderSource, /sessionApi\(stored\.token\)/);
   assert.match(authProviderSource, /userHasPrivateCapability\(user, capability\)/);
   assert.match(authRoutesSource, /app\.get\("\/api\/auth\/session", requireUser/);

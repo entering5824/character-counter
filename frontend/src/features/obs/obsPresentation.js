@@ -11,7 +11,7 @@ export function useObsCharacterGroups(selected, catalog) {
     const limitedChars = selectedChars.filter((character) => character.poolType !== "standard");
     const standardChars = selectedChars.filter((character) => character.poolType === "standard");
 
-    return { selectedChars, limitedChars, standardChars };
+    return { limitedChars, standardChars };
   }, [catalog, selected]);
 }
 

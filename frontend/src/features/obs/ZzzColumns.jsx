@@ -94,7 +94,7 @@ export default function ZzzColumns({ id, stats, statsH, entries, scores, rateEff
         </g>;
       })}</g>
       {statsH>0 && <g transform={`translate(0 ${statsH}) scale(2)`}>
-        <OverlaySignature game="zzz" w={369/2} h={32} compact centered/>
+        <OverlaySignature game="zzz" w={369/2} h={32} centered/>
       </g>}
     </svg>
   </div>;

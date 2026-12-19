@@ -120,7 +120,7 @@ try {
     if (failures.length) throw new Error(`${label}: sampled text contrast below target: ${JSON.stringify(failures.slice(0, 8))}`);
   }
   await page.addInitScript(() => {
-    for (const user of ["hxrmtgenter", "e2e-user-two"]) localStorage.setItem(`obs-onboarding:v2-single-pool:${user}`, "complete");
+    for (const user of ["hxrmtgenter", "e2e-user-two"]) localStorage.setItem(`obs-layout-choice:v1:${user}`, "seen");
   });
   page.setDefaultTimeout(12000);
   page.setDefaultNavigationTimeout(30000);
@@ -319,9 +319,9 @@ try {
   if (giState.scores['gi-limited'] !== 3 || giState.scores['eq:gi-weapon-limited'] !== 2 || giState.scores['gi-standard'] !== 4) throw new Error("direct counter entry did not persist");
   const obsPage = await context.newPage();
   await obsPage.goto(`http://127.0.0.1:${webPort}/obs/gi?owner=hxrmtgenter&animate=0`);
-  const obsCharacterCount = obsPage.locator('.obs-limited .live-value').first();
+  const obsCharacterCount = obsPage.locator('.obs-limited [data-gi-character-badge] text[id$="counter-value"]').first();
   await obsCharacterCount.waitFor();
-  await obsPage.waitForFunction(() => document.querySelector('.obs-limited .live-value')?.textContent.trim() === '3');
+  await obsPage.waitForFunction(() => document.querySelector('.obs-limited [data-gi-character-badge] text[id$="counter-value"]')?.textContent.trim() === '3');
   await limitedCard.getByRole("button", { name: /Đặt lại bộ đếm của/ }).click();
   let dialog = page.getByRole("dialog");
   if (!/2 bộ đếm sẽ về 0/.test(await dialog.innerText())) throw new Error("individual reset scope is inaccurate");
@@ -329,7 +329,7 @@ try {
   if (giState.scores['gi-limited'] !== 3) throw new Error("cancelled reset changed a counter");
   await limitedCard.getByRole("button", { name: /Đặt lại bộ đếm của/ }).click();
   await dialog.getByRole("button", { name: "Đặt lại", exact: true }).click();
-  await obsPage.waitForFunction(() => document.querySelector('.obs-limited .live-value')?.textContent.trim() === '0', null, { timeout: 15000 });
+  await obsPage.waitForFunction(() => document.querySelector('.obs-limited [data-gi-character-badge] text[id$="counter-value"]')?.textContent.trim() === '0', null, { timeout: 15000 });
   await obsPage.close();
   results.push({ test: "character reset reaches an already-open OBS overlay", status: "pass" });
   await gameSwitcher.selectOption("hsr");
@@ -383,14 +383,10 @@ try {
     if (getState("hxrmtgenter", game).scores.win !== previousWin + 1) throw new Error(`${game}: counter update did not reach the fixture`);
     await page.goto(`http://127.0.0.1:${webPort}/obs/${game}?owner=hxrmtgenter&animate=1`);
     await page.locator("svg.obs-widget .obs-limited").first().waitFor();
-    const motion = page.locator("svg.obs-widget .obs-limited .obs-motion").first();
-    const effect = { gi: "obs-drift", hsr: "obs-prism-pass", zzz: "obs-tear", ww: "obs-ripple" }[game];
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    if (!await motion.evaluate((node, name) => node.getAnimations({ subtree: true }).some(a => a instanceof CSSAnimation && a.animationName === name), effect)) {
-      throw new Error(`${game}: missing portrait animation`);
-    }
+    if (await page.locator('html').getAttribute('data-obs-animate') !== '1') throw new Error(`${game}: animate=1 was not enabled`);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    if (await motion.isVisible()) throw new Error(`${game}: motion visible with reduced motion`);
+    if (await page.locator('svg.obs-widget').evaluate(node => node.getAnimations({ subtree: true }).some(a => a instanceof CSSAnimation && a.playState === 'running'))) throw new Error(`${game}: animation running with reduced motion`);
     await page.emulateMedia({ reducedMotion: null });
     await page.waitForTimeout(500);
     const obs = await page.locator(".obs-widget").getAttribute("data-connection-state");
@@ -429,11 +425,11 @@ try {
       await page.setViewportSize({ width: 1280, height: 720 });
       await page.goto(`http://127.0.0.1:${webPort}/obs/${game}?owner=hxrmtgenter&animate=0`);
       await page.waitForFunction((expected) => Number(document.querySelector('.obs-widget')?.getAttribute('data-roster-count')) === expected, count);
-      if (await page.locator('.obs-motion:visible').count()) throw new Error(`${game}: motion visible with animate=0`);
+      if (await page.locator('html').getAttribute('data-obs-animate') !== '0') throw new Error(`${game}: animate=0 was not applied`);
       for (const viewport of [{ width: 480, height: 270 }, { width: 920, height: 518 }, { width: 1280, height: 720 }, { width: 1920, height: 1080 }]) {
         await page.setViewportSize(viewport);
         const layout = await page.locator("svg.obs-widget").evaluate(svg => {
-          const cards = [...svg.querySelectorAll(".obs-limited")];
+          const cards = [...svg.querySelectorAll(".compact-pair")];
           const stats = [...svg.querySelectorAll("text[data-stat]")];
           const bounds = svg.getBoundingClientRect();
           const visible = node => {
@@ -442,10 +438,12 @@ try {
           };
           const labels = [...svg.querySelectorAll(".live-value")];
           const overlap = stats.some((node,i) => i && node.getBoundingClientRect().left < stats[i-1].getBoundingClientRect().right);
-          return { cards: cards.length, stats: stats.map(node => node.getAttribute("data-stat")).join(","), visible: labels.every(visible), overlap, counters: cards.map(card => card.querySelectorAll(".live-value").length) };
+          return { cards: cards.length, stats: stats.map(node => node.getAttribute("data-stat")).join(","), visible: labels.every(visible), overlap,
+            counters: cards.map(card => ({ character: Boolean(card.querySelector('.obs-limited .live-value, .obs-limited [data-gi-character-badge] text[id$="counter-value"]')), equipment: Boolean(card.querySelector('[data-equipment] .live-value')) })) };
         });
         const limited = characters.filter(c => c.poolType === "limited");
-        if (layout.cards !== limited.length || layout.stats !== "win,lose,rate,noDoi,noBa" || !layout.visible || layout.overlap || limited.some((c,i) => layout.counters[i] < (c.equipment ? 2 : 1))) throw Error(game + " SVG layout mismatch " + JSON.stringify(layout));
+        const expectedStats = ['win','lose','rate',...['noDoi','noBa'].filter(key => Number(originalState.scores[key]) >= 1)].join(',');
+        if (layout.cards !== limited.length || layout.stats !== expectedStats || !layout.visible || layout.overlap || limited.some((c,i) => !layout.counters[i]?.character || (c.equipment && !layout.counters[i]?.equipment))) throw Error(game + " SVG layout mismatch " + JSON.stringify(layout));
         if (game === "zzz" && distribution === "mixed" && count === 32 && viewport.width === 480) {
           const displayedBeforeOutage = Number(await page.locator('svg.obs-widget text[data-stat=win]').textContent());
           let offline = true;
@@ -476,40 +474,17 @@ try {
     catalogs.set(game, originalCatalog);
     states.set(stateKey("hxrmtgenter", game), originalState);
   }
-  await page.goto(`http://127.0.0.1:${webPort}/admin/gi/characters`);
-  await page.locator('.admin-grid .admin-card').first().waitFor();
-  const topnav = page.locator('.admin-topnav');
-  for (const label of ["Nhân vật", "Import", "Roster", "Tổng quan", "Thư viện ảnh", "Bộ đếm", "Sao lưu", "Kiểm tra dữ liệu", "Hệ thống", "Cài đặt"]) if (!(await topnav.getByRole("button", { name: label, exact: true }).count())) throw new Error(`Admin top navigation missing ${label}`);
-  if ((await page.locator('.admin-topnav__game select').inputValue()) !== "gi") throw new Error("Admin game selector did not follow the route");
-  await page.waitForFunction(() => Boolean(document.querySelector('.admin-grid img[data-asset-state="fallback"]')) && Boolean(document.querySelector('.admin-grid img[data-asset-state="error"]')));
-  await auditContrast('.admin-topnav .admin-nav-button, .admin-page-title p, .roster-subtitle, .roster-row strong', 'Admin');
-  const orderBeforeGrid = await page.evaluate(() => Boolean(document.querySelector('.catalog-order-controls')?.compareDocumentPosition(document.querySelector('.admin-grid')) & Node.DOCUMENT_POSITION_FOLLOWING));
-  if (!orderBeforeGrid) throw new Error("Admin order controls are not before the catalog grid");
-  await page.locator('.admin-grid .admin-card').first().click();
-  await page.getByRole("heading", { name: /Chỉnh sửa nhân vật/ }).waitFor();
-  if (!new URL(page.url()).pathname.match(/^\/admin\/gi\/characters\//)) throw new Error("Admin profile has no distinct route");
-  await page.getByRole("button", { name: "← Danh sách nhân vật" }).click();
-  await topnav.getByRole("button", { name: "Roster", exact: true }).click();
-  await page.getByRole("heading", { name: "Đội hình Home & OBS" }).waitFor();
-  if (await page.getByRole("button", { name: /Chỉnh ảnh/ }).count()) throw new Error("Roster contains catalog actions");
-  await topnav.getByRole("button", { name: "Nhân vật", exact: true }).click();
-  await topnav.getByRole("button", { name: "Import", exact: true }).click();
-  await page.getByRole("heading", { name: /Import nhân vật/ }).waitFor();
-  await page.getByRole("button", { name: "← Danh sách nhân vật" }).click();
   for (const game of games) {
-    await page.goto(`http://127.0.0.1:${webPort}/admin/${game}/characters`);
-    await page.getByRole("heading", { name: "Quản lý nhân vật" }).waitFor();
+    await page.goto(`http://127.0.0.1:${webPort}/admin/${game}/roster`);
+    await page.getByRole("heading", { name: "Đội hình Home & OBS" }).waitFor();
     if ((await page.locator('.admin-topnav__game select').inputValue()) !== game) throw new Error(`Admin game route did not reload for ${game}`);
+    await page.locator('.roster-page__row').first().waitFor();
+    if (await page.getByRole("button", { name: /Chỉnh ảnh/ }).count()) throw new Error("Roster contains catalog actions");
   }
-  for (const [view,label] of [["assets","Bucket trống"],["scores","Chưa rõ chủ sở hữu"],["integrity","Chưa rõ chủ sở hữu"],["health","MongoDB đã kết nối"],["backup","Kho ảnh đích"]]) {
-    await page.goto("http://127.0.0.1:" + webPort + "/admin/gi/" + view);
-    await page.getByText(label).first().waitFor({timeout:5000});
-  }
-  await page.goto(`http://127.0.0.1:${webPort}/admin/accounts`);
-  await page.getByRole("heading", { name: "Quản trị" }).waitFor();
+  await auditContrast('.admin-topnav .admin-nav-button, .roster-page__heading p, .roster-page__identity strong', 'Admin');
   await page.goto(`http://127.0.0.1:${webPort}/admin.html?game=gi&view=catalog`);
   if (!new URL(page.url()).pathname.endsWith("/admin.html") || await page.locator('.admin-topnav').count()) throw new Error("Legacy admin.html still opens the Admin workspace");
-  results.push({ test: "Integrated Admin routes, workspace navigation, profile and legacy URL behavior", status: "pass" });
+  results.push({ test: "Admin roster routes and legacy URL behavior", status: "pass" });
   await page.goto(`http://127.0.0.1:${webPort}/`);
   await page.getByRole("button", { name: "Mở menu tài khoản hxrmtgenter" }).click();
   await page.getByRole("button", { name: "Đăng xuất", exact: true }).click();

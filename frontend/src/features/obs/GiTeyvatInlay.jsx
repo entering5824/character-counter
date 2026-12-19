@@ -10,7 +10,7 @@ function Crystal({x, y, size, diamond = false}) {
   </g>;
 }
 
-function Crest({cx, y, bottom, metal}) {
+function Crest({cx, y, bottom = false, metal}) {
   return <g transform={`translate(${cx} ${y}) scale(1 ${bottom ? -1 : 1})`}>
     {[1,-1].map(s => <g key={s} transform={`scale(${s} 1)`} stroke={metal} strokeWidth=".62">
       <path d="M0 9C7 1 13 9 20 4Q22 2 26 1M1 7C9 -1 12 9 19 3M4 5Q8 1 15 1"/>

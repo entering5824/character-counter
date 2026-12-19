@@ -77,18 +77,11 @@ export function Star({ x, y, size = 8, fill = "#c2ab84" }) {
     d="M0-10Q2-2 10 0Q2 2 0 10Q-2 2-10 0Q-2-2 0-10" fill={fill}/>;
 }
 
-export function Frame({ x = 0, y = 0, w, h, cut = 8, color, bg = "none", stroke = 2, notch = false, awakenedFace = false, awakenedDial = false, awakenedEdge = false }) {
-  const edge = notch ? 7 : 0;
-  return <path data-awakened-face={awakenedFace?"":undefined} data-awakened-dial={awakenedDial?"":undefined}
-    data-awakened-edge={awakenedEdge?"":undefined} transform={`translate(${x} ${y})`} stroke={color} fill={bg} strokeWidth={stroke}
-    d={`M${cut} 0H${w-cut}L${w} ${cut}V${h/2-edge}l${-edge} ${edge} ${edge} ${edge}V${h-cut}L${w-cut} ${h}H${cut}L0 ${h-cut}V${h/2+edge}l${edge} ${-edge} ${-edge} ${-edge}V${cut}Z`}/>;
-}
 
-export function Art({ game, item, dense = undefined, catalogOnly = false, box, fallbackBox = box, fit = "xMidYMid meet", fallbackFill = "#b49a77", ...attrs }) {
+export function Art({ game, item, catalogOnly = false, box, fallbackBox = box, fit = "xMidYMid meet", fallbackFill = "#b49a77", ...attrs }) {
   const [failed, setFailed] = useState([]);
   const key = game + "/" + item.slug;
-  const variant = dense && artwork.has(key + "-dense") ? key + "-dense" : key;
-  const themed = artwork.has(variant) && "/obs-art/" + variant + ".png";
+  const themed = artwork.has(key) && "/obs-art/" + key + ".png";
   const sources = catalogOnly ? [item.image] : [themed, item.image, item.alternate];
   const url = sources.find(src => src && !failed.includes(src));
   const [x, y, width, height] = url === themed ? box : fallbackBox;
@@ -108,28 +101,4 @@ export function ArtWindow({bounds, radius=0, outline = undefined, children}) {
     <defs><clipPath id={id}>{outline?<path d={outline}/>:<rect {...{x,y,width,height}} rx={radius}/>}</clipPath></defs>
     <g clipPath={`url(#${id})`}>{children}</g>
   </>;
-}
-
-export function Gradients() {
-  return <defs>
-    {[
-      ["sea","#0a1428","#172a47","#354d76"],
-      ["night","#100d28","#20164a","#462577"],
-      ["nightSmall","#100d28","#20164a","#462577"],
-      ["warp","#100e23","#322356","#222347"],
-      ["warpRight","#231535","#362452","#191b39"],
-      ["warp0","#100e23","#322356","#222347"],
-      ["warp1","#231535","#362452","#191b39"],
-      ["warp2","#181130","#352466","#222347"],
-      ["warp3","#241a45","#352152","#191b39"],
-      ["hydro","#12599e","#092052","#277ab1"],
-      ["pyro","#682d45","#33132b","#953534"],
-      ["plate","#232a33","#1f2730","#202934"],
-      ["gold","#8d7246","#e4cb92","#b7a16d"],
-      ["silver","#575858","#c8caca","#95969a"],
-      ["fade","#10111a00","#181b2420","#10111ae0"],
-    ].map(([id,a,b,c])=><linearGradient id={id} key={id} x2={["sea","fade"].includes(id)?0:1} y2={["sea","fade"].includes(id)?1:.22}>
-      <stop stopColor={a}/><stop offset=".55" stopColor={b}/><stop offset="1" stopColor={c}/>
-    </linearGradient>)}
-  </defs>;
 }

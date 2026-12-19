@@ -22,12 +22,16 @@ try {
     const user = { username: "demo", role: "admin", privateCapabilities: { catalog: true, control: true } };
     await page.route("**/*", route => {
       const url = new URL(route.request().url());
+      if (url.origin === "https://challenges.cloudflare.com" && url.pathname === "/turnstile/v0/api.js") {
+        return route.fulfill({ contentType: "application/javascript", body: "window.turnstile = { render: () => 'fixture', remove: () => {} };" });
+      }
       if (url.origin !== origin) return route.abort();
       if (!url.pathname.startsWith("/api/")) return route.continue();
       const fixtures = {
         "/api/auth/session": { user },
         "/api/public/stats": { totalPullsTracked: { gi: 1234 }, totalUniqueStreamers: 5, activeLast7Days: 2 },
         "/api/characters": { limited: [], standard: [] },
+        "/api/admin/roster": { characters: [], selected: [], revision: 1 },
         "/api/state": { authenticated: true, main: { selected: [], scores: { win: 2, lose: 1 }, revision: 1 } },
       };
       return route.fulfill({ json: fixtures[url.pathname] || { items: [], users: [] } });
@@ -58,10 +62,12 @@ try {
     }, user);
     await page.goto(origin + "/");
     await check("/", "Wins");
-    await page.goto(origin + "/admin/zzz/characters");
-    await check("/admin/zzz/characters", "Manage characters");
+    await page.goto(origin + "/admin/zzz/roster");
+    await check("/admin/zzz/roster", "Home & OBS roster");
+    await page.getByRole("button", { name: "Roster", exact: true }).waitFor();
+    await page.getByRole("button", { name: "← Back to dashboard", exact: true }).waitFor();
     await page.getByRole("button", { name: "Chuyển sang tiếng Việt" }).click();
-    await check("/admin/zzz/characters", "Quản lý nhân vật", "vi");
+    await check("/admin/zzz/roster", "Đội hình Home & OBS", "vi");
     assert.deepEqual(errors, []);
     await page.close();
   }

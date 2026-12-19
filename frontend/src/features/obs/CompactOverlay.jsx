@@ -35,22 +35,16 @@ const THEMES = {
 const PADDING = 14, GAP = 12, ROW_GAP = 10, STANDARD_GAP = 8, MAX_W = 1100;
 const cut = (w,h,c=12) => `M${c} 0H${w-c}L${w} ${c}V${h-c}L${w-c} ${h}H${c}L0 ${h-c}V${c}Z`;
 const url = (id,name) => `url(#${id}-${name})`;
-function GiStatFrame({width,h,t,id,vertical=false}) {
-  const x=vertical?18:8, cutSize=vertical?10:22;
-  const frame={x,y:2,width:width-2*x,height:h-4,cut:cutSize};
-  const inset=vertical?2.5:8, dx=vertical?8:14, dy=vertical?11:23;
+function GiStatFrame({width,h,t,id}) {
+  const frame={x:18,y:2,width:width-36,height:h-4,cut:10};
   const metal=url(id,"stat-bevel");
   const inlay=url(id,"stat-inlay");
   return <g pointerEvents="none" data-gi-frame="stats" strokeLinejoin="round">
     <path data-awakened-rim="" d={bevelFramePath(frame)} fill={metal} stroke="#584026" strokeWidth="1" vectorEffect="non-scaling-stroke"/>
-    <path d={bevelFramePath(frame,vertical?2:3)} fill="#35271f" stroke="#fff0c5" strokeOpacity=".6" strokeWidth="1" vectorEffect="non-scaling-stroke"/>
-    <path data-awakened-face="" d={bevelFramePath(frame,inset)} fill={inlay} stroke={t.edge} strokeOpacity=".72" strokeWidth="1" vectorEffect="non-scaling-stroke"/>
+    <path d={bevelFramePath(frame,2)} fill="#35271f" stroke="#fff0c5" strokeOpacity=".6" strokeWidth="1" vectorEffect="non-scaling-stroke"/>
+    <path data-awakened-face="" d={bevelFramePath(frame,2.5)} fill={inlay} stroke={t.edge} strokeOpacity=".72" strokeWidth="1" vectorEffect="non-scaling-stroke"/>
     <path className="gi-luck-panel-rim" d={bevelFramePath(frame)} strokeWidth="2.25" vectorEffect="non-scaling-stroke"/>
     <path className="gi-luck-panel-entry" d={bevelFramePath(frame)} pathLength="100" strokeWidth="3.5" vectorEffect="non-scaling-stroke"/>
-    {!vertical && [x,width-x].map(side=><g key={side} transform={`translate(${side} ${h/2})`}>
-      <path d={`M0 ${-dy}L${dx} 0 0 ${dy} ${-dx} 0Z`} fill={inlay} stroke={metal} strokeWidth={vertical?1.6:2} vectorEffect="non-scaling-stroke"/>
-      <g data-gi-celestial-mark=""><Star x={0} y={0} size={vertical?5.5:10} fill={t.light}/></g>
-    </g>)}
   </g>;
 }
 
@@ -132,9 +126,9 @@ function GiExtraIcon({field,y,t,id}) {
     {stars.map(([x,sy,size],i)=><Star key={i} x={x} y={sy} size={size} fill={t.light}/>)}
   </g>;
 }
-function ColumnStatFrame({game,id,h,split,rateY,t,width=GI_V3.statWidth}) {
+function ColumnStatFrame({game,id,h,split=undefined,rateY=undefined,t,width=GI_V3.statWidth}) {
   if(game==="gi") return <>
-    <GiStatFrame width={width} {...{h,t,id}} vertical/>
+    <GiStatFrame width={width} {...{h,t,id}}/>
     <GiTeyvatInlay id={id} width={width} {...{h,split,rateY}}/>
   </>;
   const z=game==="zzz", ww=game==="ww";
@@ -272,7 +266,7 @@ function GiV3CompactOverlay({game,limited,scores,options,description,connection,
   const leftTrim=trim+(l.statsW ? 10*g.statScale : 0);
   const viewBox=[leftTrim,trim,l.width-leftTrim-trim,height-2*trim].join(" ");
   return <div className="obs-page" data-obs-game={game} data-light={options.light} data-connection={connection}>
-    <svg className="obs-widget" data-game={game} data-layout="compact-columns" data-gi-luck={game==="gi" && rateEffect ? giLuckTier(rate) : undefined} data-high-luck={rateEffect ? true : undefined} data-connection-state={connection} data-roster-count={limited.length} viewBox={viewBox} role="img" aria-label={description} preserveAspectRatio="xMidYMid meet">
+    <svg className="obs-widget" data-game={game} data-layout="compact-columns" data-gi-luck={rateEffect ? giLuckTier(rate) : undefined} data-high-luck={rateEffect ? true : undefined} data-connection-state={connection} data-roster-count={limited.length} viewBox={viewBox} role="img" aria-label={description} preserveAspectRatio="xMidYMid meet">
       {rateEffect&&<AwakenedMaterials game={game}/>}
       {l.blocks.length>0&&<GiStatPaint id={id}/>}
       {l.blocks.length>0&&<g className="obs-stat-column" transform={`translate(${g.padding} ${l.statsY}) scale(${g.statScale})`}><ColumnStats {...{game,id,t}} blocks={l.blocks}/></g>}
@@ -282,7 +276,7 @@ function GiV3CompactOverlay({game,limited,scores,options,description,connection,
         </g>;})}
       </g>}
       <g transform={`translate(${g.padding} 0)`}>
-        <OverlaySignature game={game} w={signatureWidth} h={signatureBottom} compact centered/>
+        <OverlaySignature game={game} w={signatureWidth} h={signatureBottom} centered/>
       </g>
     </svg>
   </div>;
@@ -309,7 +303,7 @@ function VerticalCompactOverlay({game,limited,scores,options,description,connect
   const width=Math.max(80,pairX+pairW+padding);
   const height=Math.max(layout.height,statsH+COMPACT_SIGNATURE_HEIGHT+padding);
   return <div className="obs-page" data-obs-game={game} data-light={options.light} data-connection={connection}>
-    <svg className="obs-widget" data-game={game} data-layout="compact-columns" data-gi-luck={game==="gi" && rateEffect ? giLuckTier(rate) : undefined} data-high-luck={rateEffect ? true : undefined} data-connection-state={connection} data-roster-count={limited.length} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={description} preserveAspectRatio="xMidYMid meet">
+    <svg className="obs-widget" data-game={game} data-layout="compact-columns" data-high-luck={rateEffect ? true : undefined} data-connection-state={connection} data-roster-count={limited.length} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={description} preserveAspectRatio="xMidYMid meet">
       <HsrColumnDefs id={id}/>
       {rateEffect&&<AwakenedMaterials game={game}/>}
       {stats}
@@ -319,12 +313,12 @@ function VerticalCompactOverlay({game,limited,scores,options,description,connect
         </g>;})}
       </g>}
       {statsH>0 && <g transform={`translate(${panel.x} 0)`}>
-        <OverlaySignature game={game} w={statsW} h={statsH+COMPACT_SIGNATURE_HEIGHT} compact centered/>
+        <OverlaySignature game={game} w={statsW} h={statsH+COMPACT_SIGNATURE_HEIGHT} centered/>
       </g>}
     </svg>
   </div>;
 }
-function CompactOverlay({game,limited,standard,scores,resolveEquipment,options,rate,rateEffect,status,connection,description}) {
+function CompactOverlay({game,limited,standard,scores,resolveEquipment,options,rate,rateEffect=undefined,status,connection,description}) {
   const id=`compact-${useId().replace(/[^a-zA-Z0-9_-]/g,"")}`;
   const t=THEMES[game]??THEMES.gi, Paint=t.Paint;
   const fields=[];
@@ -341,7 +335,7 @@ function CompactOverlay({game,limited,standard,scores,resolveEquipment,options,r
   const standardWidth=t.solo*104/t.height;
   const regular=balancedRows(standard.map((item,index)=>({item,index,width:standardWidth})),9);
 
-  // Arrange column panels horizontally, limiting custom counters to three per panel.
+  // Compact Limited keeps the original framed statistics panels.
   const panel=statPanels[game];
   const outcomeHeight=panel ? panel.height*GI_V3.statWidth/panel.width : 104;
   const {blocks}=compactStatLayout(fields,1,outcomeHeight);
@@ -400,7 +394,7 @@ function CompactOverlay({game,limited,standard,scores,resolveEquipment,options,r
       {rosterRows(featured,false)}
       {rosterRows(regular,true)}
       {strip && <StatStrip {...{game,id,t,fields}} width={usable} y={statsTop}/>}
-      <OverlaySignature game={game} w={width} h={height} compact/>
+      <OverlaySignature game={game} w={width} h={height}/>
     </svg>
   </div>;
 }

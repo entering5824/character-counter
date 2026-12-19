@@ -88,7 +88,7 @@ export default function WwColumns({ id, stats, statsH, entries, scores, rateEffe
           <WwColumnPair {...{id,item,gear}} count={scores[characterKey(item)]??0} copies={gear ? scores["eq:"+gear.id]??0 : 0}/>
         </g>)}</g>
       {statsH>0 && <g transform={`translate(-138 ${statsH}) scale(2.4)`}>
-        <OverlaySignature game="ww" w={460*1.065/2.4} h={27} compact centered/>
+        <OverlaySignature game="ww" w={460*1.065/2.4} h={27} centered/>
       </g>}
     </svg>
   </div>;

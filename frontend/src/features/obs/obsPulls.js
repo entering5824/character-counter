@@ -7,7 +7,3 @@ export function getVisiblePulls(game, scores) {
     .map(([key, label]) => ({ key, label, value: scores[key] })),
     ...readCustomCounters(scores).filter(row=>row.value>0).map(row=>({key:customKey(row),label:row.label,value:row.value}))];
 }
-
-export function multiPullWidth(count) {
-  return Math.min(count, 2) * 235;
-}

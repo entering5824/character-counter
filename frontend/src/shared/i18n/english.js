@@ -332,6 +332,8 @@ export default {
   "Lưu thay đổi": "Save changes",
   "Tạo nhân vật": "Create character",
   "Bỏ thay đổi đội hình chưa lưu?": "Discard unsaved roster changes?",
+  "Đội hình": "Roster",
+  "Về Dashboard": "Back to dashboard",
   "Bỏ dữ liệu import chưa áp dụng?": "Discard the pending import?",
   "Không tìm thấy hồ sơ nhân vật trong URL này.": "No character profile found at this URL.",
   "Tài khoản không có quyền quản lý danh mục.": "This account cannot manage the catalog.",

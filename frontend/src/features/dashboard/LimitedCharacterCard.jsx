@@ -78,8 +78,9 @@ function LimitedCharacterCard({
       onRequestReset(
         [scoreKey, equipmentKey].filter(Boolean),
         equipmentKey ? translate("{} và {}", character.name, equipmentLabel.toLowerCase()) : character.name,
+        Number(characterValue !== 0) + Number(Boolean(equipmentKey) && equipmentValue !== 0),
       ),
-    [scoreKey, equipmentKey, character.name, equipmentLabel, onRequestReset],
+    [scoreKey, equipmentKey, character.name, equipmentLabel, onRequestReset, characterValue, equipmentValue],
   );
 
   return (

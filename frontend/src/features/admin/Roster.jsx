@@ -26,7 +26,7 @@ function RosterRow({ item, index, selected, selectedCount = 0, saving, dragged =
     <AdminPortrait item={item} compact />
     <span className="roster-page__identity">
       <strong title={item.name}>{item.name}</strong>
-      <small>{item.slug}{selected && isHidden ? ` · ${translate("Đang ẩn")}` : ""}</small>
+      <small>{item.slug}</small>
     </span>
     {selected ? <div className="roster-page__row-actions">
       <button type="button" className="roster-page__icon-button" disabled={saving || index === 0} aria-label={translate("Đưa {} lên", item.name)} title={translate("Đưa {} lên", item.name)} onClick={() => onMove(item.slug, -1)}><ArrowIcon direction="up" /></button>
@@ -36,7 +36,7 @@ function RosterRow({ item, index, selected, selectedCount = 0, saving, dragged =
   </div>;
 }
 
-export default function Roster({ auth, onClose, settingsOnly = false, initialGame, onGameChange, onState }) {
+export default function Roster({ auth, onClose, initialGame, onGameChange, onState }) {
   const [game, setGame] = useState(() => GAMES.includes(initialGame) ? initialGame : GAMES.includes(new URLSearchParams(window.location.search).get("game")) ? new URLSearchParams(window.location.search).get("game") : "gi");
   const [data, setData] = useState(null);
   const [draft, setDraft] = useState([]);
@@ -52,11 +52,11 @@ export default function Roster({ auth, onClose, settingsOnly = false, initialGam
   useEffect(() => { onState?.({ dirty, saving }); return () => onState?.({ dirty: false, saving: false }); }, [dirty, onState, saving]);
   useEffect(() => {
     const controller = new AbortController();
-    request(`${settingsOnly ? "/api/settings/roster" : "/api/admin/roster"}?game=${game}`, { token: auth.token, signal: controller.signal }).then((result) => {
+    request(`/api/admin/roster?game=${game}`, { token: auth.token, signal: controller.signal }).then((result) => {
       if (!controller.signal.aborted) { setData(result); setDraft(result.selected); }
     }).catch((failure) => { if (!controller.signal.aborted) setError(failure.status === 403 ? translate("Tài khoản không có quyền quản lý roster.") : translate("Không tải được roster.")); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [auth.token, game, settingsOnly, version]);
+  }, [auth.token, game, version]);
   useEffect(() => {
     function warn(event) { if (dirty) { event.preventDefault(); event.returnValue = ""; } }
     window.addEventListener("beforeunload", warn);
@@ -65,20 +65,19 @@ export default function Roster({ auth, onClose, settingsOnly = false, initialGam
 
   function mayLeave() { return !saving && (!dirty || window.confirm(translate("Bỏ thay đổi roster chưa lưu?"))); }
   function switchGame(next) { if (next === game) return; if (onGameChange) onGameChange(next); else if (mayLeave()) setGame(next); }
-  function cancel() { if (mayLeave()) onClose?.(); }
   function toggle(slug) { setDraft((current) => current.includes(slug) ? current.filter((item) => item !== slug) : [...current, slug]); }
   function reorderVisible(sourceSlug, targetSlug) {
     setDraft((current) => {
-      const visible = current.filter((slug) => settingsOnly || isManagedCharacter(bySlug.get(slug)));
+      const visible = current.filter((slug) => isManagedCharacter(bySlug.get(slug)));
       const from = visible.indexOf(sourceSlug); const to = visible.indexOf(targetSlug);
       if (from < 0 || to < 0 || from === to) return current;
       visible.splice(from, 1); visible.splice(to, 0, sourceSlug);
       let index = 0;
-      return current.map((slug) => settingsOnly || isManagedCharacter(bySlug.get(slug)) ? visible[index++] : slug);
+      return current.map((slug) => isManagedCharacter(bySlug.get(slug)) ? visible[index++] : slug);
     });
   }
   function move(slug, delta) {
-    const visible = draft.filter((value) => settingsOnly || isManagedCharacter(bySlug.get(value)));
+    const visible = draft.filter((value) => isManagedCharacter(bySlug.get(value)));
     const index = visible.indexOf(slug);
     if (index >= 0 && visible[index + delta]) reorderVisible(slug, visible[index + delta]);
   }
@@ -87,7 +86,7 @@ export default function Roster({ auth, onClose, settingsOnly = false, initialGam
     if (!data || !dirty || saving) return;
     setSaving(true); setError("");
     try {
-      const endpoint = settingsOnly ? `/api/settings/roster/${game}` : `/api/admin/roster-assets/selection/${game}`;
+      const endpoint = `/api/admin/roster-assets/selection/${game}`;
       const result = await request(endpoint, { token: auth.token, method: "PATCH", body: { selected: draft, expectedRevision: data.revision } });
       setData((current) => ({ ...current, ...result })); setDraft(result.selected);
     } catch (failure) {
@@ -96,14 +95,14 @@ export default function Roster({ auth, onClose, settingsOnly = false, initialGam
   }
 
   const bySlug = useMemo(() => new Map((data?.characters || []).map((item) => [item.slug, item])), [data]);
-  const selected = draft.map((slug) => bySlug.get(slug)).filter((item) => item && (settingsOnly || isManagedCharacter(item)));
-  const remaining = (data?.characters || []).filter((item) => !draft.includes(item.slug) && (settingsOnly || isManagedCharacter(item)));
+  const selected = draft.map((slug) => bySlug.get(slug)).filter((item) => item && isManagedCharacter(item));
+  const remaining = (data?.characters || []).filter((item) => !draft.includes(item.slug) && isManagedCharacter(item));
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const filteredRemaining = normalizedQuery ? remaining.filter((item) => `${item.name} ${item.slug}`.toLocaleLowerCase().includes(normalizedQuery)) : remaining;
   const hiddenSelected = draft.some((slug) => !isManagedCharacter(bySlug.get(slug)));
 
   return <main className="admin-main roster-page">
-    <button type="button" className="admin-link roster-page__back" onClick={cancel}>← {settingsOnly ? translate("Cài đặt") : translate("Về Dashboard")}</button>
+    <button type="button" className="admin-link roster-page__back" onClick={onClose}>← {translate("Về Dashboard")}</button>
     <div className="roster-page__heading">
       <div><h1>{translate("Đội hình Home & OBS")}</h1><p>{translate("Kéo thả để sắp xếp, hoặc dùng nút lên/xuống. Thay đổi áp dụng cho Dashboard và Overlay OBS.")}</p></div>
       <div className="roster-page__save-actions">
@@ -115,13 +114,13 @@ export default function Roster({ auth, onClose, settingsOnly = false, initialGam
     <div className="roster-page__toolbar">
       <div className="roster-page__games" role="group" aria-label={translate("Chọn game")}>{GAMES.map((id) => <button key={id} type="button" aria-pressed={game === id} disabled={saving} onClick={() => switchGame(id)}>{id.toUpperCase()}</button>)}</div>
       <div className="roster-page__toolbar-actions">
-        {!settingsOnly && auth.user.privateCapabilities?.control && <InactiveAccounts token={auth.token} />}
+        {auth.user.privateCapabilities?.control && <InactiveAccounts token={auth.token} />}
         <button type="button" className="admin-secondary roster-page__reload" disabled={loading || saving} onClick={() => { if (mayLeave()) { setLoading(true); setData(null); setError(""); setVersion((value) => value + 1); } }}>{translate("Tải lại")}</button>
       </div>
     </div>
 
     {error && <p className="admin-error roster-page__error" role="alert">{error}</p>}
-    {hiddenSelected && !settingsOnly && <p className="roster-page__notice" role="note">{translate("Nhân vật 4★ đã chọn được ẩn khỏi danh sách và vẫn được giữ trong đội hình.")}</p>}
+    {hiddenSelected && <p className="roster-page__notice" role="note">{translate("Nhân vật 4★ đã chọn được ẩn khỏi danh sách và vẫn được giữ trong đội hình.")}</p>}
     {loading ? <div className="roster-page__state" role="status"><span className="roster-page__spinner" />{translate("Đang tải roster…")}</div> : data && <div className="roster-page__columns">
       <section className="roster-page__panel" aria-labelledby="roster-selected-heading">
         <header className="roster-page__panel-heading"><div><h2 id="roster-selected-heading">{translate("Đang chọn")}</h2><p>{translate("Đội hình dùng cho Dashboard và OBS.")}</p></div><span className="roster-page__count">{selected.length}</span></header>

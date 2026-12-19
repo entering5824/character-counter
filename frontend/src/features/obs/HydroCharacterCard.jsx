@@ -124,16 +124,11 @@ const frames = {
     rim: metalPaths[0].replace('fill="#fae9c8"', 'fill="#c6a473"'),
     emblem: crown,
   }),
-  standard: reducedFrame([1, 13], {
-    paint: weaponDefs,
-    rim: metalPaths[0].replace('fill="#fae9c8"', 'fill="#b69b72"'),
-    emblem: crown.replace("scale(1.82 1.92)", "scale(1.28 1.35)"),
-  }),
 };
 
 export default function HydroCharacterCard({
   x = undefined, y = undefined, width = nativeWidth, height = nativeHeight,
-  item = undefined, count = undefined, tier = "limited", owned = true, widePortrait = false,
+  item = undefined, count = undefined, tier = "limited", widePortrait = false,
 }) {
   const prefix = `hydro-${useId()}-`;
   const withArtwork = Boolean(item);
@@ -188,14 +183,13 @@ export default function HydroCharacterCard({
       text.setAttribute("font-size", String(fitted));
     }
     if (live) centerGiBadgeText(text, 0, 0);
-    if (live && before != null && before !== count && !text.closest("[data-gi-broadcast]")) {
+    if (live && before != null && before !== count) {
       const flash = animateGiCounter(text);
       return () => flash?.cancel();
     }
   }, [count, markup, widePortrait]);
 
   const art = item && <Art game="gi" item={item} catalogOnly={tier !== "weapon" && Boolean(item.image && !item.alternate)}
-    className={tier === "standard" ? owned ? "obs-owned" : "obs-unowned" : undefined}
     box={widePortrait ? portraitArtworkBox : artworkBox}
     preserveAspectRatio={widePortrait ? "xMidYMax slice" : tier === "weapon" ? "xMidYMid meet" : "xMidYMin slice"}/>;
   return <>

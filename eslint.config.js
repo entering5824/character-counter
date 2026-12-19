@@ -15,6 +15,8 @@ export default defineConfig([
     },
     rules: {
       'no-unused-vars': ['error', { args: 'all', argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      'no-unreachable': 'error',
+      'no-constant-condition': ['error', { checkLoops: false }],
     },
   },
   {
