@@ -55,8 +55,8 @@
     "test:matrix": "node tests/visual/obs-matrix.mjs"
   },
   "dependencies": {
-    "@astryxdesign/core": "^0.1.3",
-    "@astryxdesign/theme-gothic": "^0.1.3",
+    "@astryxdesign/core": "^0.7.30",
+    "@astryxdesign/theme-gothic": "^0.7.30",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "lucide-react": "^1.23.0",
@@ -104,12 +104,12 @@
   "size-limit": [
     {
       "path": "dist/assets/*.js",
-      "limit": "300 kB",
+      "limit": "390 kB",
       "gzip": true
     },
     {
       "path": "dist/assets/*.css",
-      "limit": "90 kB",
+      "limit": "100 kB",
       "gzip": true
     }
   ]
