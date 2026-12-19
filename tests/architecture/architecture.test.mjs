@@ -64,6 +64,9 @@ test('relative imports, aliases, declared packages and boundaries', () => {
       if (target) {
         if (!exists(target)) errors.push(`Unresolved: ${label}`);
         const module = [target, target + '.js', target + '.jsx', target + '.mjs', join(target, 'index.js')].find(path => paths.has(path));
+        const game = file.split(sep).join('/').match(/\/obs\/games\/([^/]+)\//)?.[1];
+        const targetGame = target.split(sep).join('/').match(/\/obs\/games\/([^/]+)\//)?.[1];
+        if (game && targetGame && game !== targetGame) errors.push(`Cross-game import: ${label}`);
         if (module) edges.push(module);
         if (['frontend/src', 'backend/src', 'backend/legacy', 'shared'].some(dir => inDir(file, dir)) &&
             !file.endsWith('.test.mjs') && (inDir(target, 'tests') || inDir(target, 'scripts') || target.endsWith('.test.mjs'))) {
@@ -104,7 +107,7 @@ test('npm manifest and lock root agree; npm script paths exist', () => {
       const arg = token.replace(/^"|"$/g, '');
       if (!/^(backend|frontend|scripts|tests|config)\//.test(arg)) continue;
       const directory = arg.split('/*')[0];
-      if (directory !== arg || arg === 'tests/migrations') {
+      if (directory !== arg || arg === 'tests/migrations' || arg === 'frontend/src/features/obs') {
         assert.ok(statSync(at(directory)).isDirectory(), name + ': ' + arg);
         if (arg.endsWith('.test.mjs')) {
           assert.ok([...walk(at(directory))].some(file => file.endsWith('.test.mjs')), arg);

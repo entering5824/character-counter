@@ -447,12 +447,20 @@ try {
         if (game === "zzz" && distribution === "mixed" && count === 32 && viewport.width === 480) {
           const displayedBeforeOutage = Number(await page.locator('svg.obs-widget text[data-stat=win]').textContent());
           let offline = true;
+          let incomplete = true;
           const intercept = async (route) => {
-            if (offline && route.request().headers()["x-view"] === "obs") await route.abort("failed");
+            if (incomplete && route.request().headers()["x-view"] === "obs") {
+              await route.fulfill({json:{main:{scores:{win:displayedBeforeOutage + 999}}}});
+            } else if (offline && route.request().headers()["x-view"] === "obs") await route.abort("failed");
             else await route.continue();
           };
           await page.route("**/api/state", intercept);
           await page.locator('.obs-widget[data-connection-state="stale"]').waitFor({ timeout: 15_000 });
+          incomplete = false;
+          const failedPoll = page.waitForEvent("requestfailed", {
+            predicate: request => request.headers()["x-view"] === "obs", timeout: 15_000,
+          });
+          await failedPoll;
           if (Number(await page.locator('svg.obs-widget text[data-stat=win]').textContent()) !== displayedBeforeOutage) throw new Error("OBS lost its last valid score during outage");
           const warning = page.locator('svg.obs-widget[data-connection-state=stale] text').filter({hasText:/HOLD/i}).first();
           if (!await warning.isVisible()) throw new Error("OBS stale warning is hidden in compact layout");

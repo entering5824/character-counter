@@ -85,7 +85,7 @@ export function Art({ game, item, catalogOnly = false, box, fallbackBox = box, f
   const sources = catalogOnly ? [item.image] : [themed, item.image, item.alternate];
   const url = sources.find(src => src && !failed.includes(src));
   const [x, y, width, height] = url === themed ? box : fallbackBox;
-  const name = item.name || item.label || item.slug;
+  const name = String(item.name || item.label || item.slug || item.id || "?");
   if (!url) return <Label x={x+width/2} y={y+height*.58} size={Math.min(height,width)*.38}
     fill={fallbackFill} center>{name.slice(0,2).toUpperCase()}</Label>;
   return <image key={url} href={url} x={x} y={y} width={width} height={height} aria-label={name}

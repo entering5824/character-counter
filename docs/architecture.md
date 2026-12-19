@@ -43,3 +43,11 @@ Under `frontend/src/features/obs/`, the URL and the dashboard preview converge o
 | `tests/`, `docs/` | Unit tests and feature changelog |
 
 Game modules use shared primitives and core helpers. Keep imports between different games out of these modules. The GI card parser depends on V13 group IDs and path order. Use tests/visual/hydro-character-card.mjs to verify changes to the master or parser. Public artwork remains under /obs-art and catalog URLs. Compare all three layouts for each game when shared renderers change.
+
+## ADR — OBS rendering and quality checks
+
+Keep Motion for interactive dashboard feedback and CSS for ambient overlay animation. Reduced motion renders static score text. The route audit found no Motion download on OBS and no cinematic sequence requiring GSAP. The overlay uses the original SVG and raster assets. SVGO writes only a candidate to node_modules/.cache, with geometry and IDs preserved. Check source parity before adopting any generated candidate.
+
+Use Node 22.20 and run npm run storybook for the interactive OBS playground. Change game, layout, roster size, equipment, missing art, stats or connection state. For a reproducible browser check run npm run build:storybook followed by npm run test:matrix with Playwright Chromium installed. The matrix covers all four games and three layouts at 1, 4, 6 and 12 characters. The single-character case exercises missing images. The live API outage and recovery scenario runs in npm run test:e2e.
+
+Run npm run quality:deps for game boundaries and cycles, quality:css for overlay styles, quality:svg for the V13 candidate and quality:size after build for gzip budgets. The 300 kB JS and 90 kB CSS limits cover all built chunks, independent of route usage. Run quality:unused and quality:duplicates for review. Check dynamic consumers and public URLs before deleting anything. Use npm audit for package advisories. CI runs OSV on the lockfile and Gitleaks on tracked changes.

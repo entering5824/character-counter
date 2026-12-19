@@ -1,8 +1,8 @@
 import { useState, useCallback, useEffect, useRef } from "react";
-import { motion as Motion, useMotionValue, useAnimationFrame, useTransform } from "motion/react";
+import { motion as Motion, useMotionValue, useAnimationFrame, useTransform, useReducedMotion } from "motion/react";
 import "./ShinyText.css";
 
-const ShinyText = ({
+const AnimatedText = ({
   text,
   disabled = false,
   speed = 4,
@@ -105,4 +105,10 @@ const ShinyText = ({
   );
 };
 
-export default ShinyText;
+export default function ShinyText(props) {
+  const reduce = useReducedMotion();
+  if (reduce || props.disabled) {
+    return <span className={`shiny-text ${props.className ?? ""}`} style={{color:props.color}}>{props.text}</span>;
+  }
+  return <AnimatedText {...props}/>;
+}

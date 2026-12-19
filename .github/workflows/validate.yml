@@ -27,4 +27,29 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run check
+      - run: npm run quality:deps
+      - run: npm run quality:css
+      - run: npm run quality:size
+      - run: npm run quality:svg
+      - run: npm run build:storybook
+        env:
+          STORYBOOK_DISABLE_TELEMETRY: '1'
+      - run: npm run test:matrix
+      - run: npm audit --audit-level=high
       - run: python3 -m unittest discover -s tests/migrations
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.3'
+          cache: false
+      - run: go install github.com/zricethezav/gitleaks/v8@v8.30.1
+      - run: gitleaks git --redact --log-opts="-1" .
+      - run: go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.0
+      - run: osv-scanner scan source --lockfile=package-lock.json

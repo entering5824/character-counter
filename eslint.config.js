@@ -5,7 +5,11 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist/**', 'dist-rebuild/**', 'artifacts/**', 'backups/**', '.backups.local/**', 'coverage/**', 'test-results/**', 'playwright-report/**']),
+  globalIgnores(['audit-report/**', 'dist/**', 'dist-rebuild/**', 'artifacts/**', 'backups/**', '.backups.local/**', 'coverage/**', 'test-results/**', 'playwright-report/**']),
+  {
+    files: ['frontend/src/features/obs/**/*.{js,jsx}'],
+    rules: { complexity: ['warn', 25] },
+  },
   {
     files: ['**/*.mjs'],
     languageOptions: {
