@@ -21,8 +21,8 @@ test('all field subsets, mixed equipment patterns and 0–8 rows fit and top-ali
     assert.ok(l.statsY>=g.padding&&l.statsY+l.statsH<=l.height-g.padding+1e-8);
     if(n){
       assert.ok(l.pairY+g.rowTop*g.pairScale>=g.padding-1e-8);
-      assert.ok(l.pairY+((n-1)*g.pitch+g.rowBottom)*g.pairScale<=l.height-g.padding+1e-8);
-      assert.ok(l.pairX+l.pairW<=l.width-g.padding+1e-8);
+      assert.ok(l.pairY+((l.grid.rows-1)*g.pitch+g.rowBottom)*g.pairScale<=l.height-g.padding+1e-8);
+      assert.ok(l.pairX+l.pairW+l.grid.extraWidth<=l.width-g.padding+1e-8);
       for(const w of l.widths) assert.ok((l.pairW-w)/2>=0);
     }
     assert.ok(Math.abs(l.pairX-g.padding-l.statsW-(l.statsW&&l.pairW?g.gap:0))<1e-8);

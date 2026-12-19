@@ -1,3 +1,4 @@
+import { rosterGrid } from "../../shared/rosterGrid.js";
 import { Art, ArtWindow, Label } from "../../shared/OverlayParts.jsx";
 import { characterKey } from "../../core/obsPresentation.js";
 import OverlaySignature from "../../shared/OverlaySignature.jsx";
@@ -78,18 +79,19 @@ export function ZzzColumnDefs({id}) {
 
 export default function ZzzColumns({ id, stats, statsH, entries, scores, rateEffect, connection, description, options, materials }) {
   const hasGear = entries.some(entry => entry.gear);
+  const grid = rosterGrid(entries.length, hasGear ? 745 : 435, 417, 12);
   const left = statsH ? -10 : entries.length ? 375 : 0;
-  const width = (entries.length ? (hasGear ? 1120 : 810) : 379) - left;
-  const height = Math.max(statsH, entries.length * 417, 80) + 85;
+  const width = (entries.length ? (hasGear ? 1120 : 810) : 379) - left + grid.extraWidth;
+  const height = Math.max(statsH, grid.rows * 417, 80) + 85;
   return <div className="obs-page" data-obs-game="zzz" data-light={options.light} data-connection={connection}>
-    <svg className="obs-widget" data-game="zzz" data-layout="compact-columns" data-high-luck={rateEffect || undefined}
+    <svg style={grid.style} className="obs-widget" data-game="zzz" data-layout="compact-columns" data-high-luck={rateEffect || undefined}
       data-connection-state={connection} data-roster-count={entries.length} preserveAspectRatio="xMidYMid meet" viewBox={`${left} 0 ${width} ${height}`} role="img" aria-label={description}>
       {materials}
       <ZzzColumnDefs id={id}/>
       {stats}
       <g className="obs-limited-column">{entries.map(({item,gear},index) => {
         const key = characterKey(item);
-        return <g key={key} className="compact-pair obs-roster-row" transform={`translate(${hasGear && !gear ? 155 : 0} ${index*417})`}>
+        return <g key={key} className="compact-pair obs-roster-row" transform={grid.position(index, hasGear && !gear ? 155 : 0)}>
           <ZzzColumnPair {...{id,index,item,gear}} count={scores[key] ?? 0} copies={gear ? scores["eq:"+gear.id] ?? 0 : 0}/>
         </g>;
       })}</g>

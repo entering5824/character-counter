@@ -176,3 +176,9 @@ html.obs-overlay-document, body.obs-overlay, body.obs-overlay #root {
   paint-order: stroke fill;
   filter: drop-shadow(0 1.7px 0 #f28923);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-obs-animate="1"] .obs-page[data-light="false"] .obs-widget[data-layout="compact-columns"][data-connection-state="live"] .obs-roster-row {
+    transition: transform 220ms ease-out;
+  }
+}

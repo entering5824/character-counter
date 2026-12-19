@@ -1,3 +1,4 @@
+import { rosterGrid } from "../shared/rosterGrid.js";
 import { giLuckTier } from "../games/gi/giLuck.js";
 import "../styles/gi-luck.css";
 import { memo, useId } from "react";
@@ -259,25 +260,25 @@ function ColumnStats({game,id,t,blocks,columnar=false}) {
 function GiV3CompactOverlay({game,limited,scores,options,description,connection,id,t,fields,entries,rateEffect,rate}) {
   const g=GI_V3, l=giCompactLayout(fields,entries);
   const signatureWidth=l.statsW || l.pairW || l.width-2*g.padding;
-  const signatureBottom=l.statsY+(l.statsW ? l.statsH : l.pairH)+COMPACT_SIGNATURE_HEIGHT;
+  const signatureBottom=l.statsW ? l.statsY+l.statsH+COMPACT_SIGNATURE_HEIGHT : 0;
   const height=Math.max(l.height,signatureBottom+g.padding);
   // The side diamonds sit 10 units inside the stats column.
   const trim=g.padding-6;
   const leftTrim=trim+(l.statsW ? 10*g.statScale : 0);
   const viewBox=[leftTrim,trim,l.width-leftTrim-trim,height-2*trim].join(" ");
   return <div className="obs-page" data-obs-game={game} data-light={options.light} data-connection={connection}>
-    <svg className="obs-widget" data-game={game} data-layout="compact-columns" data-gi-luck={rateEffect ? giLuckTier(rate) : undefined} data-high-luck={rateEffect ? true : undefined} data-connection-state={connection} data-roster-count={limited.length} viewBox={viewBox} role="img" aria-label={description} preserveAspectRatio="xMidYMid meet">
+    <svg className="obs-widget" data-game={game} data-layout="compact-columns" data-gi-luck={rateEffect ? giLuckTier(rate) : undefined} data-high-luck={rateEffect ? true : undefined} data-connection-state={connection} data-roster-count={limited.length} style={l.grid.style} viewBox={viewBox} role="img" aria-label={description} preserveAspectRatio="xMidYMid meet">
       {rateEffect&&<AwakenedMaterials game={game}/>}
       {l.blocks.length>0&&<GiStatPaint id={id}/>}
       {l.blocks.length>0&&<g className="obs-stat-column" transform={`translate(${g.padding} ${l.statsY}) scale(${g.statScale})`}><ColumnStats {...{game,id,t}} blocks={l.blocks}/></g>}
       {entries.length>0&&<g className="obs-limited-column" transform={`translate(${l.pairX} ${l.pairY})`}>
-        {entries.map(({item,gear},i)=>{const key=characterKey(item);return <g key={key} className="compact-pair obs-roster-row" transform={`translate(${(l.pairW-l.widths[i])/2} ${i*g.pitch*g.pairScale}) scale(${g.pairScale})`}>
+        {entries.map(({item,gear},i)=>{const key=characterKey(item);return <g key={key} className="compact-pair obs-roster-row" transform={`${l.grid.position(i,(l.pairW-l.widths[i])/2)} scale(${g.pairScale})`}>
           <GiV3Pair {...{item,gear}} count={scores[key]??0} copies={gear?scores['eq:'+gear.id]??0:0}/>
         </g>;})}
       </g>}
-      <g transform={`translate(${g.padding} 0)`}>
+      {l.statsW>0 && <g transform={`translate(${g.padding} 0)`}>
         <OverlaySignature game={game} w={signatureWidth} h={signatureBottom} centered/>
-      </g>
+      </g>}
     </svg>
   </div>;
 }
@@ -299,16 +300,17 @@ function VerticalCompactOverlay({game,limited,scores,options,description,connect
   }
   const layout=columnLayout(game,[],entries);
   const {padding,pairW,pitch}=layout;
+  const grid=rosterGrid(entries.length,pairW,pitch,COLUMN_SPACING.gap);
   const pairX=padding+statsW+(statsW&&pairW?COLUMN_SPACING.gap:0);
-  const width=Math.max(80,pairX+pairW+padding);
-  const height=Math.max(layout.height,statsH+COMPACT_SIGNATURE_HEIGHT+padding);
+  const width=Math.max(80,pairX+pairW+grid.extraWidth+padding);
+  const height=Math.max(layout.height-(entries.length-grid.rows)*pitch,statsH+COMPACT_SIGNATURE_HEIGHT+padding);
   return <div className="obs-page" data-obs-game={game} data-light={options.light} data-connection={connection}>
-    <svg className="obs-widget" data-game={game} data-layout="compact-columns" data-high-luck={rateEffect ? true : undefined} data-connection-state={connection} data-roster-count={limited.length} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={description} preserveAspectRatio="xMidYMid meet">
+    <svg className="obs-widget" data-game={game} data-layout="compact-columns" style={grid.style} data-high-luck={rateEffect ? true : undefined} data-connection-state={connection} data-roster-count={limited.length} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={description} preserveAspectRatio="xMidYMid meet">
       <HsrColumnDefs id={id}/>
       {rateEffect&&<AwakenedMaterials game={game}/>}
       {stats}
       {entries.length>0&&<g className="obs-limited-column" transform={`translate(${pairX} ${padding})`}>
-        {entries.map(({item,gear,width:entryW},i)=>{const key=characterKey(item);return <g key={key} className="compact-pair obs-roster-row" transform={`translate(${(pairW-entryW)/2} ${i*pitch})`}>
+        {entries.map(({item,gear,width:entryW},i)=>{const key=characterKey(item);return <g key={key} className="compact-pair obs-roster-row" transform={grid.position(i,(pairW-entryW)/2)}>
           <HsrColumnPair {...{id,item,gear}} count={scores[key]??0} copies={gear?scores['eq:'+gear.id]??0:0}/>
         </g>;})}
       </g>}

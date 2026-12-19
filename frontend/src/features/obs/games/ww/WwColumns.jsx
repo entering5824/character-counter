@@ -1,3 +1,4 @@
+import { rosterGrid } from "../../shared/rosterGrid.js";
 import { Art, ArtWindow, Label } from "../../shared/OverlayParts.jsx";
 import { characterKey } from "../../core/obsPresentation.js";
 import OverlaySignature from "../../shared/OverlaySignature.jsx";
@@ -72,19 +73,20 @@ export function WwColumnPair({ id, item, gear, count, copies }) {
 
 export default function WwColumns({ id, stats, statsH, entries, scores, rateEffect, connection, description, options, materials }) {
   const hasGear=entries.some(entry=>entry.gear);
+  const grid = rosterGrid(entries.length, hasGear ? 736 : 438, 426, 12);
   const left=statsH ? -148 : entries.length ? 352 : 0;
   const right=entries.length ? (hasGear?1088:790) : 365;
-  const height=Math.max(statsH, entries.length*426, 14)+73;
+  const height=Math.max(statsH, grid.rows*426, 14)+73;
   return <div className="obs-page" data-obs-game="ww" data-light={options.light} data-connection={connection}>
-    <svg className="obs-widget" data-game="ww" data-layout="compact-columns" data-high-luck={rateEffect||undefined}
+    <svg style={grid.style} className="obs-widget" data-game="ww" data-layout="compact-columns" data-high-luck={rateEffect||undefined}
       data-connection-state={connection} data-roster-count={entries.length} role="img" aria-label={description}
-      viewBox={`${left} 0 ${right-left} ${height}`} preserveAspectRatio="xMidYMid meet">
+      viewBox={`${left} 0 ${right-left+grid.extraWidth} ${height}`} preserveAspectRatio="xMidYMid meet">
       {materials}
       <WwColumnDefs id={id}/>
       {stats}
       <g className="obs-limited-column">{entries.map(({item,gear},i)=>
         <g key={characterKey(item)} className="compact-pair obs-roster-row"
-          transform={`translate(${hasGear&&!gear?149:0} ${i*426})`}>
+          transform={grid.position(i, hasGear && !gear ? 149 : 0)}>
           <WwColumnPair {...{id,item,gear}} count={scores[characterKey(item)]??0} copies={gear ? scores["eq:"+gear.id]??0 : 0}/>
         </g>)}</g>
       {statsH>0 && <g transform={`translate(-138 ${statsH}) scale(2.4)`}>
