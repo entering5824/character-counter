@@ -78,7 +78,7 @@
     "@types/react-dom": "^19.2.3",
     "@typescript/typescript6": "^6.0.2",
     "@vitejs/plugin-react": "^6.3.1",
-    "concurrently": "^9.2.1",
+    "concurrently": "^10.1.0",
     "dependency-cruiser": "^18.9.1",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.0.1",
