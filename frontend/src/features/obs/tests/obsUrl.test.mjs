@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildObsPath, readObsLayout, readObsScope } from "./obsUrl.js";
+import { buildObsPath, readObsLayout, readObsScope } from "../core/obsUrl.js";
 
 const scope = { owner: "demo user" };
 for (const game of ["gi", "hsr", "zzz", "ww"]) {

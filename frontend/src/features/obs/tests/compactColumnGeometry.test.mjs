@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COLUMN_PAIR, columnLayout } from './compactColumnGeometry.js';
+import { COLUMN_PAIR, columnLayout } from '../layouts/compactColumnGeometry.js';
 
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
 for(const game of ['gi','hsr','zzz','ww']) {

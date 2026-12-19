@@ -1,7 +1,7 @@
-import { Art, ArtWindow, Label } from "./OverlayParts.jsx";
-import { characterKey } from "./obsPresentation.js";
-import OverlaySignature from "./OverlaySignature.jsx";
-import texture from "./zzz-column.png";
+import { Art, ArtWindow, Label } from "../../shared/OverlayParts.jsx";
+import { characterKey } from "../../core/obsPresentation.js";
+import OverlaySignature from "../../shared/OverlaySignature.jsx";
+import texture from "../../assets/zzz-column.png";
 
 // Coordinates in the 1120 × 919 reference. Only the outer trim and stickers
 // are sampled. The opaque wells keep the sample artwork out of live cards.

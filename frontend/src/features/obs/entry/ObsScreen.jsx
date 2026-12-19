@@ -2,12 +2,12 @@ import { useCallback, useLayoutEffect, useMemo } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { getDefaultEquipmentForCharacter } from "@/shared/lib/games/catalog.js";
 import { useCharacterCatalog } from "@/features/catalog/useCharacterCatalog.js";
-import { readObsScope, readObsLayout } from "./obsUrl.js";
-import { useObsRemoteState } from "./useObsRemoteState.js";
-import { characterKey, useObsCharacterGroups, useFreshness, useConnectionRecovery } from "./obsPresentation.js";
+import { readObsScope, readObsLayout } from "../core/obsUrl.js";
+import { useObsRemoteState } from "../core/useObsRemoteState.js";
+import { characterKey, useObsCharacterGroups, useFreshness, useConnectionRecovery } from "../core/obsPresentation.js";
 import { getCharacterImagePath, getEquipmentImagePath } from "@/shared/lib/assets.js";
-import CompactOverlay from "./CompactOverlay.jsx";
-import "./ObsScreen.css";
+import CompactOverlay from "../layouts/CompactOverlay.jsx";
+import "../styles/ObsScreen.css";
 
 const EMPTY_ROSTER = Object.freeze([]);
 

@@ -1,5 +1,5 @@
 import { useId, useState, useRef, useLayoutEffect } from "react";
-import illustrations from "./illustrations.json";
+import illustrations from "../assets/illustrations.json";
 import { animateGiCounter } from "./giCounterMotion.js";
 import { centerGiBadgeText } from "./giBadgeGeometry.js";
 

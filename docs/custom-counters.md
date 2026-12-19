@@ -6,4 +6,4 @@ Storage: optional `scores.customCounters` array (`{id,label,value}`); no new col
 
 Deployment: back up MongoDB, deploy backend and frontend together, and refresh dashboard/OBS sources. Before rolling back, drain pending mutations. Old versions do not understand custom counter operations. Database backup export preserves the optional field as part of the complete score record.
 
-Tests: run `node --test backend/src/modules/counters/customCounters.test.mjs frontend/src/features/dashboard/customCounters.test.mjs frontend/src/features/obs/obsPulls.test.mjs frontend/src/features/obs/giCompactLayout.test.mjs frontend/src/features/obs/compactColumnGeometry.test.mjs` plus full build/lint/typecheck and browser tests in the normal installed environment.
+Tests: run `node --test backend/src/modules/counters/customCounters.test.mjs frontend/src/features/dashboard/customCounters.test.mjs frontend/src/features/obs/tests/obsPulls.test.mjs frontend/src/features/obs/tests/giCompactLayout.test.mjs frontend/src/features/obs/tests/compactColumnGeometry.test.mjs` plus full build/lint/typecheck and browser tests in the normal installed environment.

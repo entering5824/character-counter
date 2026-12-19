@@ -4,13 +4,13 @@ import { join } from "node:path";
 import { createServer } from "vite";
 import { PNG } from "pngjs";
 import { launchBrowser, output } from "../support/browser.mjs";
-import { buildObsPath } from "../../frontend/src/features/obs/obsUrl.js";
+import { buildObsPath } from "../../frontend/src/features/obs/core/obsUrl.js";
 
 const target = join(output, "hydro-character-card");
 const background = "#171d28";
 const threshold = 2;
 const width = 543, height = 724, dpr = 2;
-const source = "/src/features/obs/hydro-character-vector-v13.svg";
+const source = "/src/features/obs/assets/hydro-character-vector-v13.svg";
 const path = "/hydro-card-test";
 let html;
 const server = await (await createServer({
@@ -88,7 +88,7 @@ try {
     </main><script type="module">
       import React from "react";
       import ReactDOM from "react-dom/client";
-      import Card from "/src/features/obs/HydroCharacterCard.jsx";
+      import Card from "/src/features/obs/games/gi/HydroCharacterCard.jsx";
       const root = ReactDOM.createRoot(document.querySelector("#candidate"));
       const size = {width: ${width}, height: ${height}};
       root.render(React.createElement(Card, size));

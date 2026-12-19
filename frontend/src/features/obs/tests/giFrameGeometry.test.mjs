@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bevelFramePath } from "./giFrameGeometry.js";
+import { bevelFramePath } from "../games/gi/giFrameGeometry.js";
 
 const near = (a,b) => assert.ok(Math.abs(a-b)<1e-9, `${a} != ${b}`);
 test("beveled edges have constant perpendicular inset across stat sizes", () => {

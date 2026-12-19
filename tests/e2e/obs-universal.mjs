@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { build, launchBrowser } from "../support/browser.mjs";
 import { preview } from "vite";
 import { PNG } from "pngjs";
-import { buildObsPath } from "../../frontend/src/features/obs/obsUrl.js";
+import { buildObsPath } from "../../frontend/src/features/obs/core/obsUrl.js";
 
 const scope = { owner: "hxrmtgenter" };
 assert.equal(buildObsPath("ww", scope), "/obs/ww?stats=1&engines=1&owner=hxrmtgenter");

@@ -1,4 +1,4 @@
-import { Art, ArtWindow, Label, Star } from "./OverlayParts.jsx";
+import { Art, ArtWindow, Label, Star } from "../../shared/OverlayParts.jsx";
 
 const gold = "#dec79d";
 const paint = (id, name) => 'url(#' + id + '-' + name + ')';

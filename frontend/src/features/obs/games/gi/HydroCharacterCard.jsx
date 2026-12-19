@@ -1,11 +1,11 @@
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Art } from "./OverlayParts.jsx";
+import { Art } from "../../shared/OverlayParts.jsx";
 import { GI_INLAY_STOPS } from "./giInlay.js";
-import { animateGiCounter } from "./giCounterMotion.js";
-import { centerGiBadgeText, GI_BADGE_SCALE } from "./giBadgeGeometry.js";
+import { animateGiCounter } from "../../shared/giCounterMotion.js";
+import { centerGiBadgeText, GI_BADGE_SCALE } from "../../shared/giBadgeGeometry.js";
 import { GI_PORTRAIT_RATIO } from "./giPortraitGeometry.js";
-import source from "./hydro-character-vector-v13.svg?raw";
+import source from "../../assets/hydro-character-vector-v13.svg?raw";
 
 const svg = source.slice(source.indexOf("<svg"), source.lastIndexOf("</svg>"));
 const openingTagEnd = svg.indexOf(">");

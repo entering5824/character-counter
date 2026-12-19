@@ -1,6 +1,6 @@
-import { Art, ArtWindow, Label } from "./OverlayParts.jsx";
-import { characterKey } from "./obsPresentation.js";
-import OverlaySignature from "./OverlaySignature.jsx";
+import { Art, ArtWindow, Label } from "../../shared/OverlayParts.jsx";
+import { characterKey } from "../../core/obsPresentation.js";
+import OverlaySignature from "../../shared/OverlaySignature.jsx";
 
 // Source coordinates for the 1088 × 925 two-row layout.
 const portrait = "M389 35H754L688 374H389Z";

@@ -1,12 +1,12 @@
 import { useState } from "react";
 import Dialog from "@/shared/components/Dialog.jsx";
 import { translate } from "@/shared/i18n/language.js";
-import { buildObsPath } from "./obsUrl.js";
+import { buildObsPath } from "../core/obsUrl.js";
 import { Copy } from "lucide-react";
 import { getDefaultEquipmentForCharacter } from "@/shared/lib/games/catalog.js";
-import CompactOverlay from "./CompactOverlay.jsx";
-import "./ObsScreen.css";
-import "./ObsChoice.css";
+import CompactOverlay from "../layouts/CompactOverlay.jsx";
+import "../styles/ObsScreen.css";
+import "../styles/ObsChoice.css";
 
 export default function ObsChoice({ gameId, gameLabel, username, limited, standard, onCopied }) {
   const storageKey = `obs-layout-choice:v1:${username.toLowerCase()}`;

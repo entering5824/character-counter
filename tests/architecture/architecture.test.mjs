@@ -122,7 +122,7 @@ test('deployment entry points, CLI aliases and overlay assets stay available', (
   assert.match(render, /startCommand: npm start/);
   assert.match(render, /healthCheckPath: \/ready/);
   assert.equal(pkg.scripts.start, 'node backend/src/bootstrap.mjs');
-  for (const name of JSON.parse(read(at('frontend/src/features/obs/illustrations.json')))) {
+  for (const name of JSON.parse(read(at('frontend/src/features/obs/assets/illustrations.json')))) {
     assert.ok(exists(at('frontend/public/obs-art', name + '.png')), name);
   }
   for (const name of ['scripts/verify-archive.mjs', 'scripts/dev/stream-dashboard.html', 'scripts/migrations/migrate-minimal.mjs']) {

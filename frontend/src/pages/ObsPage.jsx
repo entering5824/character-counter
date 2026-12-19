@@ -1,1 +1,1 @@
-export { default } from "@/features/obs/ObsScreen.jsx";
+export { default } from "@/features/obs/entry/ObsScreen.jsx";

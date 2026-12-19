@@ -1,4 +1,4 @@
-import "./obs-css/awakened.css";
+import "../styles/awakened.css";
 
 const materials = {
   gi: {

@@ -1,6 +1,6 @@
-import hsr from "./hsr-stats.png";
-import zzz from "./zzz-stats.png";
-import ww from "./ww-stats.png";
+import hsr from "../assets/hsr-stats.png";
+import zzz from "../assets/zzz-stats.png";
+import ww from "../assets/ww-stats.png";
 
 // Native sprite coordinates. The columns use different portrait scales.
 export const statPanels = {

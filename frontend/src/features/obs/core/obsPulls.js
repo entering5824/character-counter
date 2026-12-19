@@ -1,4 +1,4 @@
-import { customKey, readCustomCounters } from "../../../../shared/counters/customCounters.js";
+import { customKey, readCustomCounters } from "../../../../../shared/counters/customCounters.js";
 // Keep multi-pull visibility consistent across every OBS layout.
 export function getVisiblePulls(game, scores) {
   const fields = [["noDoi", "DOUBLE"], ["noBa", "TRIPLE"]];

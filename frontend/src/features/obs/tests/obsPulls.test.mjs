@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getVisiblePulls } from "./obsPulls.js";
+import { getVisiblePulls } from "../core/obsPulls.js";
 
 for (const game of ["gi", "hsr", "zzz", "ww"]) {
   test(`${game}: independently hide and reveal double/triple`, () => {

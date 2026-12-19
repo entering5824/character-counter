@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {GI_V3 as g, compactStatLayout, giCompactLayout, giRateFraction, giRateTone} from './giCompactLayout.js';
-import {GI_PORTRAIT_RATIO} from './giPortraitGeometry.js';
+import {GI_V3 as g, compactStatLayout, giCompactLayout, giRateFraction, giRateTone} from '../layouts/giCompactLayout.js';
+import {GI_PORTRAIT_RATIO} from '../games/gi/giPortraitGeometry.js';
 const fields=[{key:'win',value:12},{key:'lose',value:15},{key:'rate',value:'44%'},{key:'noDoi',value:2},{key:'noBa',value:4},{key:'blas',value:3},{key:'status',label:'RECONNECTING'}];
 test('rate and related stats grouped with each original field retained once',()=>{
   const l=giCompactLayout(fields,[]);

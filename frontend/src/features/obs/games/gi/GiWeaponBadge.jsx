@@ -1,6 +1,6 @@
-import { Label } from "./OverlayParts.jsx";
+import { Label } from "../../shared/OverlayParts.jsx";
 import { GI_INLAY_COLORS } from "./giInlay.js";
-import { GI_BADGE_SCALE } from "./giBadgeGeometry.js";
+import { GI_BADGE_SCALE } from "../../shared/giBadgeGeometry.js";
 
 // The four tips echo the character badge while retaining a lighter rim.
 const outline = "M0-18 4-14H8L14-8V-4L18 0 14 4V8L8 14H4L0 18-4 14H-8L-14 8V4L-18 0-14-4V-8L-8-14H-4Z";
