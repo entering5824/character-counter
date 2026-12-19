@@ -29,7 +29,6 @@ export default defineConfig(({ mode }) => ({
       output: {
         manualChunks(id) {
           if (id.includes("node_modules/react") || id.includes("node_modules/react-dom") || id.includes("node_modules/react-router-dom")) return "vendor-react";
-          if (id.includes("node_modules/@astryxdesign")) return "vendor-astryx";
           if (id.includes("node_modules/motion")) return "vendor-motion";
           return undefined;
         },

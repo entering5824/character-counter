@@ -1,4 +1,4 @@
-export const GAME_ASSET_FOLDERS = Object.freeze({
+const GAME_ASSET_FOLDERS = Object.freeze({
   gi: Object.freeze({ game: "genshin-impact", weapon: "weapons" }),
   hsr: Object.freeze({ game: "honkai-star-rail", weapon: "light-cones" }),
   ww: Object.freeze({ game: "wuthering-waves", weapon: "weapons" }),

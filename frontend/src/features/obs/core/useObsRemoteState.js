@@ -5,7 +5,7 @@ import { fetchState } from "@/shared/api/stateApi.js";
 import { OBS_CONFIG } from "@/shared/config/obs.js";
 
 // Scores are a flat dictionary of normalized values. Preserve identity on no-op polls.
-export function equalScores(previous, next) {
+function equalScores(previous, next) {
   const keys = Object.keys(next);
   return Object.keys(previous).length === keys.length && keys.every((key) =>
     Object.prototype.hasOwnProperty.call(previous, key) && Object.is(previous[key], next[key]));
@@ -126,4 +126,3 @@ export function useObsRemoteState(gameId, catalog, scope) {
 
   return { scores, selected, connectionState, lastSyncedAt, lastSyncDurationMs, lastRecoveredAt, equipmentRevision };
 }
-

@@ -126,6 +126,11 @@ const frames = {
   }),
 };
 
+function selectFrame(tier, widePortrait, liveCounter) {
+  if (widePortrait) return liveCounter ? portraitFrameWithBadge : portraitFrameWithoutBadge;
+  return liveCounter ? liveLimitedFrame : frames[tier];
+}
+
 export default function HydroCharacterCard({
   x = undefined, y = undefined, width = nativeWidth, height = nativeHeight,
   item = undefined, count = undefined, tier = "limited", widePortrait = false,
@@ -133,9 +138,7 @@ export default function HydroCharacterCard({
   const prefix = `hydro-${useId()}-`;
   const withArtwork = Boolean(item);
   const liveCounter = tier === "limited" && count != null;
-  const baseFrame = widePortrait
-    ? liveCounter ? portraitFrameWithBadge : portraitFrameWithoutBadge
-    : liveCounter ? liveLimitedFrame : frames[tier];
+  const baseFrame = selectFrame(tier, widePortrait, liveCounter);
   const markup = useMemo(() => {
     let frame = baseFrame;
     if (withArtwork) {

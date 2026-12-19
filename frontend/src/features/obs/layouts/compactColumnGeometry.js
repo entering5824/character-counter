@@ -1,4 +1,4 @@
-export const WW_GEAR_GAP = 5;
+const WW_GEAR_GAP = 5;
 
 // Compact-columns spacing only. Keep artwork and counter source sizes fixed.
 export const COLUMN_SPACING = Object.freeze({padding:10, gap:8, statGap:5, statScale:.72, statWidth:240});

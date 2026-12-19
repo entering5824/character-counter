@@ -1,1 +1,28 @@
-{"entry":["frontend/src/main.jsx","backend/src/bootstrap.mjs","frontend/preview/**/*.{jsx,mjs}","scripts/**/*.mjs","tests/**/*.mjs","stories/*.stories.jsx","frontend/src/**/*.test.mjs"],"project":["frontend/src/**/*.{js,jsx,mjs}","backend/src/**/*.mjs","shared/**/*.js","scripts/**/*.mjs","tests/**/*.mjs"],"paths":{"@/*":["frontend/src/*"]},"ignore":["audit-report/**"]}
+{
+  "entry": [
+    "frontend/src/main.jsx",
+    "backend/src/bootstrap.mjs",
+    "frontend/preview/**/*.{jsx,mjs}",
+    "scripts/**/*.mjs",
+    "tests/**/*.mjs",
+    "stories/*.stories.jsx",
+    "frontend/src/**/*.test.mjs",
+    "backend/legacy/index.mjs"
+  ],
+  "project": [
+    "frontend/src/**/*.{js,jsx,mjs}",
+    "backend/src/**/*.mjs",
+    "shared/**/*.js",
+    "scripts/**/*.mjs",
+    "tests/**/*.mjs",
+    "backend/legacy/**/*.mjs"
+  ],
+  "paths": {
+    "@/*": [
+      "frontend/src/*"
+    ]
+  },
+  "ignore": [
+    "audit-report/**"
+  ]
+}

@@ -12,6 +12,10 @@ let browser;
 try {
   browser = await launchBrowser();
   const page = await browser.newPage();
+  const siteAssets = new Set();
+  page.on("request", request => {
+    if (/\/assets\/(SiteTheme|vendor-astryx|vendor-motion)-/.test(request.url())) siteAssets.add(request.url());
+  });
   page.setDefaultTimeout(5000);
   let pulls = { noDoi: 3, noBa: 2 };
   await page.route("**/*", route => {
@@ -35,6 +39,7 @@ try {
         await page.goto(origin + (legacy ? "/en" : "") + path);
         const overlay = page.locator(`html[lang="en"] .obs-page[data-obs-game="${game}"]`);
         await overlay.locator('[data-stat="noDoi"]').filter({ hasText: "3" }).waitFor();
+        assert.equal(siteAssets.size, 0, `Unexpected site dependencies on OBS: ${[...siteAssets]}`);
         const content = await overlay.textContent();
         assert.match(content, /DOUBLE3TRIPLE2/);
         assert.equal(await page.locator("html").getAttribute("data-obs-animate"), "0");

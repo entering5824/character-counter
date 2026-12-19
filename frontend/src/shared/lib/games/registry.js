@@ -3,7 +3,7 @@ import { GAME_THEMES } from './ui.js';
 export const GAME_IDS = Object.freeze(["zzz", "gi", "hsr", "ww"]);
 export const DEFAULT_GAME_ID = "zzz";
 
-export const GAME_REGISTRY = Object.freeze({
+const GAME_REGISTRY = Object.freeze({
   zzz: Object.freeze({
     id: "zzz",
     label: "Zenless Zone Zero",

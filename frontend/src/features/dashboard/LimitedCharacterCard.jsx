@@ -195,4 +195,3 @@ function LimitedCharacterCard({
 }
 
 export const MemoLimitedCharacterCard = memo(LimitedCharacterCard);
-export default MemoLimitedCharacterCard;

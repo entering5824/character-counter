@@ -12,7 +12,12 @@ html.obs-overlay-document, body.obs-overlay, body.obs-overlay #root {
   display: grid;
   place-items: center;
   font-family: Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #f7f5ef;
+  -webkit-font-smoothing: antialiased;
 }
+.obs-overlay .obs-page svg { vertical-align: middle; }
 .obs-page > svg.obs-widget { position:absolute; inset:0; width:100%; height:100%; display:block; }
 .obs-page .obs-state {
   background:#1a222d; color:white; padding:3vmin 5vmin;
