@@ -18,9 +18,6 @@ function publicAssetUrl(base, path, game, folder, slug) {
       if (normalized.startsWith(prefix) && /^[a-z0-9-]+\.(webp|png|jpe?g|avif|gif)$/.test(normalized.slice(prefix.length))) {
         return publicAssetUrl(base.base, game === "gi" ? normalized : path);
       }
-      if (typeof slug === "string" && /^[a-z0-9-]+$/i.test(slug)) {
-        return publicAssetUrl(base.base, prefix + slug.toLowerCase() + ".webp");
-      }
     }
     return null;
   }

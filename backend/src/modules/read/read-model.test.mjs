@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createReadModel } from "./read-model.mjs";
+import { characterView, createReadModel } from "./read-model.mjs";
 import { createSessionCodec } from "../auth/sessions.mjs";
 import { createApp } from "../../app.mjs";
 
@@ -69,4 +69,17 @@ test("HTTP read access preserves OBS owner scope and isolates signed-in accounts
     assert.equal(ownBody.owner, "bob");
     assert.equal(ownBody.main.scores.win, 0);
   } finally { await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())); }
+});
+
+test("storage URLs require an assigned path or a verified weapon inventory match", () => {
+  const source = { base: "https://images.example", giWeapons: new Map() };
+  const doc = { game: "gi", slug: "traveler", signatureWeapon: { slug: "blade" } };
+  const missing = characterView(doc, source);
+  assert.equal(missing.image, null);
+  assert.equal(missing.equipment.image, null);
+  assert.equal(characterView({ ...doc, imagePath: "assets/games/old.webp" }, source).image, null);
+  const assigned = characterView({ ...doc, signatureWeapon: { slug: "blade", imagePath: "gi/weapons/blade.webp" } }, source);
+  assert.equal(assigned.equipment.image, source.base + "/gi/weapons/blade.webp");
+  source.giWeapons.set("blade", "gi/equipment/blade.png");
+  assert.equal(characterView(doc, source).equipment.image, source.base + "/gi/equipment/blade.png");
 });
