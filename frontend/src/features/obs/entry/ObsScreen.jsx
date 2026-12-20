@@ -46,7 +46,7 @@ const OBS_SYSTEM_LABELS = Object.freeze({
 function ObsStateWidget({gameId,state,message}) {
   return <div className="obs-page" data-obs-game={gameId}>
     <div className="obs-widget obs-state" data-ui-state={state}>
-      <strong>{OBS_SYSTEM_LABELS[gameId]}</strong>{message}
+      <strong>{OBS_SYSTEM_LABELS[gameId] ?? gameId.toUpperCase()}</strong>{message}
     </div>
   </div>;
 }
@@ -167,7 +167,7 @@ function ObsGame({ gameId }) {
   if (connectionState === "retrying") return <ObsStateWidget gameId={gameId} state="retrying" message={`Reconnecting…`} />;
   if (connectionState === "offline" && !lastSyncedAt) return <ObsStateWidget gameId={gameId} state="offline" message={`Data source offline`} />;
   const rateEffect = winRate > 70;
-  return <CompactOverlay game={gameId} limited={limitedChars} standard={obsConfig.limitedOnly ? EMPTY_ROSTER : standardChars}
+  return <CompactOverlay game={catalog.config.preset ?? gameId} limited={limitedChars} standard={obsConfig.limitedOnly ? EMPTY_ROSTER : standardChars}
     scores={scores} resolveEquipment={resolveEquipment} options={obsConfig} rate={winRate} rateEffect={rateEffect}
     connection={connectionState} status={connectionLabel}
     description={`${gameId} · ${connectionLabel} · ${matchSignal.label} · ${nextOutcome ? nextOutcome.winRate+"% / "+nextOutcome.loseRate+"%" : "—"}`}/>;

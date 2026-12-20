@@ -107,6 +107,7 @@ export default function PageLayout({
               </button>
               {userMenuOpen ? (
                 <div id="cc-topbar-user-menu" className="cc-topbar__user-menu">
+                  <Link to="/account">{translate("Tài khoản")}</Link>
                   <button type="button" onClick={logout}>{translate("Đăng xuất")}</button>
                 </div>
               ) : null}

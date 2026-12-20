@@ -27,6 +27,8 @@ export default defineConfig(({ mode }) => ({
         index: fileURLToPath(new URL("./index.html", import.meta.url)),
       },
       output: {
+        chunkFileNames: chunk => chunk.facadeModuleId?.replaceAll("\\", "/").includes("/i18n/resources/")
+          ? "assets/locales/[name]-[hash].js" : "assets/[name]-[hash].js",
         manualChunks(id) {
           if (id.includes("node_modules/react") || id.includes("node_modules/react-dom") || id.includes("node_modules/react-router-dom")) return "vendor-react";
           if (id.includes("node_modules/motion")) return "vendor-motion";

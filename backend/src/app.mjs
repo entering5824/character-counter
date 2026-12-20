@@ -14,6 +14,8 @@ export function createApp({
   users,
   readModel = undefined,
   counters = undefined,
+  obsStream = undefined,
+  personalData = undefined,
   adminCatalog = undefined,
   catalogImport = undefined,
   catalogBulk = undefined,
@@ -106,6 +108,23 @@ export function createApp({
       res.status(201).json(result);
     } catch (error) { next(error); } finally { req.releaseRegistrationSlot(); }
   });
+  if (personalData) {
+    app.get("/api/account/export", requireUser, async (req, res, next) => {
+      try {
+        const data = await personalData.exportData(req.user);
+        res.attachment("character-counter.json").json(data);
+      } catch (error) { next(error); }
+    });
+    app.delete("/api/account", requireUser, (req, res, next) => {
+      if (req.body?.username !== req.user.username) return res.status(400).json({ error: "account mismatch" });
+      return loginGuard(req, res, next);
+    }, async (req, res, next) => {
+      try {
+        await personalData.remove(req.user, req.body);
+        res.status(204).end();
+      } catch (error) { next(error); }
+    });
+  }
   app.get("/api/auth/session", requireUser, (req, res) => res.json({ user: serializeUser(req.user) }));
   app.post("/api/auth/logout", requireUser, async (req, res, next) => {
     try { await users.revokeSessions(req.user.username); res.status(204).end(); } catch (error) { next(error); }
@@ -114,6 +133,7 @@ export function createApp({
   registerCatalogRoutes(app, { adminCatalog, catalogImport, catalogBulk, requireUser, requireSettings, requireCapability });
   registerManagementRoutes(app, { management, accounts, backup, operations, publicService, requireUser, requireCapability });
   registerRosterRoutes(app, { roster, assets, sessionSecret, requireUser, requireSettings, requireCapability });
+  if (obsStream) app.get("/api/obs/events", (req, res, next) => obsStream.subscribe(req, res, users).catch(next));
   registerCountersRoutes(app, { readModel, counters, roster, users, resolveUser, requireUser });
 
   if (staticRoot) {

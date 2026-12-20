@@ -1,11 +1,8 @@
-import { canonicalGameId } from "../../../../shared/games/ids.js";
+import { canonicalGameId, GAMES, GAME_IDS } from "../../../../shared/games/ids.js";
 
-const GAME_ASSET_FOLDERS = Object.freeze({
-  gi: Object.freeze({ game: "genshin-impact", equipment: "weapons" }),
-  hsr: Object.freeze({ game: "honkai-star-rail", equipment: "light-cones" }),
-  ww: Object.freeze({ game: "wuthering-waves", equipment: "weapons" }),
-  zzz: Object.freeze({ game: "zenless-zone-zero", equipment: "w-engines" }),
-});
+const GAME_ASSET_FOLDERS = Object.fromEntries(GAME_IDS.map(id => [id, {
+  game: GAMES[id].folder ?? id, equipment: GAMES[id].equipment ?? "equipment",
+}]));
 
 const CHARACTER_FILE_ALIASES = Object.freeze({
   gi: Object.freeze({ ayaka: "kamisato-ayaka", ayato: "kamisato-ayato", heizou: "shikanoin-heizou", itto: "arataki-itto", kazuha: "kaedehara-kazuha" }),

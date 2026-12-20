@@ -1,15 +1,13 @@
 import { Globe2 } from "lucide-react";
-import { language, switchLanguage } from "./language.js";
+import { language, languages, switchLanguage } from "./language.js";
 import "./language.css";
 
 export default function LanguageSwitch({ disabled = false }) {
-  const isEnglish = language === "en";
-  const label = isEnglish ? "Chuyển sang tiếng Việt" : "Switch to English";
-  return (
-    <button type="button" className="cc-language-switch" onClick={switchLanguage}
-      disabled={disabled} lang={isEnglish ? "vi" : "en"} title={label} aria-label={label}>
-      <Globe2 size={15} aria-hidden="true" />
-      {isEnglish ? "VI" : "EN"}
-    </button>
-  );
+  return <label className="cc-language-switch" title={languages[language].name}>
+    <Globe2 size={15} aria-hidden="true" />
+    <span aria-hidden="true">{language.toUpperCase()} ▾</span>
+    <select aria-label="Language" value={language} disabled={disabled} onChange={event => switchLanguage(event.target.value)}>
+      {Object.entries(languages).map(([code, entry]) => <option key={code} value={code} lang={code}>{entry.name}</option>)}
+    </select>
+  </label>;
 }

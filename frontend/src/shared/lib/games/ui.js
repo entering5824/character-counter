@@ -1,9 +1,10 @@
+import { GAMES, GAME_IDS } from "../../../../../shared/games/ids.js";
 import { translate } from "../../i18n/language.js";
 /** @typedef {"zzz" | "gi" | "hsr" | "ww"} GameId */
 /** @typedef {{short: string, logo: string, wallpaper: string, accent: string, rarity: (value: unknown) => string, elements: Readonly<Record<string, string>>, weaponTerm: string, mark: string, tone: string, accent2: string, canvas: string, surface: string, surfaceRaised: string, glowHsl: string, label: string}} GameTheme */
 
 /** @type {Readonly<Record<GameId, GameTheme>>} */
-export const GAME_THEMES = Object.freeze({
+const presets = Object.freeze({
   zzz: Object.freeze({
     short: "ZZZ",
     wallpaper: "/backgrounds/zzz.webp",
@@ -76,6 +77,14 @@ export const GAME_THEMES = Object.freeze({
     elements: Object.freeze({ Fusion: "🔥", Glacio: "❄", Aero: "🌀", Electro: "⚡", Spectro: "☼", Havoc: "◉" }),
   }),
 });
+
+export const GAME_THEMES = Object.freeze(Object.fromEntries(GAME_IDS.map(id => {
+  const game = GAMES[id];
+  const preset = presets[game.preset];
+  return [id, Object.freeze({ ...preset, ...game.theme,
+    weaponTerm: game.equipmentLabel ? translate(game.equipmentLabel) : preset.weaponTerm,
+  })];
+})));
 
 export function getGameUiMeta(gameId) {
   return GAME_THEMES[gameId] ?? GAME_THEMES.zzz;

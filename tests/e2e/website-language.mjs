@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import process from "node:process";
 import { build, launchBrowser } from "../support/browser.mjs";
 import { preview } from "vite";
-import english from "../../frontend/src/shared/i18n/english.js";
+import english from "../../frontend/src/shared/i18n/resources/en.js";
 
 for (const [source, target] of Object.entries(english)) {
   assert.equal(source.split("{}").length, target.split("{}").length, source);
@@ -48,7 +48,7 @@ try {
     }
     await page.goto(origin + "/login");
     await check("/login", "Đăng nhập", "vi");
-    await page.getByRole("button", { name: "Switch to English" }).click();
+    await page.getByRole("combobox", { name: "Language" }).selectOption("en");
     await check("/login", "Sign in");
     await page.reload();
     await check("/login", "Sign in");
@@ -66,7 +66,7 @@ try {
     await check("/admin/zzz/roster", "Home & OBS roster");
     await page.getByRole("button", { name: "Roster", exact: true }).waitFor();
     await page.getByRole("button", { name: "← Back to dashboard", exact: true }).waitFor();
-    await page.getByRole("button", { name: "Chuyển sang tiếng Việt" }).click();
+    await page.getByRole("combobox", { name: "Language" }).selectOption("vi");
     await check("/admin/zzz/roster", "Đội hình Home & OBS", "vi");
     assert.deepEqual(errors, []);
     await page.close();

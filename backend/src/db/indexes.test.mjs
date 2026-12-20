@@ -23,7 +23,12 @@ test("creates missing indexes and rejects same-key indexes with incompatible opt
 
 test("startup checks each required index without requiring a MongoDB connection in the test", async () => {
   const checked = [];
-  const db = { collection: (name) => ({ listIndexes: () => ({ toArray: async () => { checked.push(name); return [{ name: `${name}_matching`, key: name === "scores" ? { userId: 1, game: 1, counterId: 1 } : name === "characters" ? { game: 1, slug: 1 } : { username: 1 }, unique: true }]; } }), createIndex: async () => { throw new Error("existing equivalent index should be reused"); } }) };
+  const created = [];
+  const db = { collection: (name) => ({ listIndexes: () => ({ toArray: async () => { checked.push(name); return [{ name: `${name}_matching`, key: name === "scores" ? { userId: 1, game: 1, counterId: 1 } : name === "characters" ? { game: 1, slug: 1 } : { username: 1 }, unique: true }]; } }), createIndex: async (key, options) => created.push({ name, key, options }) }) };
   await ensureRuntimeIndexes(db);
-  assert.deepEqual(checked, ["scores", "characters", "users"]);
+  assert.deepEqual(checked.slice(-3), ["scores", "characters", "users"]);
+  assert.deepEqual(created.map(i => i.name), ["pull_events", "pull_events", "pull_events", "mutation_receipts", "mutation_receipts", "mutation_receipts"]);
+  assert.equal(created[0].options.unique, true);
+  assert.equal(created[3].options.unique, true);
+  assert.deepEqual(created.at(-1).options, { expireAfterSeconds: 0 });
 });

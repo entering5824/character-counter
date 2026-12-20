@@ -1,4 +1,4 @@
-const GAME_IDS = new Set(["gi", "hsr", "ww", "zzz"]);
+import { GAME_IDS } from "../../../../shared/games/ids.js";
 export function parseAdminRoute(pathname = window.location.pathname) {
   const parts = pathname.split("/").filter(Boolean);
   if (parts[0] !== "admin") return null;
@@ -10,6 +10,6 @@ export function parseAdminRoute(pathname = window.location.pathname) {
 }
 
 export function buildAdminPath({ game = "zzz" }) {
-  if (!GAME_IDS.has(game)) game = "zzz";
+  if (!GAME_IDS.includes(game)) game = "zzz";
   return `/admin/${game}/roster`;
 }

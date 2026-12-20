@@ -1,7 +1,13 @@
 import { MongoClient } from "mongodb";
 import { targetConfig } from "../../backend/src/modules/assets/target.mjs";
 
-export const ALLOWED_COLLECTIONS = ["users", "characters", "scores"];
+export const BASE_COLLECTIONS = ["users", "characters", "scores"];
+export const ALLOWED_COLLECTIONS = [...BASE_COLLECTIONS, "pull_events", "mutation_receipts"];
+
+export function backupCollections(names) {
+  return names.some(name => name === "pull_events" || name === "mutation_receipts")
+    ? ALLOWED_COLLECTIONS : BASE_COLLECTIONS;
+}
 
 export function getConfig() {
   const target = targetConfig();

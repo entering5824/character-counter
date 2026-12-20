@@ -20,6 +20,15 @@ export function registerCountersRoutes(app, { readModel, counters, roster, users
     });
   }
   if (counters) {
+    app.get("/api/counters/events", requireUser, async (req, res, next) => {
+      try {
+        res.json(await counters.listEvents({
+          userId: req.user._id, game: req.headers["x-game"] || req.query.game || "zzz",
+          counterId: String(req.query.counterId ?? "default"), before: String(req.query.before ?? ""),
+          limit: String(req.query.limit ?? "100"),
+        }));
+      } catch (error) { next(error); }
+    });
     if (roster) app.patch("/api/main", requireUser, async (req, res, next) => {
       try {
         const game = canonicalGame(req.headers["x-game"] || req.query.game || req.body?.game) || "zzz";

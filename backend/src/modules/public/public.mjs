@@ -1,3 +1,5 @@
+import { GAME_IDS } from "../../../../shared/games/ids.js";
+import { readScore } from "../counters/events.mjs";
 import { canonicalGame, scoreView } from "../read/read-model.mjs";
 
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
@@ -15,7 +17,7 @@ export function createPublicService({ repository, now = () => new Date() }) {
     async stats() {
       const sinceDate = new Date(now().getTime() - 604800000);
       const raw = await repository.publicStats(sinceDate);
-      const totalPullsTracked = { zzz: 0, gi: 0, hsr: 0, ww: 0 };
+      const totalPullsTracked = Object.fromEntries(GAME_IDS.map(id => [id, 0]));
       for (const row of raw.totals || []) if (Object.hasOwn(totalPullsTracked, row._id)) totalPullsTracked[row._id] = Number(row.total || 0);
       return { totalUniqueStreamers: Number(raw.users?.total || 0), totalPullsTracked, activeLast7Days: Number(raw.active?.[0]?.count || 0), since: raw.users?.since || null };
     },
@@ -32,7 +34,7 @@ export function createPublicRepository(db) {
   ] };
   return {
     findOwner: (username) => users.findOne({ username }, { projection: { _id: 1, username: 1, active: 1 } }),
-    findScore: (userId, game, counterId) => scores.findOne({ userId, game, counterId }),
+    findScore: (userId, game, counterId) => readScore(db, userId, game, counterId),
     async publicStats(sinceDate) {
       const [userStats, facets] = await Promise.all([
         users.aggregate([{ $match: { active: { $ne: false } } }, { $group: { _id: null, total: { $sum: 1 }, since: { $min: "$createdAt" } } }]).next(),

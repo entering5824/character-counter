@@ -51,3 +51,5 @@ playwright-report/
 test-results/
 
 /*.lcov
+/audit-report/
+/REPORT.vi.md

@@ -1,11 +1,11 @@
+import { GAMES as registry, GAME_IDS as GAMES } from "../../../../shared/games/ids.js";
 import { translate, locale } from "../../shared/i18n/language.js";
 import LanguageSwitch from "../../shared/i18n/LanguageSwitch.jsx";
 import { useEffect, useState } from "react";
 import { request } from "../../shared/management/api.js";
 import "./public.css";
 
-const GAMES = ["gi", "hsr", "zzz", "ww"];
-const LABELS = { gi: "Genshin Impact", hsr: "Honkai: Star Rail", zzz: "Zenless Zone Zero", ww: "Wuthering Waves" };
+const LABELS = Object.fromEntries(GAMES.map(id => [id, registry[id].label]));
 const fmt = new Intl.NumberFormat(locale);
 
 function Header() {

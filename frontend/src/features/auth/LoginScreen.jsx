@@ -1,3 +1,4 @@
+import ProjectLinks from "../public/ProjectLinks.jsx";
 import { translate } from "../../shared/i18n/language.js";
 import LanguageSwitch from "../../shared/i18n/LanguageSwitch.jsx";
 import { useRef, useState } from "react";
@@ -91,6 +92,7 @@ export default function LoginScreen() {
 
             <div className="cc-auth-switch">{translate("Chưa có tài khoản?")} <Link className="cc-auth-link font-semibold underline" to="/register">{translate("Đăng ký")}</Link></div>
           </form>
+          <div className="mt-4"><ProjectLinks/></div>
         </Card>
       </div>
       <Dialog open={forgotOpen} onClose={() => setForgotOpen(false)} title={translate("Quên mật khẩu?")} description={translate("Liên hệ quản trị viên để xác minh và hỗ trợ đặt lại mật khẩu.")} initialFocusRef={closeRef} panelClassName="w-full max-w-md rounded-2xl border border-slate-700/70 bg-[var(--cc-bg-elevated)] p-6 shadow-[var(--cc-shadow-lg)]">

@@ -1,3 +1,4 @@
+import { subscribeObsChanges } from "./obsStream.js";
 import { useEffect, useState } from "react";
 import { getDefaultScores, setCharacterEquipmentMapping } from "@/shared/lib/games/catalog.js";
 import { normalizeScores, normalizeSelected } from "@/shared/lib/scoreUtils.js";
@@ -32,6 +33,8 @@ export function useObsRemoteState(gameId, catalog, scope) {
     let controller;
     let cancelRequest;
     let requestTimeout;
+    let streaming = false;
+    let pending = false;
     let hydrated = false;
     let failureCount = 0;
     let lastMappingKey;
@@ -44,11 +47,13 @@ export function useObsRemoteState(gameId, catalog, scope) {
 
     const scheduleNextPoll = (delay) => {
       if (!active) return;
+      window.clearTimeout(timer);
       timer = window.setTimeout(poll, delay);
     };
 
     const poll = async () => {
       if (!active || !catalogReady) return;
+      if (controller) { pending = true; return; }
       const requestController = new AbortController();
       controller = requestController;
       const requestStartedAt = performance.now();
@@ -94,7 +99,7 @@ export function useObsRemoteState(gameId, catalog, scope) {
         setLastSyncedAt(syncedAt);
         setLastSyncDurationMs(Math.max(0, Math.round(performance.now() - requestStartedAt)));
         setConnectionState("live");
-        scheduleNextPoll(OBS_CONFIG.pollIntervalMs);
+        if (!streaming) scheduleNextPoll(OBS_CONFIG.pollIntervalMs);
       } catch {
         if (!active) return;
         failureCount += 1;
@@ -111,12 +116,21 @@ export function useObsRemoteState(gameId, catalog, scope) {
         window.clearTimeout(requestTimeout);
         controller = null;
         cancelRequest = null;
+        if (pending) { pending = false; scheduleNextPoll(0); }
       }
     };
 
+    const unsubscribe = subscribeObsChanges(gameId, catalogReady && scope?.owner, () => {
+      streaming = true;
+      scheduleNextPoll(50);
+    }, () => {
+      streaming = false;
+      scheduleNextPoll(OBS_CONFIG.pollIntervalMs);
+    });
     void poll();
     return () => {
       active = false;
+      unsubscribe();
       cancelRequest?.();
       controller?.abort();
       window.clearTimeout(requestTimeout);

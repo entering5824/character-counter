@@ -21,6 +21,8 @@
     "doctor": "node scripts/ops/doctor.mjs",
     "user:set": "node scripts/ops/set-user.mjs",
     "restore:drill": "node scripts/backup/restore-drill.mjs",
+    "games:sync": "node scripts/ops/sync-game-validators.mjs",
+    "migrate:pull-events": "node scripts/ops/migrate-pull-events.mjs",
     "audit:passwords": "node scripts/ops/audit-legacy-passwords.mjs --read-only",
     "backup:data": "node scripts/backup/backup-data.mjs",
     "backup:storage": "node scripts/backup/backup-storage.mjs",
@@ -105,6 +107,11 @@
     {
       "path": "dist/assets/*.js",
       "limit": "390 kB",
+      "gzip": true
+    },
+    {
+      "path": "dist/assets/locales/*.js",
+      "limit": "50 kB",
       "gzip": true
     },
     {

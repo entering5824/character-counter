@@ -1,4 +1,5 @@
-button.cc-language-switch {
+label.cc-language-switch {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -13,11 +14,14 @@ button.cc-language-switch {
   font: 700 12px/1.2 system-ui, sans-serif;
   cursor: pointer;
 }
-button.cc-language-switch:hover { background: #ffffff1a; }
-button.cc-language-switch:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+label.cc-language-switch:hover { background: #ffffff1a; }
+label.cc-language-switch:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
 .cc-auth-form-header .cc-language-switch { float: right; }
 .public-header { gap: 12px; flex-wrap: wrap; }
 .public-header .cc-language-switch { margin-left: auto; }
 @media (max-width: 600px) {
   .cc-topbar .cc-language-switch svg, .admin-topnav .cc-language-switch svg { display: none; }
 }
+
+.cc-language-switch select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.cc-language-switch option { color:#111827; background:white; }

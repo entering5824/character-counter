@@ -1,3 +1,4 @@
+import { projectHistory } from "./events.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createCounterService } from "./service.mjs";
@@ -15,17 +16,27 @@ function fixture() {
     for (const key of keys) target = target[key] ??= {};
     target[last] = structuredClone(value);
   };
+  const logs = new Map();
+  const received = new Set();
   const scores = {
+    acknowledged: async (_scope, mutation) => received.has(mutation),
     async ensure(userId, game, counterId) {
       const key = id(userId, game, counterId);
       if (!docs.has(key)) docs.set(key, { revision: 0, summary: {}, characterScores: {}, equipmentScores: {}, history: { limited: [], standard: [] } });
     },
     async find(userId, game, counterId) { return structuredClone(docs.get(id(userId, game, counterId)) || null); },
-    async compareAndSwap(filter, update) {
+    async compareAndSwap(filter, update, { events, clientMutationId }) {
       const doc = docs.get(id(filter.userId, filter.game, filter.counterId));
       if (!doc || doc.revision !== filter.revision) return null;
-      for (const [key, value] of Object.entries(update.$set)) setPath(doc, key, value);
+      for (const [key, value] of Object.entries(update.$set)) {
+        assert.ok(!key.startsWith("history") && key !== "acknowledgedMutationIds");
+        setPath(doc, key, value);
+      }
       doc.revision += 1;
+      if (clientMutationId) received.add(clientMutationId);
+      const rows = [...events].reverse().concat(logs.get(doc) || []);
+      logs.set(doc, rows);
+      doc.history = await projectHistory(rows);
       return structuredClone(doc);
     },
   };
@@ -139,4 +150,13 @@ test("HTTP mutations require authentication and reject a stale owner", async () 
     assert.equal(response.status, 200);
     assert.equal((await response.json()).revision, 1);
   } finally { await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())); }
+});
+
+test("snapshot compatibility accepts more than 50,000 pulls without storing an array on scores", async () => {
+  const { service } = fixture();
+  const result = await service.patchMain({ userId: "alice", game: "gi", scores: {
+    hero: 50001, standardHistory: Array(50001).fill("hero"),
+  } });
+  assert.equal(result.history.standard.length, 50001);
+  assert.equal(result.characterScores.hero, 50001);
 });

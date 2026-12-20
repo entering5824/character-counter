@@ -1,3 +1,4 @@
+import { GAME_IDS as GAMES } from "../../../../shared/games/ids.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { translate } from "../../shared/i18n/language.js";
@@ -12,7 +13,6 @@ import Roster from "./Roster.jsx";
 import "../../shared/management/styles.css";
 import "./admin.css";
 
-const GAMES = ["gi", "hsr", "zzz", "ww"];
 const currentAdminIndex = (state = window.history.state) => Number(state?.usr?.adminIndex ?? state?.adminIndex ?? 0);
 
 function AdminWorkspace({ user, logout }) {

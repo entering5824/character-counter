@@ -28,7 +28,7 @@ try {
   api = spawn(process.execPath,[resolve("backend/src/start.mjs")],{cwd:dir,env,windowsHide:true,stdio:["ignore","pipe","inherit"]});
   await Promise.race([once(api.stdout,"data"),once(api,"exit").then(()=>{throw Error("Startup failed")})]);
   const names = async () => (await db.listCollections().toArray()).map(c=>c.name).sort();
-  assert.deepEqual(await names(),["characters","scores","security_state","users"]);
+  assert.deepEqual(await names(),["characters","mutation_receipts","pull_events","scores","security_state","users"]);
   assert((await db.collection("scores").indexes()).some(i=>i.unique && Object.keys(i.key).join() === "userId,game,counterId"));
   await db.collection("users").insertOne({username:"fixture",role:"admin",active:true});
   const score = { userId:new ObjectId(),game:"zzz",counterId:"default",characterScores:{ historical:2 },equipmentScores:{ unknown:1 } };
@@ -47,7 +47,7 @@ try {
   env.APPROVED_PLAN_SHA256=createHash("sha256").update(await readFile(plan)).digest("hex");
   env.VERIFIED_BACKUP_SHA256=backup.sha256;
   run("apply");
-  assert.deepEqual(await names(),["characters","scores","security_state","users"]);
+  assert.deepEqual(await names(),["characters","mutation_receipts","pull_events","scores","security_state","users"]);
   run("rollback");
   assert.equal(await db.collection("app_meta").countDocuments(),1);
   // Exercise Render's compatibility entry point against this replica only.
@@ -105,6 +105,110 @@ try {
   assert.equal(await accounts.countDocuments({ username: { $in: ["returning", "unselected", "scored", "old-admin"] } }), 4);
   assert.equal((await fetch(`${origin}/api/admin/users`, { method: "POST", headers: adminHeaders, body: JSON.stringify({ username: "remove", password: "replacement-password" }) })).status, 201);
   assert.equal((await fetch(`${origin}/api/auth/session`, { headers: headersFor(users.remove) })).status, 401);
+  const userId = (await accounts.findOne({ username: "fixture" }))._id;
+  const scope = { userId, game: "gi", counterId: "default" };
+  await db.command({ collMod: "scores", validator: { $jsonSchema: {
+    bsonType: "object", required: ["history", "userId", "game", "counterId"],
+  } }, validationLevel: "moderate" });
+  const legacy = { ...scope, revision: 7, equipmentScores: { sword: 2 },
+    history: { standard: [], limited: ["equipment:sword", "equipment:sword"] }, acknowledgedMutationIds: ["old"] };
+  await db.collection("scores").insertOne(legacy);
+  const migrate = mode => JSON.parse(execFileSync(process.execPath, ["scripts/ops/migrate-pull-events.mjs", mode, dbName],
+    { env: { ...env, MONGODB_DB: dbName, MONGODB_URI: uri }, windowsHide: true, encoding: "utf8" }));
+  assert.equal(migrate("--dry-run").migrated, 0);
+  assert.ok((await db.collection("scores").findOne(scope)).history);
+  assert.ok(migrate("--apply").migrated > 0);
+  assert.equal(migrate("--apply").migrated, 0);
+  assert.equal(await db.collection("pull_events").countDocuments(scope), 1);
+  const stream = await fetch(origin + "/api/obs/events?owner=fixture&game=gi", { signal: AbortSignal.timeout(15000) });
+  assert.match(stream.headers.get("content-type"), /event-stream/);
+  const reader = stream.body.getReader();
+  const read = async () => new TextDecoder().decode((await reader.read()).value);
+  assert.match(await read(), /event: ready/);
+  const mutate = async (clientMutationId, delta = 1) => {
+    const response = await fetch(origin + "/api/counters/mutate", { method: "POST", headers: adminHeaders,
+      body: JSON.stringify({ game: "gi", key: "eq:sword", clientMutationId, delta }) });
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  assert.equal((await mutate("old")).revision, 7);
+  await Promise.all([mutate("one"), mutate("one")]);
+  assert.match(await read(), /event: changed\ndata: \{\}/);
+  await reader.cancel();
+  assert.equal((await mutate("undo", -1)).revision, 9);
+  const saved = await db.collection("scores").findOne(scope);
+  assert.equal(saved.equipmentScores.sword, 2);
+  assert.deepEqual(saved.history, { source: "pull_events" });
+  assert.equal(saved.acknowledgedMutationIds, undefined);
+  assert.equal(await db.collection("pull_events").countDocuments(scope), 3);
+  assert.equal(await db.collection("mutation_receipts").countDocuments(scope), 3);
+  const main = (await (await fetch(origin + "/api/state?game=gi", { headers: adminHeaders })).json()).main;
+  assert.deepEqual(main.scores.limitedHistory, ["eq:sword", "eq:sword"]);
+  assert.deepEqual(main.acknowledgedMutationIds, ["old", "one", "undo"]);
+  const obs = (await (await fetch(origin + "/api/state?owner=fixture&game=gi", { headers: { "x-view": "obs" } })).json()).main;
+  assert.equal(obs.acknowledgedMutationIds, undefined);
+  assert.deepEqual(obs.scores, main.scores);
+  const eventsUrl = origin + "/api/counters/events?game=gi&limit=2";
+  assert.equal((await fetch(eventsUrl)).status, 401);
+  const firstPage = await (await fetch(eventsUrl, { headers: adminHeaders })).json();
+  assert.deepEqual(firstPage.items.map(item => item.delta), [-1, 1]);
+  assert.equal(firstPage.items[0].userId, undefined);
+  assert.equal(firstPage.next, "8:0");
+  const lastPage = await (await fetch(eventsUrl + "&before=" + firstPage.next, { headers: adminHeaders })).json();
+  assert.equal(lastPage.items[0].timestamp, null);
+  assert.equal(lastPage.next, null);
+  const otherPage = await (await fetch(eventsUrl, { headers: headersFor(users.scored) })).json();
+  assert.deepEqual(otherPage.items, []);
+  const reset = await fetch(origin + "/api/counters/reset", { method: "POST", headers: adminHeaders,
+    body: JSON.stringify({ game: "gi", scope: "all", clientMutationId: "clear", expectedRevision: 9 }) });
+  assert.equal(reset.status, 200);
+  const cleared = await (await fetch(origin + "/api/state?game=gi", { headers: adminHeaders })).json();
+  assert.deepEqual(cleared.main.scores.limitedHistory, []);
+  assert.equal(await db.collection("pull_events").countDocuments(scope), 4);
+  // Isolate a valid application snapshot from the account-cleanup edge fixtures above.
+  const exportDb = client.db(dbName + "_archive");
+  const sourceUser = await accounts.findOne({ username: "fixture" });
+  for (const name of ["characters", "users", "scores", "pull_events", "mutation_receipts"]) await exportDb.createCollection(name);
+  await exportDb.collection("users").insertOne(sourceUser);
+  for (const name of ["scores", "pull_events", "mutation_receipts"]) {
+    await exportDb.collection(name).insertMany(await db.collection(name).find(scope).toArray());
+  }
+  const exportService = createBackupService({ db: exportDb, client });
+  const archive = JSON.parse(JSON.stringify(await exportService.exportRecords()));
+  assert.equal(archive.schemaVersion, 5);
+  await exportService.restoreRecords(archive, exportDb.databaseName);
+  assert.equal(await exportDb.collection("pull_events").countDocuments(scope), 4);
+  assert.equal(await exportDb.collection("mutation_receipts").countDocuments(scope), 4);
+  const self = await accounts.findOne({ username: "remove" });
+  const selfHeaders = headersFor(self);
+  const selfScope = { userId: self._id, game: "gi", counterId: "default" };
+  const personal = origin + "/api/account";
+  assert.equal((await fetch(personal + "/export")).status, 401);
+  assert.equal((await fetch(origin + "/api/counters/mutate", { method: "POST", headers: selfHeaders,
+    body: JSON.stringify({ game: "gi", key: "eq:sword", delta: 5, clientMutationId: "my-own" }) })).status, 200);
+  const json = await fetch(personal + "/export?owner=fixture", { headers: selfHeaders });
+  assert.match(json.headers.get("cache-control"), /no-store/);
+  const data = await json.json();
+  assert.equal(data.account.username, "remove");
+  assert.equal(data.pull_events.length, 1);
+  assert.equal(data.pull_events[0].delta, 5);
+  assert.equal(data.mutation_receipts[0].clientMutationId, "my-own");
+  assert.doesNotMatch(JSON.stringify(data), /credential|password|sessionEpoch|sessionVersion|scrypt-v1|token/i);
+  const erase = (username, password, confirm = "DELETE", headers = selfHeaders) => fetch(personal, {
+    method: "DELETE", headers, body: JSON.stringify({ username, password, confirm }),
+  });
+  assert.equal((await erase("fixture", "replacement-password")).status, 400);
+  assert.equal((await erase("remove", "incorrect")).status, 403);
+  assert.equal((await erase("remove", "replacement-password", "")).status, 400);
+  assert.equal((await erase("remove", "replacement-password")).status, 204);
+  assert.equal((await fetch(personal + "/export", { headers: selfHeaders })).status, 401);
+  assert.equal(await accounts.countDocuments({ _id: self._id }), 0);
+  for (const name of ["scores", "pull_events", "mutation_receipts"]) {
+    assert.equal(await db.collection(name).countDocuments(selfScope), 0);
+    assert.ok(await db.collection(name).countDocuments(scope));
+  }
+  console.log("PASS self-service export, confirmation, password check, deletion and isolation");
+  console.log("PASS migration replay, receipts, concurrent duplicate writes, undo and SSE");
   console.log("PASS inactive account preview, authorization, activity recheck, data protection and session invalidation");
   console.log("PASS integrated entry point, health, readiness, API and SPA deep links");
   console.log("PASS isolated startup, indexes, legacy restore, checksum, cleanup dry-run/apply/rollback");

@@ -4,6 +4,15 @@ This file records changes from the introduction of this changelog onward. Earlie
 
 ## [Unreleased]
 
+### Added
+
+- Transactional pull events, paginated account history and a repeatable migration.
+- Expiring mutation receipts and owner-scoped OBS updates over SSE with polling fallback.
+- Backup schema 5 with event and receipt collections.
+- Indonesian, Thai, Simplified Chinese, Japanese and Korean language options.
+- Shared game definitions, a disabled sample game and a MongoDB validator sync command.
+- Personal JSON export, confirmed account deletion, privacy and terms pages, asset takedown instructions and optional hosting support.
+
 ## [0.1.0] - 2026-12-20
 
 ### Added

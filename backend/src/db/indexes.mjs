@@ -29,7 +29,18 @@ export async function ensureIndex(collection, key, options = {}) {
   return collection.createIndex(key, options);
 }
 
+export async function ensureEventIndexes(db) {
+  const scope = { userId: 1, game: 1, counterId: 1 };
+  await ensureIndex(db.collection("pull_events"), { ...scope, revision: -1, sequence: -1 }, { unique: true });
+  await ensureIndex(db.collection("pull_events"), { ...scope, timestamp: 1 });
+  await ensureIndex(db.collection("pull_events"), { game: 1, entity: 1 });
+  await ensureIndex(db.collection("mutation_receipts"), { ...scope, clientMutationId: 1 }, { unique: true });
+  await ensureIndex(db.collection("mutation_receipts"), { ...scope, revision: -1 });
+  await ensureIndex(db.collection("mutation_receipts"), { expiresAt: 1 }, { expireAfterSeconds: 0 });
+}
+
 export async function ensureRuntimeIndexes(db) {
+  await ensureEventIndexes(db);
   await ensureIndex(db.collection("scores"), { userId: 1, game: 1, counterId: 1 }, { unique: true });
   await ensureIndex(db.collection("characters"), { game: 1, slug: 1 }, { unique: true });
   await ensureIndex(db.collection("users"), { username: 1 }, { unique: true });

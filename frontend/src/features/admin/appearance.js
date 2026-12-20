@@ -1,4 +1,5 @@
-export const GAMES = ["gi", "hsr", "zzz", "ww"];
+import { GAME_IDS as GAMES } from "../../../../shared/games/ids.js";
+export { GAMES };
 export const ADMIN_DENSITY = "comfortable";
 export function readAdminGame(getStorage, search = "") {
   const requested = new URLSearchParams(search).get("game");

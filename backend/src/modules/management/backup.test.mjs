@@ -6,7 +6,7 @@ import { createApp } from "../../app.mjs";
 import { createSessionCodec } from "../auth/sessions.mjs";
 
 function fixture({ missing = false, failRead = false } = {}) {
-  const records = { users: [{ _id: new ObjectId("507f1f77bcf86cd799439011"), username: "alice", password: "legacy", createdAt: new Date("2025-01-02T00:00:00Z") }], characters: [{ slug: "hero" }], scores: [{ revision: 2 }] };
+  const records = { users: [{ _id: new ObjectId("507f1f77bcf86cd799439011"), username: "alice", password: "legacy", createdAt: new Date("2025-01-02T00:00:00Z") }], characters: [{ slug: "hero" }], scores: [{ revision: 2 }], pull_events: [], mutation_receipts: [] };
   let closed = false, options;
   const db = { databaseName: "test", listCollections: () => ({ toArray: async () => Object.keys(records).filter((name) => !missing || name !== "scores").map((name) => ({ name })) }), collection: (name) => ({ find: (_query, opts) => ({ toArray: async () => { assert.ok(opts.session); if (failRead && name === "scores") throw new Error("read failed"); return records[name]; } }) }) };
   const client = { startSession: () => ({ withTransaction: async (fn, value) => { options = value; return fn(); }, endSession: async () => { closed = true; } }) };
@@ -20,7 +20,7 @@ test("backup exports canonical MongoDB types from one snapshot and records its l
   assert.equal(restored.users[0]._id.toString(), "507f1f77bcf86cd799439011");
   assert.equal(restored.users[0].createdAt.toISOString(), "2025-01-02T00:00:00.000Z");
   assert.equal(restored.users[0].password, "legacy");
-  assert.deepEqual(result.counts, { users: 1, characters: 1, scores: 1 });
+  assert.deepEqual(result.counts, { users: 1, characters: 1, scores: 1, pull_events: 0, mutation_receipts: 0 });
   assert.equal(result.includesCredentials, true);
   assert.equal(result.includesStorageFiles, false);
   assert.equal(result.includesIndexes, false);
@@ -36,7 +36,7 @@ test("backup refuses incomplete collections or a failed read", async () => {
 });
 
 test("export refuses a file larger than the restore limit", async () => {
-  const names = ["users", "characters", "scores"];
+  const names = ["users", "characters", "scores", "pull_events", "mutation_receipts"];
   const db = { databaseName: "test", listCollections: () => ({ toArray: async () => names.map((name) => ({ name })) }), collection: (name) => ({ find: () => ({ toArray: async () => name === "scores" ? [{ value: "x".repeat(45 * 1024 * 1024) }] : [] }) }) };
   const client = { startSession: () => ({ withTransaction: async (fn) => fn(), endSession: async () => {} }) };
   await assert.rejects(createBackupService({ db, client }).exportRecords(), { status: 413 });

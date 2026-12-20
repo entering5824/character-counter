@@ -79,7 +79,7 @@ export function createReadModel({ characters, scores, assetBaseUrl = /** @type {
     },
     async state({ owner, game, counterId, authenticated }) {
       const [score, docs] = await Promise.all([
-        scores.find(owner._id, game, counterId),
+        scores.find(owner._id, game, counterId, authenticated),
         characters.findAll(game),
       ]);
       const selected = docs.filter((doc) => doc.rosterSelected === true)

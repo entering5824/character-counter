@@ -1,3 +1,4 @@
+import { historyEvents } from "./events.mjs";
 import { applyCustomMutation, customScoreEntries, isCustomKey, readCustomCounters } from "../../../../shared/counters/customCounters.js";
 import { canonicalGameId as canonicalGame } from "../../../../shared/games/ids.js";
 
@@ -21,7 +22,7 @@ function normalizeClientSnapshot(input, game) {
   }
   function normalizeHistory(values, allowEquipment) {
     if (values === undefined) return [];
-    if (!Array.isArray(values) || values.length > 50000) throw error(400, "invalid score history");
+    if (!Array.isArray(values)) throw error(400, "invalid score history");
     return values.flatMap((value) => {
       const raw = String(value);
       const equipment = allowEquipment && raw.startsWith("eq:");
@@ -32,18 +33,21 @@ function normalizeClientSnapshot(input, game) {
   return { summary, characterScores, equipmentScores, history: { standard: normalizeHistory(input.standardHistory, false), limited: normalizeHistory(input.limitedHistory, true) } };
 }
 
-function historyAfter(history, token, difference) {
-  const result = Array.isArray(history) ? [...history] : [];
-  if (difference > 0) return result.concat(Array(difference).fill(token));
-  let remaining = -difference;
-  for (let index = result.length - 1; index >= 0 && remaining > 0; index -= 1) {
-    if (result[index] === token) { result.splice(index, 1); remaining -= 1; }
-  }
-  return result;
-}
-
 export function createCounterService({ scores, characters }) {
   return {
+    async listEvents({ userId, game: gameValue, counterId = "default", before = "", limit = "100" }) {
+      const game = canonicalGame(gameValue);
+      const pageSize = Number(limit);
+      const [revision, sequence] = String(before).split(":").map(Number);
+      if (!game || !validCounterId(counterId) || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 500 ||
+          (before && (!/^\d+:\d+$/.test(before) || !Number.isSafeInteger(revision) || !Number.isSafeInteger(sequence)))) {
+        throw error(400, "invalid event query");
+      }
+      const rows = await scores.listEvents({ userId, game, counterId }, before ? { revision, sequence } : null, pageSize + 1);
+      const items = rows.slice(0, pageSize);
+      const last = items.at(-1);
+      return { items, next: rows.length > pageSize ? last.revision + ":" + last.sequence : null };
+    },
     async getOrCreate({ userId, game: gameValue, counterId = "default" }) {
       const game = canonicalGame(gameValue);
       if (!game || !validCounterId(counterId)) throw error(400, "invalid counter scope");
@@ -55,7 +59,8 @@ export function createCounterService({ scores, characters }) {
     async patchMain({ userId, game: gameValue, counterId = "default", scores: clientScores }) {
       const game = canonicalGame(gameValue);
       if (!game || !validCounterId(counterId)) throw error(400, "invalid counter scope");
-      const snapshot = normalizeClientSnapshot(clientScores, game);
+      const { history, ...snapshot } = normalizeClientSnapshot(clientScores, game);
+      const events = [{ kind: "reset", reason: "snapshot" }, ...historyEvents(history, "snapshot")];
       // Legacy snapshots do not own custom definitions or values. Preserve them.
       await scores.ensure(userId, game, counterId);
       for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -64,6 +69,7 @@ export function createCounterService({ scores, characters }) {
         const saved = await scores.compareAndSwap(
           { userId, game, counterId, revision: current.revision },
           { $set: { ...snapshot, updatedAt: new Date() }, $inc: { revision: 1 } },
+          { events },
         );
         if (saved) return saved;
       }
@@ -76,12 +82,17 @@ export function createCounterService({ scores, characters }) {
       const current = await scores.find(userId, game, counterId);
       if (!current) throw error(409, "counter changed; reload before resetting");
       if (Number(current.revision || 0) !== expectedRevision) throw error(409, "counter changed; reload before resetting");
+      if (await scores.acknowledged({ userId, game, counterId }, clientMutationId)) return scores.find(userId, game, counterId);
       const fields = { updatedAt: new Date() };
       if (scope !== "selection") {
         fields.summary = { win: 0, lose: 0, x2: 0, x3: 0, ...(game === "gi" ? { blas: 0 } : {}) };
         if (Array.isArray(current.customCounters)) fields.customCounters = current.customCounters.map(row=>({...row,value:0}));
       }
-      if (scope === "all") Object.assign(fields, { characterScores: {}, equipmentScores: {}, history: { standard: [], limited: [] } });
+      const events = [];
+      if (scope === "all") {
+        Object.assign(fields, { characterScores: {}, equipmentScores: {} });
+        events.push({ kind: "reset", reason: "all" });
+      }
       if (scope === "selection") {
         if (!Array.isArray(keys) || !keys.length || keys.length > 50000) throw error(400, "invalid reset selection");
         const tokens = new Set();
@@ -95,12 +106,10 @@ export function createCounterService({ scores, characters }) {
           if (Object.hasOwn(current[field] ?? {}, slug)) fields[field + "." + slug] = 0;
           tokens.add((equipment ? "equipment:" : "character:") + slug);
         }
-        for (const pool of ["limited", "standard"]) {
-          fields["history." + pool] = (current.history?.[pool] ?? []).filter(token => !tokens.has(token));
-        }
+        events.push({ kind: "selection", entities: [...tokens] });
       }
       const update = { $set: fields, $inc: { revision: 1 } };
-      const saved = await scores.compareAndSwap({ userId, game, counterId, revision: current.revision }, update);
+      const saved = await scores.compareAndSwap({ userId, game, counterId, revision: current.revision }, update, { clientMutationId, events });
       if (saved) return saved;
       throw error(409, "counter changed; reload before resetting");
     },
@@ -118,12 +127,12 @@ export function createCounterService({ scores, characters }) {
       for (let attempt = 0; attempt < 5; attempt += 1) {
         const current = await scores.find(userId, game, counterId);
         if (!current) continue;
-        if (clientMutationId && (current.acknowledgedMutationIds || []).includes(clientMutationId)) return current;
+        if (clientMutationId && await scores.acknowledged({ userId, game, counterId }, clientMutationId)) return scores.find(userId, game, counterId);
         const summaryField = Object.hasOwn(SUMMARY, rawKey) ? SUMMARY[rawKey] : null;
         const character = !custom && !summaryField && type === "character" ? await characters.findActive(game, id) : null;
         if (!custom && !summaryField && type === "character" && !character) throw error(404, "character not found");
         const fields = { updatedAt: new Date() };
-        if (clientMutationId) fields.acknowledgedMutationIds = [...(current.acknowledgedMutationIds || []), clientMutationId].slice(-5000);
+        const events = [];
         if (custom) {
           fields.customCounters = applyCustomMutation(readCustomCounters(customScoreEntries(current.customCounters)), rawKey, amount);
         } else if (summaryField) {
@@ -134,10 +143,10 @@ export function createCounterService({ scores, characters }) {
           const oldValue = bounded(current[scoreField]?.[id]);
           const newValue = bounded(oldValue + amount);
           fields[`${scoreField}.${id}`] = newValue;
-          fields[`history.${historyField}`] = historyAfter(current.history?.[historyField], `${type}:${id}`, newValue - oldValue);
+          if (newValue !== oldValue) events.push({ kind: "pull", entity: type + ":" + id, pool: historyField, delta: newValue - oldValue });
         }
         const update = { $set: fields, $inc: { revision: 1 } };
-        const saved = await scores.compareAndSwap({ userId, game, counterId, revision: current.revision }, update);
+        const saved = await scores.compareAndSwap({ userId, game, counterId, revision: current.revision }, update, { clientMutationId, events });
         if (saved) return saved;
         await new Promise((resolve) => setTimeout(resolve, 20 * (2 ** attempt) + Math.floor(Math.random() * 20)));
       }

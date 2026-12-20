@@ -1,3 +1,4 @@
+import { GAME_IDS as GAMES } from "../../../../shared/games/ids.js";
 import { translate } from "../../shared/i18n/language.js";
 import { useEffect, useState } from "react";
 import { request, ApiError } from "../../shared/management/api.js";
@@ -6,7 +7,6 @@ import InactiveAccounts from "./InactiveAccounts.jsx";
 import { isManagedCharacter } from "./rosterOrder.js";
 import "./Roster.css";
 
-const GAMES = ["gi", "hsr", "zzz", "ww"];
 
 function ArrowIcon({ direction }) {
   return <svg viewBox="0 0 20 20" aria-hidden="true"><path d={direction === "up" ? "m5 12 5-5 5 5" : "m5 8 5 5 5-5"} /></svg>;

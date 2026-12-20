@@ -1,3 +1,4 @@
+import { GAME_IDS } from "../../../../shared/games/ids.js";
 import { canonicalGameId as canonicalGame } from "../../../../shared/games/ids.js";
 
 const fail = (message) => { throw Object.assign(new Error(message), { status: 400 }); };
@@ -35,7 +36,7 @@ export function createManagementService({ repository }) {
         { $project: { owner: { $ifNull: ["$owner.username", "unknown"] }, game: 1, updatedAt: 1, total: scoreTotal } },
         { $facet: { total: [{ $count: "count" }], games: [{ $group: { _id: "$game", total: { $sum: "$total" } } }], owners: [{ $group: { _id: "$owner", total: { $sum: "$total" } } }, { $sort: { total: -1 } }], daily: [{ $group: { _id: { date: { $dateToString: { date: "$updatedAt", format: "%Y-%m-%d" } }, owner: "$owner" } } }, { $group: { _id: "$_id.date", count: { $sum: 1 } } }, { $sort: { _id: 1 } }] } },
       ]);
-      const totals = { zzz: 0, gi: 0, hsr: 0, ww: 0 };
+      const totals = Object.fromEntries(GAME_IDS.map(id => [id, 0]));
       for (const row of result?.games || []) if (Object.hasOwn(totals, row._id)) totals[row._id] = Number(row.total || 0);
       return { filters: { startDate: query.startDate || null, endDate: query.endDate || null, game, owner: owner || null }, scoreSnapshotCount: result?.total?.[0]?.count || 0, totalScoreByGame: totals, dailySnapshotOwners: (result?.daily || []).map((row) => ({ date: row._id, count: row.count })), highestScoreAccounts: (result?.owners || []).map((row) => ({ owner: row._id, scoreTotal: row.total })) };
     },

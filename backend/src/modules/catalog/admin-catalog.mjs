@@ -116,7 +116,10 @@ export function createAdminCatalogRepository(db, session = null) {
         { "history.standard": { $in: [slug, `character:${slug}`] } },
         { "history.limited": { $in: [slug, `character:${slug}`] } },
       ] }, options);
-      return { scores: scoreCount, roster: character.rosterSelected === true, equipment: Boolean(character.signatureWeapon?.slug) };
+      const eventReference = !scoreCount && await db.collection("pull_events").findOne({
+        game: character.game, entity: { $in: [slug, "character:" + slug] },
+      }, { ...options, projection: { _id: 1 } });
+      return { scores: eventReference ? 1 : scoreCount, roster: character.rosterSelected === true, equipment: Boolean(character.signatureWeapon?.slug) };
     },
     assetReferences: async (storagePath) => collection.countDocuments({ $or: [{ imagePath: storagePath }, { "signatureWeapon.imagePath": storagePath }] }, options),
     listAssetsByGame: (game) => collection.find({ game }, { ...options, projection: { _id: 0, slug: 1, name: 1, imagePath: 1, "signatureWeapon.slug": 1, "signatureWeapon.name": 1, "signatureWeapon.imagePath": 1 } }).toArray(),

@@ -1,3 +1,5 @@
+import { createPersonalData } from "./modules/auth/personal-data.mjs";
+import { createObsStream } from "./http/obs-stream.mjs";
 import { createOperations } from "./modules/management/operations.mjs";
 import { attachWeaponLookup, targetConfig } from "./modules/assets/target.mjs";
 import "dotenv/config";
@@ -37,6 +39,7 @@ const target = targetConfig();
 const client = new MongoClient(uri, { serverSelectionTimeoutMS: 8000 });
 await client.connect();
 let server;
+let obsStream;
 try {
   const db = client.db(database);
   if (integrated) {
@@ -50,7 +53,7 @@ try {
   const localOnly = process.env.LOCAL_PREVIEW === "1";
   if (!localOnly) await ensureRuntimeIndexes(db);
   const readModel = createReadModel({ ...createReadRepositories(db), assetBaseUrl });
-  const counters = createCounterService(createCounterRepositories(db));
+  const counters = createCounterService(createCounterRepositories(db, client));
   const characterRepository = createAdminCatalogRepository(db);
   const adminCatalog = createAdminCatalog({ repository: characterRepository, assetBaseUrl });
   const catalogImport = createCatalogImportService(db, client);
@@ -79,7 +82,8 @@ try {
   const threshold = Number(process.env.REGISTRATION_SPIKE_THRESHOLD || 50);
   if (!Number.isInteger(threshold) || threshold < 1 || threshold > 200) throw new Error("Invalid REGISTRATION_SPIKE_THRESHOLD");
   const registration = { enabled: process.env.REGISTRATION_ENABLED === "1", spikeThreshold: threshold, secret: process.env.TURNSTILE_SECRET_KEY || "", hostnames: (process.env.TURNSTILE_HOSTNAMES || "").split(",").map((value) => value.trim()).filter(Boolean) };
-  const app = createApp({ users: createUsersRepository(db.collection("users")), readModel, counters, adminCatalog, catalogImport, catalogBulk, roster, assets, management, accounts, backup, operations: createOperations(db, destination, live, target.bucket), publicService, sessionSecret: secret, sessionTtlSeconds: Number(process.env.SESSION_TTL_SECONDS || 28800), bodyLimit: process.env.REQUEST_BODY_LIMIT || "2mb", staticRoot, complete: integrated, trustProxy, registration, securityStore, readiness: () => db.command({ ping: 1 }, { timeoutMS: 3000 }) });
+  obsStream = createObsStream(db);
+  const app = createApp({ personalData: createPersonalData(db, client), obsStream, users: createUsersRepository(db.collection("users")), readModel, counters, adminCatalog, catalogImport, catalogBulk, roster, assets, management, accounts, backup, operations: createOperations(db, destination, live, target.bucket), publicService, sessionSecret: secret, sessionTtlSeconds: Number(process.env.SESSION_TTL_SECONDS || 28800), bodyLimit: process.env.REQUEST_BODY_LIMIT || "2mb", staticRoot, complete: integrated, trustProxy, registration, securityStore, readiness: () => db.command({ ping: 1 }, { timeoutMS: 3000 }) });
   const host = integrated && !localOnly ? "0.0.0.0" : "127.0.0.1";
   server = app.listen(port, host, () => console.log(`[rebuild] listening on http://${host}:${port}`));
 } catch (error) {
@@ -90,6 +94,7 @@ let closing = false;
 async function shutdown() {
   if (closing) return;
   closing = true;
+  obsStream?.close();
   server.close(async () => { await client.close(); process.exit(0); });
   setTimeout(() => process.exit(1), 10000).unref();
 }

@@ -8,6 +8,7 @@ import { isGameId } from "@/shared/lib/games/registry.js";
 import DashboardStateProvider from "@/features/dashboard/DashboardStateProvider.jsx";
 import RebuiltPublicApp from "../features/public/PublicApp.jsx";
 
+const ProjectPage = lazy(() => import("../features/public/ProjectPage.jsx"));
 const DashboardPage = lazy(() => import("../pages/DashboardPage.jsx"));
 const ObsPage = lazy(() => import("../pages/ObsPage.jsx"));
 const LoginPage = lazy(() => import("../pages/LoginPage.jsx"));
@@ -137,6 +138,8 @@ export default function AppRoutes() {
       <Routes>
         <Route path="/login" element={<LazyPage label={translate("Đang tải đăng nhập…")}><LoginPage /></LazyPage>} />
         <Route path="/register" element={<LazyPage label={translate("Đang tải đăng ký…")}><RegisterPage /></LazyPage>} />
+        {["privacy", "terms", "takedown"].map(page =>
+          <Route key={page} path={"/" + page} element={<LazyPage label={translate("Đang tải…")}><ProjectPage page={page}/></LazyPage>}/>)}
         <Route path="/showcase" element={<RebuiltPublicApp />} />
         <Route path="/u/:owner" element={<LegacyPublicProfileRedirect />} />
         <Route path="/u/:owner/:game" element={<RebuiltPublicApp />} />
@@ -148,6 +151,7 @@ export default function AppRoutes() {
         </Route>
 
         <Route element={<RequireAuth />}>
+          <Route path="/account" element={<LazyPage label={translate("Đang tải…")}><ProjectPage page="account"/></LazyPage>}/>
           <Route element={<RequireDashboardState />}>
             <Route path="/" element={<LazyPage label={translate("Đang tải bộ đếm…")}><DashboardPage /></LazyPage>} />
 

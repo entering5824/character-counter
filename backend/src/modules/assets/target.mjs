@@ -1,6 +1,7 @@
+import { GAME_IDS } from "../../../../shared/games/ids.js";
 export const bucket = "gachaCharacterCounter";
 export const stagingBucket = bucket + "-staging";
-export const games = ["gi", "hsr", "zzz", "ww"];
+export const games = GAME_IDS;
 export function targetConfig(env = process.env) {
   const configured = env.SUPABASE_BUCKET?.trim() || bucket;
   const staging = env.APP_ENV === "staging";

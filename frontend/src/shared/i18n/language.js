@@ -1,26 +1,32 @@
-import english from "./english.js";
+import en from "./resources/en.js";
 
+export const languages = {
+  vi: { name: "Tiếng Việt", locale: "vi-VN", load: null },
+  en: { name: "English", locale: "en-US", load: null },
+  id: { name: "Bahasa Indonesia", locale: "id-ID", load: () => import("./resources/id.js") },
+  th: { name: "ไทย", locale: "th-TH", load: () => import("./resources/th.js") },
+  zh: { name: "简体中文", locale: "zh-CN", load: () => import("./resources/zh.js") },
+  ja: { name: "日本語", locale: "ja-JP", load: () => import("./resources/ja.js") },
+  ko: { name: "한국어", locale: "ko-KR", load: () => import("./resources/ko.js") },
+};
 const preference = "character-counter.language";
-
 function currentLanguage() {
   if (typeof window === "undefined") return "vi";
-  const url = new URL(window.location.href);
-  if (url.searchParams.get("lang") === "en") return "en";
-  if (url.searchParams.get("lang") === "vi") return "vi";
+  const query = new URL(window.location.href).searchParams.get("lang");
+  if (query && Object.hasOwn(languages, query)) return query;
   try {
-    return window.localStorage.getItem(preference) === "en" ? "en" : "vi";
-  } catch {
-    return "vi";
-  }
+    const stored = window.localStorage.getItem(preference);
+    return stored && Object.hasOwn(languages, stored) ? stored : "vi";
+  } catch { return "vi"; }
 }
-
 export const language = currentLanguage();
-export const locale = language === "en" ? "en-US" : "vi-VN";
+export const locale = languages[language].locale;
 
-// Reinitialize module-level labels and Intl formatters together. Browser
-// navigation also respects the editors' existing beforeunload guards.
-export function switchLanguage() {
-  const next = language === "vi" ? "en" : "vi";
+const loadMessages = languages[language].load;
+const messages = loadMessages ? await loadMessages().then(resource => resource.default).catch(() => en) : en;
+
+export function switchLanguage(next) {
+  if (!Object.hasOwn(languages, next) || language === next) return;
   const url = new URL(window.location.href);
   try {
     window.localStorage.setItem(preference, next);
@@ -31,9 +37,9 @@ export function switchLanguage() {
   window.location.replace(url.href);
 }
 
-// Only translate authored UI strings. Insert names and other data verbatim.
 export function translate(message, ...values) {
-  const template = language === "en" ? english[message] ?? message : message;
+  const template = language === "vi" ? message : Object.hasOwn(messages, message)
+    ? messages[message] : Object.hasOwn(en, message) ? en[message] : message;
   let index = 0;
   return values.length ? template.replace(/\{\}/g, () => values[index++]) : template;
 }

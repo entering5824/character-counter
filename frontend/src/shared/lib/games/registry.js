@@ -1,38 +1,13 @@
-import { canonicalGameId } from '../../../../../shared/games/ids.js';
-import { GAME_THEMES } from './ui.js';
-export const GAME_IDS = Object.freeze(["zzz", "gi", "hsr", "ww"]);
+import { canonicalGameId, GAMES, GAME_IDS as enabled } from "../../../../../shared/games/ids.js";
+import { GAME_THEMES } from "./ui.js";
 export const DEFAULT_GAME_ID = "zzz";
-
-const GAME_REGISTRY = Object.freeze({
-  zzz: Object.freeze({
-    id: "zzz",
-    label: "Zenless Zone Zero",
-    equipmentLabel: GAME_THEMES.zzz.weaponTerm,
-    defaultSelected: Object.freeze([]),
-    obsCharacterRanks: Object.freeze({ Piper: "A", Lucia: "A" }),
-  }),
-  gi: Object.freeze({
-    id: "gi",
-    label: "Genshin Impact",
-    equipmentLabel: GAME_THEMES.gi.weaponTerm,
-    defaultSelected: Object.freeze([]),
-    obsCharacterRanks: Object.freeze({}),
-  }),
-  hsr: Object.freeze({
-    id: "hsr",
-    label: "Honkai: Star Rail",
-    equipmentLabel: GAME_THEMES.hsr.weaponTerm,
-    defaultSelected: Object.freeze([]),
-    obsCharacterRanks: Object.freeze({}),
-  }),
-  ww: Object.freeze({
-    id: "ww",
-    label: "Wuthering Waves",
-    equipmentLabel: GAME_THEMES.ww.weaponTerm,
-    defaultSelected: Object.freeze([]),
-    obsCharacterRanks: Object.freeze({}),
-  }),
-});
+export const GAME_IDS = Object.freeze([DEFAULT_GAME_ID, ...enabled.filter(id => id !== DEFAULT_GAME_ID)]);
+const GAME_REGISTRY = Object.freeze(Object.fromEntries(GAME_IDS.map(id => [id, Object.freeze({
+  id, label: GAMES[id].label, preset: GAMES[id].preset,
+  equipmentLabel: GAME_THEMES[id].weaponTerm,
+  defaultSelected: Object.freeze([]),
+  obsCharacterRanks: Object.freeze(GAMES[id].ranks ?? {}),
+})])));
 
 export function isGameId(value) {
   return typeof value === "string" && Boolean(canonicalGameId(value));

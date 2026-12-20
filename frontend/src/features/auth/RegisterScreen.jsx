@@ -1,3 +1,4 @@
+import ProjectLinks from "../public/ProjectLinks.jsx";
 import { translate } from "../../shared/i18n/language.js";
 import LanguageSwitch from "../../shared/i18n/LanguageSwitch.jsx";
 import { useEffect, useRef, useState } from "react";
@@ -75,6 +76,7 @@ export default function RegisterPage() {
         <Button type="submit" label={loading ? translate("Đang tạo tài khoản...") : translate("Tạo tài khoản")} variant="primary" size="lg" isDisabled={loading} isLoading={loading} width="100%" />
         <div className="cc-auth-switch">{translate("Đã có tài khoản?")} <Link className="cc-auth-link font-semibold underline" to="/login">{translate("Đăng nhập")}</Link></div>
       </form>
+          <div className="mt-4"><ProjectLinks/></div>
     </Card></div>
   </div>;
 }

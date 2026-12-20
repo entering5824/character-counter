@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { BSON, MongoClient } from 'mongodb';
-import { ALLOWED_COLLECTIONS, getConfig } from '../ops/config.mjs';
+import { backupCollections, getConfig } from '../ops/config.mjs';
 import { requireCollections, requireAvailableObjects } from './lib/backup-validation.mjs';
 
 const hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
@@ -21,7 +21,7 @@ try {
   await client.connect();
   const db = client.db(getConfig().databaseName);
   const allMetadata = await db.listCollections({}, { nameOnly: false }).toArray();
-  const backupNames = ALLOWED_COLLECTIONS;
+  const backupNames = backupCollections(allMetadata.map(item => item.name));
   if (!manifest) {
     const metadata = allMetadata.filter(({ name }) => backupNames.includes(name));
     requireCollections(metadata.map((item) => item.name), backupNames);
@@ -32,6 +32,9 @@ try {
         for (const { name } of metadata) documents[name] = await db.collection(name).find({}, { session }).toArray();
       }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
     } finally { await session.endSession(); }
+    if (!backupNames.includes("pull_events") && documents.scores.some(score => score.history?.source === "pull_events")) {
+      throw new Error("Cannot back up scores without their event log");
+    }
     manifest = { version: 1, database: db.databaseName, createdAt: new Date().toISOString(), consistentSnapshot: true, collections: [], objects: [], storageScope: 'All object paths referenced by this MongoDB snapshot; not a complete bucket listing.' };
     const paths = new Set();
     const publicPrefix = '/storage/v1/object/public/';

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { BSON, MongoClient } from "mongodb";
-import { ALLOWED_COLLECTIONS } from "../ops/config.mjs";
+import { backupCollections } from "../ops/config.mjs";
 import { sha256 } from "./lib/storage-backup.mjs";
 
 const [directory, port] = process.argv.slice(2);
@@ -11,7 +11,8 @@ if (!directory || !/^\d{1,5}$/.test(port)) throw Error("Expected backup director
 const manifest = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8"));
 assert.equal(manifest.consistentSnapshot, true);
 assert.equal(manifest.summary.unavailable, 0);
-assert.deepEqual(manifest.collections.map(entry => entry.name).sort(), [...ALLOWED_COLLECTIONS].sort());
+const names = manifest.collections.map(entry => entry.name);
+assert.deepEqual(names.sort(), [...backupCollections(names)].sort());
 for (const object of manifest.objects) {
   assert.equal(object.file, "objects/" + sha256(object.storagePath) + ".bin");
   assert.equal(sha256(await readFile(join(directory, object.file))), object.sha256);
@@ -32,6 +33,9 @@ try {
     assert.equal(sha256(bytes), checksum);
     const docs = BSON.EJSON.parse(bytes.toString(), { relaxed: false });
     assert.equal(docs.length, count);
+    if (name === "scores" && !names.includes("pull_events")) {
+      assert.ok(!docs.some(score => score.history?.source === "pull_events"));
+    }
     const collection = await db.createCollection(name, options);
     created = true;
     if (count) await collection.insertMany(docs);

@@ -1,10 +1,10 @@
+import { GAME_IDS as GAMES } from "../../../../shared/games/ids.js";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../../shared/management/api.js";
 import { readPending, sendMutation } from "../../shared/management/pendingMutation.js";
 import { Box, Users, LogOut, Search, Sparkles, RefreshCw } from "lucide-react";
 
 const TOKEN_KEY = "rebuild:auth-token";
-const GAMES = ["gi", "hsr", "zzz", "ww"];
 const SUMMARY = [["win", "Win", "Thắng nhân vật giới hạn"], ["lose", "Loss", "Lệch nhân vật"], ["noDoi", "Nổ đôi", "Hai nhân vật trong một lượt"], ["noBa", "Nổ ba", "Ba nhân vật trong một lượt"]];
 
 function Login({ onLogin }) {

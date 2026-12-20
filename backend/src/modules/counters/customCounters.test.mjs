@@ -7,10 +7,12 @@ import { customKey, customOperation, readCustomCounters } from '../../../../shar
 function fixture() {
   const records=new Map();
   const key=(u,g,c)=>`${u}:${g}:${c}`;
+  const received = new Set();
   const scores={
+    acknowledged: async (_scope, mutation) => received.has(mutation),
     async ensure(u,g,c){if(!records.has(key(u,g,c)))records.set(key(u,g,c),{game:g,revision:0,summary:{},characterScores:{},equipmentScores:{},history:{standard:[],limited:[]}});},
     async find(u,g,c){return structuredClone(records.get(key(u,g,c)));},
-    async compareAndSwap({userId,game,counterId,revision},update){
+    async compareAndSwap({userId,game,counterId,revision},update,{clientMutationId}){
       const doc=records.get(key(userId,game,counterId));
       if(!doc||doc.revision!==revision)return null;
       for(const [path,value] of Object.entries(update.$set)) {
@@ -18,6 +20,7 @@ function fixture() {
         for(const part of parts.slice(0,-1)) target=target[part]??={};
         target[parts.at(-1)]=structuredClone(value);
       }
+      if(clientMutationId) received.add(clientMutationId);
       doc.revision++;return structuredClone(doc);
     }
   };
