@@ -5,7 +5,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const dest = resolve(root, 'frontend/public/fonts/obs-v2');
-const cssPath = resolve(root, 'frontend/src/features/obs/obs-fonts.generated.css');
+const cssPath = resolve(root, 'frontend/src/features/obs/styles/obs-fonts.generated.css');
 const families = [['Noto Serif',700,'notoserif'],['Exo 2',700,'exo2'],['Barlow Condensed',800,'barlowcondensed'],['Chakra Petch',700,'chakrapetch']];
 const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 async function get(url) {

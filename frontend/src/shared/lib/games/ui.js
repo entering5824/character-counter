@@ -77,8 +77,6 @@ export const GAME_THEMES = Object.freeze({
   }),
 });
 
-export const GAME_UI_META = GAME_THEMES;
-
 export function getGameUiMeta(gameId) {
   return GAME_THEMES[gameId] ?? GAME_THEMES.zzz;
 }

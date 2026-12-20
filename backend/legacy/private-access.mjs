@@ -3,9 +3,6 @@ import { serializeUser } from "../src/modules/auth/sessions.mjs";
 import { PRIVATE_CAPABILITIES } from "../../shared/auth/capabilities.js";
 export { PRIVATE_CAPABILITIES };
 
-export function isPrivateControlOwner(user) {
-  return getPrivateCapabilities(user).control;
-}
 
 export function getPrivateCapabilities(user) {
   return serializeUser(user || {}).privateCapabilities;

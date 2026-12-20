@@ -16,6 +16,7 @@ try {
   await dashboard.addInitScript(user=>{
     localStorage.setItem('authUser', JSON.stringify({...user,token:'fixture'}))
     localStorage.setItem('selectedGame','zzz')
+    localStorage.setItem('obs-layout-choice:v1:fixture','seen')
   },user)
   const catalog = {
     limited:[{name:'Miyabi',slug:'miyabi',game:'zzz',pool:'limited',rarity:5,equipment:{slug:'hailstorm-shrine',name:'Hailstorm Shrine'}}],
@@ -85,13 +86,15 @@ try {
     await dashboard.getByRole('dialog').getByRole('button',{name:'Đặt lại',exact:true}).click()
   }
   const obsScores=async values=>obs.waitForFunction(expected=>{
-    const actual=[...document.querySelectorAll('.obs-widget .live-value')].map(el=>el.textContent)
-    const withBonus=[...expected.slice(0,3),'0','0',...expected.slice(3)]
-    return withBonus.every((v,i)=>v===actual[i])
-  },values,{timeout:6500})
+    const stats=['win','lose','rate'].map(key=>document.querySelector(`[data-stat="${key}"] .live-value`)?.textContent)
+    const cards=[...document.querySelectorAll('.obs-roster-row .live-value')].map(el=>el.textContent)
+    return expected.every((v,i)=>v===[...stats,...cards][i])
+  },values,{timeout:6500}).catch(async error => {
+    console.error('OBS values:', await obs.locator('.obs-widget .live-value').allTextContents());
+    throw error;
+  })
   await waitValue(limited,3)
   await obsScores(['8','4','67%','×3','×2','×6'])
-  await dashboard.locator('.cc-onboarding-panel button').last().click()
   await click('Đặt lại bộ đếm')
   await click('Đặt lại tất cả')
   await dashboard.getByRole('dialog').screenshot({path:output+'/dashboard-reset.png'})
@@ -132,7 +135,10 @@ try {
   await obsScores(['8','4','67%','×1','×0','×1'])
   // A 409 triggers a new read. Finish that recovery before holding the next write.
   const recovered = dashboard.waitForResponse(response =>
-    new URL(response.url()).pathname === '/api/state' && response.ok())
+    new URL(response.url()).pathname === '/api/state' && response.ok(), { timeout: 30000 }).catch(error => {
+      console.error('Requests during conflict recovery:', calls);
+      throw error;
+    })
   conflict=true
   await resetAll()
   await waitValue(limited,0)

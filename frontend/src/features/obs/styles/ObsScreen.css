@@ -1,0 +1,197 @@
+@import "./obs-fonts.generated.css";
+
+html.obs-overlay-document, body.obs-overlay, body.obs-overlay #root {
+  background: transparent !important;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+}
+.obs-overlay .obs-page {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #f7f5ef;
+  -webkit-font-smoothing: antialiased;
+}
+.obs-overlay .obs-page svg { display: block; vertical-align: middle; }
+.obs-overlay .obs-page * { box-sizing: border-box; -webkit-text-size-adjust: 100%; }
+/* Keep the same reduced-motion timing as the dashboard reset, including SVG text. */
+@media (prefers-reduced-motion: reduce) {
+  .obs-overlay .obs-page * {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+.obs-page > svg.obs-widget { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.obs-page .obs-state {
+  background:#1a222d; color:white; padding:3vmin 5vmin;
+  font-size:min(5vw,10vh); border:1px solid #ae9260; border-radius:1vmin;
+}
+.obs-page .obs-state strong { display:block; color:#e0c27c; font-size:.65em; }
+.obs-page .obs-widget:not([data-game="zzz"]) [data-stat],
+.obs-page .obs-widget:is([data-game="gi"],[data-game="hsr"]) .obs-limited text:has(.live-value) {
+  filter:drop-shadow(0 0 7px #ffbb5080);
+  stroke:#ffefca70;
+  stroke-width:1px;
+  paint-order:stroke fill;
+}
+.obs-page .obs-widget:not([data-game="zzz"]) [data-stat="lose"] {
+  filter:drop-shadow(0 0 7px #ff808080);
+}
+.obs-page .obs-widget[data-game="zzz"] [data-stat="win"],
+.obs-page .obs-widget[data-game="zzz"] [data-stat="rate"] {
+  stroke:#ffcc66;
+  stroke-width:3px;
+  paint-order:stroke fill;
+  filter:drop-shadow(0 0 6px #ffcd67);
+}
+.obs-page .obs-widget[data-layout^="compact"] .obs-summary [data-stat] {
+  filter: none;
+  stroke: none;
+}
+
+/* Premium compact only: no global backdrop, no broad Full-overlay filters. */
+.obs-page .obs-widget[data-layout^="compact"] { overflow: hidden; background: transparent; }
+/* Keep outline thickness stable when OBS scales a compact two-column source. */
+.obs-page .obs-widget[data-layout^="compact"] :is(path, rect, circle, ellipse, line, polyline, polygon) {
+  vector-effect: non-scaling-stroke;
+}
+.obs-page .obs-widget[data-layout^="compact"] .obs-signature path { vector-effect: none; }
+.obs-page .obs-widget[data-layout^="compact"] [data-gi-source-portrait] :is(path, rect, circle, ellipse, line, polyline, polygon) { vector-effect: none; }
+.obs-widget[data-game="gi"] :is([data-obs-card-strokes], [data-gi-weapon-badge]) :is(path, rect, circle, ellipse, line, polyline, polygon) {
+  vector-effect: non-scaling-stroke;
+}
+.obs-page .obs-widget[data-layout^="compact"] .obs-summary .compact-stat-value {
+  stroke: none;
+  filter: drop-shadow(0 0 5px rgb(255 228 170 / 32%));
+}
+.obs-page .obs-widget[data-layout^="compact"][data-game="zzz"] .obs-summary .compact-stat-value { filter: none; }
+.obs-page .obs-widget[data-layout^="compact"] .compact-badge text { stroke: none; filter: none; }
+.obs-page .obs-widget[data-layout^="compact"] .compact-pair { filter: drop-shadow(0 3px 3px rgb(0 0 0 / 38%)); }
+/* Avoid rasterizing the entire scaled GI pair into a shadow layer at low zoom. */
+.obs-page .obs-widget[data-game="gi"][data-layout^="compact"] .compact-pair { filter: none; }
+.obs-page .obs-widget[data-layout^="compact"] .obs-standard { filter: drop-shadow(0 2px 2px rgb(0 0 0 / 35%)); }
+
+
+/* Full and Compact: one font contract; override legacy SVG presentation attributes. */
+.obs-widget[data-game="gi"] { --obs-font: Arial, sans-serif; --obs-weight: 700; }
+.obs-widget[data-game="hsr"] { --obs-font: "OBS Exo 2", Arial, sans-serif; --obs-weight: 700; }
+.obs-widget[data-game="zzz"] { --obs-font: "OBS Barlow Condensed", "Arial Narrow", sans-serif; --obs-weight: 800; }
+.obs-widget[data-game="ww"] { --obs-font: "OBS Chakra Petch", Arial, sans-serif; --obs-weight: 700; }
+.obs-widget[data-game] text[data-obs-type] {
+  font-family: var(--obs-font, Arial, sans-serif);
+  font-weight: var(--obs-weight, 700);
+  font-synthesis: none;
+  font-kerning: normal;
+}
+.obs-widget[data-game] text[data-obs-type="label"] { letter-spacing: .025em; }
+.obs-widget[data-game] text[data-obs-role="stat-label"] { letter-spacing: .08em; }
+.obs-widget[data-game] text[data-obs-type="number"] {
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+  letter-spacing: 0;
+}
+/* Consistent LOSS across the four palettes, including the orange ZZZ theme. */
+.obs-widget[data-game] text[data-stat="lose"],
+.obs-widget[data-game] text[data-obs-role="stat-label"][data-obs-stat="lose"] {
+  fill: #ffadb9;
+}
+.obs-widget[data-game] text[data-stat="lose"] {
+  stroke: none;
+  filter: drop-shadow(0 0 5px rgb(255 120 145 / 40%));
+}
+
+.obs-page .obs-widget[data-game="gi"] text[data-obs-role="character-name"] {
+  letter-spacing: .065em;
+}
+.obs-page .obs-widget[data-game="gi"] text[data-obs-role="stat-label"] {
+  fill: #e1d3b6;
+}
+.obs-page .obs-widget[data-game="gi"] [data-gi-stat-panel] text[data-obs-type] {
+  stroke: none;
+  filter: none;
+}
+.obs-widget[data-game="gi"] [data-gi-character-badge] text {
+  font-family: var(--obs-font);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: var(--obs-weight);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-obs-animate="1"] .obs-page[data-light="false"]
+    .obs-widget[data-game="gi"][data-connection-state="live"] [data-gi-celestial-mark] {
+    animation: gi-celestial-shimmer 8s ease-in-out var(--phase, 0s) infinite;
+  }
+}
+@keyframes gi-celestial-shimmer {
+  0%, 70%, 100% { opacity: .83; }
+  84% { opacity: 1; }
+}
+
+/* GI Celestial refinement: crisp ink at OBS downscale, no text raster glow. */
+.obs-page .obs-widget[data-game="gi"] :is(text[data-stat], .obs-summary .compact-stat-value, .obs-limited text:has(.live-value)) {
+  filter: none;
+  stroke: none;
+}
+
+/* GI broadcast readability: use robust glyphs without raster glow. */
+.obs-page .obs-widget[data-game="gi"] text[data-obs-type="label"] {
+  letter-spacing: .015em;
+}
+.obs-page .obs-widget[data-layout^="compact"] [data-gi-teyvat-inlay] :is(path, circle) {
+  vector-effect: none;
+}
+.obs-page .obs-widget[data-game="gi"] [data-gi-stat-panel] text[data-obs-role="stat-label"] {
+  fill: #fff2ce;
+}
+.obs-page .obs-widget[data-game="gi"] .obs-stat-column [data-gi-stat-panel] text {
+  text-shadow: 0 0 .22em rgb(255 191 92 / 38%);
+}
+.obs-page .obs-widget[data-game="gi"] .obs-stat-column [data-gi-stat-panel] text:is([data-obs-role="stat-label"], [data-stat="win"], .compact-stat-value) {
+  fill: var(--gi-stat-gold, #fff2ce);
+}
+.obs-page .obs-widget[data-game="gi"] .obs-stat-column [data-gi-stat-panel] text:is([data-obs-stat="lose"], [data-stat="lose"]) {
+  text-shadow: 0 0 .22em rgb(255 104 99 / 50%);
+  fill: var(--gi-stat-rose, #ffadb9);
+}
+
+.obs-page .obs-widget[data-game="hsr"][data-layout^="compact"] {
+  --obs-font: "OBS Noto Serif", Georgia, serif;
+}
+.obs-page .obs-widget[data-game="hsr"][data-layout^="compact"] :is(path, rect, circle, ellipse, line, polyline, polygon) {
+  vector-effect: none;
+}
+.obs-page .obs-widget[data-game="hsr"][data-layout^="compact"] :is([data-stat], .compact-pair, .obs-limited text) {
+  filter: none;
+}
+
+.obs-page .obs-widget[data-layout^="compact"][data-game="ww"] path { vector-effect: none; }
+.obs-page .obs-widget[data-layout^="compact"][data-game="ww"] :is(.compact-pair, .compact-stat-value) { filter: none; }
+
+.obs-page .obs-widget[data-layout="compact"] .obs-standard[data-unowned] .obs-limited image {
+  filter: saturate(.35) brightness(.78);
+}
+
+.obs-page .obs-widget[data-game="gi"] .obs-stat-strip text {
+  text-shadow: 0 0 .22em rgb(255 191 92 / 38%);
+}
+.obs-page .obs-widget[data-game="gi"] .obs-stat-strip :is([data-obs-stat="lose"], [data-stat="lose"]) {
+  text-shadow: 0 0 .22em rgb(255 104 99 / 50%);
+}
+.obs-page .obs-widget[data-game="zzz"] :is(.obs-stat-strip, .obs-column-summary) text[data-obs-type] {
+  stroke: #090604;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 1.7px 0 #f28923);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-obs-animate="1"] .obs-page[data-light="false"] .obs-widget[data-layout="compact-columns"][data-connection-state="live"] .obs-roster-row {
+    transition: transform 220ms ease-out;
+  }
+}

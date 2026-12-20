@@ -464,7 +464,7 @@ export function useScores(requestedGameId) {
       if (isCurrent()) setHydrationAttempt(n => n + 1);
       throw new Error(error?.status === 409
         ? translate("Dữ liệu đã thay đổi. Kiểm tra số mới trước khi đặt lại.")
-        : translate("Chưa xác nhận được thao tác đặt lại. Đang kiểm tra lại với máy chủ."));
+        : translate("Chưa xác nhận được thao tác đặt lại. Đang kiểm tra lại với máy chủ."), { cause: error });
     }
     if (!isCurrent()) throw new Error(translate("Đã chuyển tài khoản hoặc trò chơi."));
     if (stateRef.current.value !== previous || hydrationRequestsRef.current.has(scopeKey)) {

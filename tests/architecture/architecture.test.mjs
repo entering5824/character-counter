@@ -1,5 +1,5 @@
 import test from 'node:test';
-import ts from 'typescript';
+import ts from '@typescript/typescript6';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -19,6 +19,7 @@ function* walk(path) {
   }
 }
 function localImport(file, spec) {
+  spec = spec.split(/[?#]/, 1)[0];
   if (spec.startsWith('@/')) return at('frontend/src', spec.slice(2));
   if (spec.startsWith('/src/')) return at('frontend', spec.slice(1));
   if (spec.startsWith('.')) return resolve(dirname(file), spec);
@@ -63,6 +64,9 @@ test('relative imports, aliases, declared packages and boundaries', () => {
       if (target) {
         if (!exists(target)) errors.push(`Unresolved: ${label}`);
         const module = [target, target + '.js', target + '.jsx', target + '.mjs', join(target, 'index.js')].find(path => paths.has(path));
+        const game = file.split(sep).join('/').match(/\/obs\/games\/([^/]+)\//)?.[1];
+        const targetGame = target.split(sep).join('/').match(/\/obs\/games\/([^/]+)\//)?.[1];
+        if (game && targetGame && game !== targetGame) errors.push(`Cross-game import: ${label}`);
         if (module) edges.push(module);
         if (['frontend/src', 'backend/src', 'backend/legacy', 'shared'].some(dir => inDir(file, dir)) &&
             !file.endsWith('.test.mjs') && (inDir(target, 'tests') || inDir(target, 'scripts') || target.endsWith('.test.mjs'))) {
@@ -89,7 +93,7 @@ test('relative imports, aliases, declared packages and boundaries', () => {
   for (const root of ['server/index.mjs', 'frontend/src/main.jsx', 'frontend/preview/main.jsx']) visit(at(root));
   for (const file of files) {
     if (!file.endsWith('.test.mjs') && !reachable.has(file) &&
-        ['backend/src', 'frontend/src', 'shared'].some(dir => inDir(file, dir))) {
+        ['backend/src', 'backend/legacy', 'frontend/src', 'shared'].some(dir => inDir(file, dir))) {
       errors.push('Unreachable: ' + relative(root, file));
     }
   }
@@ -103,7 +107,7 @@ test('npm manifest and lock root agree; npm script paths exist', () => {
       const arg = token.replace(/^"|"$/g, '');
       if (!/^(backend|frontend|scripts|tests|config)\//.test(arg)) continue;
       const directory = arg.split('/*')[0];
-      if (directory !== arg || arg === 'tests/migrations') {
+      if (directory !== arg || arg === 'tests/migrations' || arg === 'frontend/src/features/obs') {
         assert.ok(statSync(at(directory)).isDirectory(), name + ': ' + arg);
         if (arg.endsWith('.test.mjs')) {
           assert.ok([...walk(at(directory))].some(file => file.endsWith('.test.mjs')), arg);
@@ -121,7 +125,7 @@ test('deployment entry points, CLI aliases and overlay assets stay available', (
   assert.match(render, /startCommand: npm start/);
   assert.match(render, /healthCheckPath: \/ready/);
   assert.equal(pkg.scripts.start, 'node backend/src/bootstrap.mjs');
-  for (const name of JSON.parse(read(at('frontend/src/features/obs/illustrations.json')))) {
+  for (const name of JSON.parse(read(at('frontend/src/features/obs/assets/illustrations.json')))) {
     assert.ok(exists(at('frontend/public/obs-art', name + '.png')), name);
   }
   for (const name of ['scripts/verify-archive.mjs', 'scripts/dev/stream-dashboard.html', 'scripts/migrations/migrate-minimal.mjs']) {

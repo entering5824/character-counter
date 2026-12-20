@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { normalizeScores, applyScoreDelta } from '../../shared/lib/scoreUtils.js';
 import { diffScoreMutations, rebaseScoresWithPendingMutations } from './counterMutationQueue.js';
 import { readCustomCounters } from '../../../../shared/counters/customCounters.js';
-import { getVisiblePulls } from '../obs/obsPulls.js';
-import { giCompactLayout } from '../obs/giCompactLayout.js';
+import { getVisiblePulls } from '../obs/core/obsPulls.js';
+import { giCompactLayout } from '../obs/layouts/giCompactLayout.js';
 const x3='custom:abc:X3', x5='custom:abc:X5';
 test('zero-valued counter creates a queued mutation; renamed count is stable',()=>{
   const before=normalizeScores('gi',{}), created={...before,[x3]:0};

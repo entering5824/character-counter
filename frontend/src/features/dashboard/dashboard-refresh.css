@@ -264,11 +264,8 @@
 .cc-home-shell .cc-home-counter .cc-main-counter-card .cc-counter-button:last-child { border-color: #e5bf64; background: rgba(228,187,84,.12); color: #f0cd75; }
 .cc-home-shell .cc-home-counter .cc-score-stepper.is-zero .cc-counter-value { color: #f0f1f4; opacity: 1; }
 .cc-home-shell .cc-home-counter .cc-main-action-row { display: flex; justify-content: flex-end; margin: 0; }
-.cc-home-shell .cc-home-counter .cc-main-reset-menu { position: relative; }
 .cc-home-shell .cc-home-counter .cc-main-reset-trigger { display: inline-flex; min-width: 190px; min-height: 54px; align-items: center; justify-content: center; gap: 10px; padding: 0 20px; border: 1px solid #e8bf57; border-radius: 999px; background: linear-gradient(180deg, rgba(231,192,91,.14), rgba(255,255,255,.035)); color: #f2d079; box-shadow: 0 0 18px rgba(231,192,91,.14), inset 0 1px 0 rgba(255,255,255,.1); font-size: 16px; font-weight: 800; }
 .cc-home-shell .cc-home-counter .cc-main-reset-trigger svg { width: 19px; height: 19px; }
-.cc-home-shell .cc-home-counter .cc-main-reset-chevron { display: none; }
-.cc-home-shell .cc-home-counter .cc-main-reset-actions { position: absolute; z-index: 20; right: 50%; bottom: calc(100% + 8px); display: grid; width: max-content; min-width: 220px; gap: 5px; padding: 8px; transform: translateX(50%); border: 1px solid var(--cc-dashboard-border); border-radius: 12px; background: rgba(14,19,28,.98); box-shadow: 0 12px 30px rgba(0,0,0,.4); }
 
 /* Limited collection grid layout; card presentation lives in LimitedCharacterCard.css. */
 .cc-home-shell .cc-home-module--limited .cc-home-character-grid--limited {

@@ -8,4 +8,3 @@ export function canonicalGameId(value) {
   const key = String(value ?? '').trim().toLowerCase();
   return Object.keys(GAME_ID_ALIASES).find((game) => GAME_ID_ALIASES[game].includes(key)) || null;
 }
-export function gameIdAliases(value) { return GAME_ID_ALIASES[canonicalGameId(value)] || []; }

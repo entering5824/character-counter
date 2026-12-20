@@ -1,7 +1,7 @@
 import CachedImage from "./CachedImage.jsx";
 
 /** @param {import("react").ImgHTMLAttributes<HTMLImageElement> & { fallbackLabel?: string, game?: string, slug?: string, kind?: string }} props */
-export function AssetImage({
+function AssetImage({
   src,
   alt,
   fallbackLabel,

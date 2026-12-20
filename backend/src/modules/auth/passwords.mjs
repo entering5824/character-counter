@@ -24,12 +24,12 @@ export async function hashPassword(password) {
   return { algorithm: FORMAT, salt: salt.toString("base64url"), digest: key.toString("base64url") };
 }
 
-export function encodePasswordHash(credential) {
+function encodePasswordHash(credential) {
   if (!credential || credential.algorithm !== FORMAT || typeof credential.salt !== "string" || typeof credential.digest !== "string") throw new Error("invalid password credential");
   return `${STORED_PREFIX}${credential.salt}$${credential.digest}`;
 }
 
-export function decodePasswordHash(value) {
+function decodePasswordHash(value) {
   if (typeof value !== "string" || !value.startsWith(STORED_PREFIX)) return null;
   const [, salt, digest, extra] = value.split("$");
   if (!/^[A-Za-z0-9_-]{22}$/.test(salt || "") || !/^[A-Za-z0-9_-]{86}$/.test(digest || "") || extra !== undefined) return null;

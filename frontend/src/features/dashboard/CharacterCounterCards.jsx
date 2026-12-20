@@ -30,7 +30,7 @@ function StandardCharacterCard({
 }) {
   const scoreKey = characterKey(character);
   const changeCharacter = useCallback((delta) => onScoreChange(scoreKey, delta), [scoreKey, onScoreChange]);
-  const resetCharacter = useCallback(() => onRequestReset([scoreKey], character.name), [scoreKey, character.name, onRequestReset]);
+  const resetCharacter = useCallback(() => onRequestReset([scoreKey], character.name, Number(value !== 0)), [scoreKey, character.name, onRequestReset, value]);
   const gameTheme = getGameUiMeta(character.game);
   const hasPulls = value > 0;
   const hasResetAction = typeof onRequestReset === "function";

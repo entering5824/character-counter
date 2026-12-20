@@ -1,11 +1,11 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useCallback, useMemo, useState } from "react";
 import { GAMES, ADMIN_DENSITY, readAdminGame } from "./appearance.js";
-import { GAME_UI_META } from "../../shared/lib/games/ui.js";
+import { GAME_THEMES } from "../../shared/lib/games/ui.js";
 
 const Context = createContext(null);
 const PALETTES = {
-  ...Object.fromEntries(Object.entries(GAME_UI_META).map(([id, theme]) => [id, { accent: theme.accent, canvas: theme.canvas, panel: theme.surface, raised: theme.surfaceRaised, border: "#526070" }])),
+  ...Object.fromEntries(Object.entries(GAME_THEMES).map(([id, theme]) => [id, { accent: theme.accent, canvas: theme.canvas, panel: theme.surface, raised: theme.surfaceRaised, border: "#526070" }])),
 };
 
 

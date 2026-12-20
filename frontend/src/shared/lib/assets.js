@@ -1,6 +1,6 @@
 import { canonicalGameId } from "../../../../shared/games/ids.js";
 
-export const GAME_ASSET_FOLDERS = Object.freeze({
+const GAME_ASSET_FOLDERS = Object.freeze({
   gi: Object.freeze({ game: "genshin-impact", equipment: "weapons" }),
   hsr: Object.freeze({ game: "honkai-star-rail", equipment: "light-cones" }),
   ww: Object.freeze({ game: "wuthering-waves", equipment: "weapons" }),
@@ -17,7 +17,7 @@ const EQUIPMENT_FILE_ALIASES = Object.freeze({
   zzz: Object.freeze({ "roaring-fur-nace": "roaring-furnace" }),
 });
 
-export function normalizeGameId(value) { return canonicalGameId(value); }
+function normalizeGameId(value) { return canonicalGameId(value); }
 
 export function normalizeSlug(value) {
   return String(value || "")
@@ -75,7 +75,7 @@ function encodeSvg(svg) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-export function createAssetFallback(label = "?") {
+function createAssetFallback(label = "?") {
   const words = String(label || "?").trim().split(/\s+/).filter(Boolean);
   const initials = (words.length > 1 ? words.slice(0, 2).map((word) => Array.from(word)[0]).join("") : Array.from(words[0] || "?").slice(0, 2).join("")).toLocaleUpperCase();
   const clean = initials.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[char]);

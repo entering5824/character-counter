@@ -41,7 +41,7 @@ export function createGameCatalog(gameId = DEFAULT_GAME_ID) {
   return catalog;
 }
 
-export function createCatalogFromRuntime(gameId = DEFAULT_GAME_ID, payload = {}) {
+function createCatalogFromRuntime(gameId = DEFAULT_GAME_ID, payload = {}) {
   const normalizedGameId = normalizeGameId(gameId);
   const config = getGameConfig(normalizedGameId);
   const limited = Array.isArray(payload.limited) ? payload.limited : [];
@@ -91,7 +91,7 @@ export function setRuntimeCharacterCatalog(gameId, payload) {
   return catalog;
 }
 
-export function getEquipment(gameId = DEFAULT_GAME_ID) {
+function getEquipment(gameId = DEFAULT_GAME_ID) {
   return createGameCatalog(gameId).equipment;
 }
 
@@ -103,12 +103,12 @@ export function setCharacterEquipmentMapping(gameId, mapping) {
   );
 }
 
-export function getEquipmentById(gameId, id) {
+function getEquipmentById(gameId, id) {
   if (!id) return null;
   return getEquipment(gameId).find((item) => item.id === id) ?? null;
 }
 
-export function getEquipmentIdFromSettingValue(gameId, value) {
+function getEquipmentIdFromSettingValue(gameId, value) {
   if (!value) return "";
   if (getEquipmentById(gameId, value)) return value;
 
@@ -128,7 +128,7 @@ export function getEquipmentIdFromSettingValue(gameId, value) {
   ))?.id ?? "";
 }
 
-export function getDefaultEquipmentIdForCharacter(gameId, characterName) {
+function getDefaultEquipmentIdForCharacter(gameId, characterName) {
   const mapping = equipmentMappingsByGame.get(normalizeGameId(gameId)) ?? {};
   if (!Object.prototype.hasOwnProperty.call(mapping, characterName)) return "";
   return getEquipmentIdFromSettingValue(gameId, mapping[characterName]);

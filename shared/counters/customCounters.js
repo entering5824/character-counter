@@ -11,7 +11,7 @@ export const normalizeCustomLabel = value => typeof value === 'string' ? value.t
 export const validCustomLabel = label => typeof label === 'string' && /^[A-Z0-9][A-Z0-9 -]{0,9}$/.test(label) && label === label.trim() && !RESERVED.has(label);
 export const customCounterId = key => typeof key === "string" ? KEY.exec(key)?.[1] ?? null : null;
 export const customKey = ({id,label}) => `custom:${id}:${label}`;
-export const customCount = value => Number.isFinite(Number(value)) ? Math.max(0, Math.min(99999, Math.trunc(Number(value)))) : 0;
+const customCount = value => Number.isFinite(Number(value)) ? Math.max(0, Math.min(99999, Math.trunc(Number(value)))) : 0;
 export function readCustomCounters(scores) {
   const rows = [];
   for (const [key,value] of Object.entries(scores ?? {})) {

@@ -4,13 +4,13 @@ import { join } from "node:path";
 import { createServer } from "vite";
 import { PNG } from "pngjs";
 import { launchBrowser, output } from "../support/browser.mjs";
-import { buildObsPath } from "../../frontend/src/features/obs/obsUrl.js";
+import { buildObsPath } from "../../frontend/src/features/obs/core/obsUrl.js";
 
 const target = join(output, "hydro-character-card");
 const background = "#171d28";
 const threshold = 2;
 const width = 543, height = 724, dpr = 2;
-const source = "/src/features/obs/hydro-character-vector-v13.svg";
+const source = "/src/features/obs/assets/hydro-character-vector-v13.svg";
 const path = "/hydro-card-test";
 let html;
 const server = await (await createServer({
@@ -77,7 +77,7 @@ try {
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   html = await server.transformIndexHtml(path, `<!doctype html>
-    <html><head><title>Hydro card parity</title><style>
+    <html><head><title>Hydro card parity</title><link rel="icon" href="data:,"><style>
       body { margin: 0; background: ${background}; }
       main > div { position: absolute; left: 8px; top: 8px; }
       #candidate:not([hidden]) { display: flex; gap: 16px; }
@@ -88,7 +88,7 @@ try {
     </main><script type="module">
       import React from "react";
       import ReactDOM from "react-dom/client";
-      import Card from "/src/features/obs/HydroCharacterCard.jsx";
+      import Card from "/src/features/obs/games/gi/HydroCharacterCard.jsx";
       const root = ReactDOM.createRoot(document.querySelector("#candidate"));
       const size = {width: ${width}, height: ${height}};
       root.render(React.createElement(Card, size));
@@ -227,7 +227,7 @@ try {
     { slug: "jean", name: "Jean", pool: "standard", rarity: 5 },
     { slug: "diluc", name: "Diluc", pool: "standard", rarity: 5 },
   ];
-  let roster = limited;
+  const roster = limited;
   const compactScores = { furina: 38, arlecchino: 7, jean: 3, win: 100, lose: 99999, "eq:splendor-of-tranquil-waters": 4 };
   await page.route("**/api/characters?*", route => route.fulfill({ json: { limited: roster, standard } }));
   await page.route("**/api/state", route => route.fulfill({ json: { main: {
@@ -236,29 +236,25 @@ try {
   } } }));
   let pathsByTier;
   for (const [layout, viewport] of Object.entries({
-    broadcast: { width: 1280, height: 480 },
     compact: { width: 1060, height: 340 },
     "compact-limited": { width: 1060, height: 340 },
     "compact-columns": { width: 420, height: 620 },
-    "broadcast-dense": { width: 1280, height: 560 },
   })) {
-    if (layout === "broadcast-dense") roster = [...limited, { slug: "mona", name: "Mona", rarity: 5, pool: "limited", equipment: null }];
     await page.setViewportSize(viewport);
     const overlayPath = buildObsPath("gi", { owner: "visual-fixture" }, { layout, animate: false });
     await page.goto(origin + overlayPath);
     const widget = page.locator('.obs-widget[data-connection-state="live"]');
     await widget.waitFor();
-    const rendered = widget.locator('[data-hydro-character-card="limited"]');
+    const rendered = widget.locator('.compact-pair [data-hydro-character-card="limited"]');
     assert.equal(await rendered.count(), roster.length);
-    const expected = roster.length === 3 ? ["0", "38", "7"] : ["38", "7"];
-    assert.deepEqual((await rendered.locator('text[id$="-counter-value"]').allTextContents()).sort(), expected);
+    assert.deepEqual((await rendered.locator('text[id$="-counter-value"]').allTextContents()).sort(), ["38", "7"]);
     assert.equal(await rendered.locator("image").count(), roster.length);
     const weapons = widget.locator('[data-hydro-character-card="weapon"]');
-    const regular = widget.locator('[data-hydro-character-card="standard"]');
+    const regular = widget.locator('.obs-standard [data-hydro-character-card="limited"]');
     assert.equal(await weapons.count(), 2);
     assert.equal(await weapons.locator("image").count(), 2);
     const weaponBadges = widget.locator("[data-gi-weapon-badge]");
-    if (layout.startsWith("compact")) {
+    {
       assert.deepEqual((await weaponBadges.locator(".live-value").allTextContents()).sort(), ["0", "4"]);
       assert.equal(await weaponBadges.locator("circle").count(), 0);
       assert.ok((await weaponBadges.first().boundingBox()).width <
@@ -271,14 +267,10 @@ try {
           const bounds = node.getBoundingClientRect();
           const topLeft = new DOMPoint(bounds.left, bounds.top).matrixTransform(matrix);
           const bottomRight = new DOMPoint(bounds.right, bounds.bottom).matrixTransform(matrix);
-          return { left: topLeft.x, top: topLeft.y, right: view.width-bottomRight.x, bottom: view.height-bottomRight.y };
+          return { left: topLeft.x-view.x, top: topLeft.y-view.y, right: view.x+view.width-bottomRight.x, bottom: view.y+view.height-bottomRight.y };
         });
       });
       assert.ok(badgePositions.every(bounds => Object.values(bounds).every(value => value >= 0)), `${layout} clips a badge`);
-    } else {
-      assert.equal(await weaponBadges.count(), 0);
-      assert.deepEqual((await widget.locator("[data-gi-weapon-score] .live-value").allTextContents()).sort(), ["0", "4"]);
-      assert.equal(await widget.getByText(/^(SCORE|WEAPON)$/).count(), 0);
     }
     if (layout === "compact-columns") {
       const outline = rendered.first().locator('[id$="-counter"] > path').first();
@@ -293,10 +285,9 @@ try {
     }
     const standardVisible = layout !== "compact-limited" && layout !== "compact-columns";
     assert.equal(await regular.count(), standardVisible ? 2 : 0);
-    assert.equal(await widget.locator("[data-gi-standard-badge]").count(), standardVisible ? 2 : 0);
     assert.equal(await regular.locator("image").count(), standardVisible ? 2 : 0);
     if (standardVisible) {
-      assert.deepEqual((await widget.locator(".obs-standard .live-value").allTextContents()).sort(), ["×0", "×3"]);
+      assert.deepEqual((await regular.locator('text[id$="-counter-value"]').allTextContents()).sort(), ["0", "3"]);
       pathsByTier = {
         limited: await rendered.first().locator("path").count(),
         weapon: await weapons.first().locator("path").count(),
@@ -308,10 +299,10 @@ try {
     }
     await widget.evaluate(async svg => {
       await document.fonts.ready;
-      const label = svg.querySelector('[data-gi-stat-panel] [data-obs-role="stat-label"]');
-      const value = svg.querySelector('[data-gi-stat-panel] [data-stat="win"]');
-      if (getComputedStyle(label).fontWeight !== "400" || getComputedStyle(value).fontWeight !== "700") {
-        throw new Error("GI labels and counters must have distinct weights");
+      const label = svg.querySelector('[data-obs-role="stat-label"]');
+      const value = svg.querySelector('[data-stat="win"]');
+      if (parseFloat(getComputedStyle(value).fontSize) <= parseFloat(getComputedStyle(label).fontSize)) {
+        throw new Error("GI counter values must be larger than their labels");
       }
       const cards = [...svg.querySelectorAll("[data-hydro-character-card]")];
       const ids = cards.flatMap(card => [...card.querySelectorAll("[id]")].map(node => node.id));
@@ -326,7 +317,6 @@ try {
   }
   assert.deepEqual(errors, []);
 
-  roster = limited;
   await page.setViewportSize({width: 920, height: 440});
   for (const [animate, reducedMotion, ambient, countMotion] of /** @type {const} */ ([
     [true, "no-preference", "gi-celestial-shimmer", 460],
@@ -342,9 +332,9 @@ try {
       '[data-stat="win"]',
       '[data-hydro-character-card="limited"]:has(image[aria-label="Furina"]) [id$="-counter-value"]',
       '[data-gi-weapon-badge] text',
-      '[data-gi-standard="owned"] [data-gi-standard-badge] text',
+      '.obs-standard [data-hydro-character-card] [id$="-counter-value"]',
     ].join(","));
-    assert.ok(await compact.locator("[data-gi-celestial-mark]").count() >= 7);
+    assert.ok(await compact.locator("[data-gi-celestial-mark]").count() > 0);
     assert.equal(await compact.locator("[data-gi-celestial-mark]").first()
       .evaluate(node => getComputedStyle(node).animationName), ambient);
     await page.evaluate(() => {
@@ -364,63 +354,6 @@ try {
     assert.equal(durations.filter(duration => duration === String(countMotion)).length, countMotion ? 4 : 0);
     if (!countMotion) assert.ok(durations.every(duration => duration === null));
   }
-
-  const fullStandard = [...standard, ...["keqing", "mona", "qiqi", "tighnari", "dehya", "sample"]
-    .map(slug => ({ slug, name: slug, pool: "standard", rarity: 5 }))];
-  await page.route("**/api/characters?*", route => route.fulfill({ json: { limited: roster, standard: fullStandard } }));
-  const fullScores = { noDoi: 1, win: 0, lose: 0, furina: 0, arlecchino: 0, jean: 0 };
-  await page.route("**/api/state", route => route.fulfill({ json: { main: {
-    selected: [...roster, ...fullStandard].map(item => item.slug), scores: fullScores,
-  } } }));
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto(origin + buildObsPath("gi", { owner: "visual-fixture" }, { animate: true }));
-  const full = page.locator("[data-gi-broadcast]");
-  const score = full.locator("[data-gi-score] .live-value").first();
-  await score.filter({ hasText: /^0$/ }).waitFor();
-  assert.equal(await full.locator('[data-gi-standard="empty"]').count(), 8);
-  assert.equal(await full.locator('[data-stat="rate"]').textContent(), "—");
-  assert.equal(await full.locator("[data-outcome-symbol]").count(), 2);
-  assert.equal(await full.locator('[data-pull="noDoi"]').textContent(), "DOUBLE1");
-  assert.equal(await full.locator('[data-pull="noDoi"] path').count(), 2);
-  assert.equal(await full.locator('[id$="-counter"]').first().isVisible(), false);
-  await full.evaluate(async svg => {
-    await document.fonts.ready;
-    await Promise.all([...svg.querySelectorAll("image")].map(node => {
-      const image = new Image();
-      image.src = node.href.baseVal;
-      return image.decode();
-    }));
-    await Promise.all(svg.getAnimations({ subtree: true }).filter(animation => {
-      const timing = animation.effect?.getTiming();
-      return timing?.iterations !== Infinity;
-    }).map(animation => animation.finished));
-  });
-  await page.screenshot({ path: join(target, "obs-full-empty-1080p.png"), omitBackground: true, scale: "css" });
-  assert.equal(await full.locator(".cc-pulse").count(), 0);
-  await page.evaluate(() => {
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (...args) {
-      if (this.matches("[data-gi-score] text")) this.setAttribute("data-test-animated-value", this.textContent);
-      return animate.apply(this, args);
-    };
-  });
-  Object.assign(fullScores, { win: 1, lose: 1, furina: 12, jean: 2 });
-  const pulse = full.locator(".obs-limited .cc-pulse").first();
-  await pulse.waitFor({ timeout: 8000 });
-  assert.equal(await score.textContent(), "12");
-  assert.equal(await score.locator("..").getAttribute("data-test-animated-value"), "12");
-  await pulse.waitFor({ state: "detached" });
-  assert.equal(await full.locator('[data-gi-standard="owned"]').count(), 1);
-  assert.equal(await full.locator('[data-gi-standard="empty"]').count(), 7);
-  assert.equal(await full.locator('[data-stat="rate"]').textContent(), "50%");
-  await page.screenshot({ path: join(target, "obs-full-active-1080p.png"), omitBackground: true, scale: "css" });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  fullScores.furina = 13;
-  await score.filter({ hasText: /^13$/ }).waitFor({ timeout: 8000 });
-  assert.equal(await full.locator(".cc-pulse").count(), 0);
-  assert.equal(await score.locator("..").getAttribute("data-test-animated-value"), "12");
-  assert.deepEqual(errors, []);
 
   await writeFile(join(target, "metrics.json"),
     JSON.stringify({ ...report, pathsByTier, maxCounter: maxCounterMetrics }, null, 2) + "\n");

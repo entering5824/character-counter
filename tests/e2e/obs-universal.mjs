@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { build, launchBrowser } from "../support/browser.mjs";
 import { preview } from "vite";
-import { buildObsPath } from "../../frontend/src/features/obs/obsUrl.js";
+import { PNG } from "pngjs";
+import { buildObsPath } from "../../frontend/src/features/obs/core/obsUrl.js";
 
 const scope = { owner: "hxrmtgenter" };
 assert.equal(buildObsPath("ww", scope), "/obs/ww?stats=1&engines=1&owner=hxrmtgenter");
@@ -11,6 +12,10 @@ let browser;
 try {
   browser = await launchBrowser();
   const page = await browser.newPage();
+  const siteAssets = new Set();
+  page.on("request", request => {
+    if (/\/assets\/(SiteTheme|vendor-astryx|vendor-motion)-/.test(request.url())) siteAssets.add(request.url());
+  });
   page.setDefaultTimeout(5000);
   let pulls = { noDoi: 3, noBa: 2 };
   await page.route("**/*", route => {
@@ -34,6 +39,7 @@ try {
         await page.goto(origin + (legacy ? "/en" : "") + path);
         const overlay = page.locator(`html[lang="en"] .obs-page[data-obs-game="${game}"]`);
         await overlay.locator('[data-stat="noDoi"]').filter({ hasText: "3" }).waitFor();
+        assert.equal(siteAssets.size, 0, `Unexpected site dependencies on OBS: ${[...siteAssets]}`);
         const content = await overlay.textContent();
         assert.match(content, /DOUBLE3TRIPLE2/);
         assert.equal(await page.locator("html").getAttribute("data-obs-animate"), "0");
@@ -62,25 +68,31 @@ try {
       assert.equal(await strip.locator(`[data-stat="${key}"]`).count(), visible ? 1 : 0);
       if (visible) assert.equal(await strip.locator(`[data-stat="${key}"]`).textContent(), String(pulls[key]));
     }
-    assert.equal(await strip.locator(".obs-limited").count(), 1);
+    assert.equal(await strip.locator(".compact-pair .obs-limited").count(), 1);
     assert.equal(await strip.locator('[data-equipment="gear"] .live-value').textContent(), game === "zzz" ? "×7" : "7");
-    const row = await strip.locator(".obs-limited, [data-equipment], .obs-standard").evaluateAll(nodes =>
+    const row = await strip.locator(".obs-roster-row").evaluateAll(nodes =>
       nodes.map(node => node.getBoundingClientRect().toJSON()));
-    assert.equal(row.length, 3);
-    assert.ok(row[2].top > row[0].bottom && row[1].top < row[0].bottom);
+    assert.equal(row.length, 2);
+    // SVG artwork can extend outside its clip, so its bounding box can overlap
+    // another row even when the row origins are correctly ordered.
+    assert.ok(row[1].top > row[0].top);
     assert.equal(await strip.getAttribute("data-game"), game);
     assert.equal(await strip.locator(".compact-pair").count(), 1);
-    assert.equal(await strip.locator(".obs-standard .compact-badge .live-value").textContent(), "×0");
+    const standardValue = game === "gi" ? '[id$="-counter-value"]' : ".live-value";
+    assert.equal(await strip.locator(`.obs-standard ${standardValue}`).textContent(), game === "zzz" ? "×0" : "0");
     assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgba(0, 0, 0, 0)");
     assert.equal(await page.locator("html").getAttribute("data-obs-animate"), "0");
     await page.setViewportSize({ width: 1280, height: 720 });
     const bounds = await strip.locator(".obs-summary").boundingBox();
     assert.ok(bounds && bounds.width > 800 && bounds.height > 65);
+    assert.equal(await strip.locator('.obs-stat-strip').count(), 1);
     // Limited-only must keep the same live statistics and equipment, without a standard row.
     await page.goto(origin + buildObsPath(game, scope, { layout: "compact-limited", animate: false }));
     await strip.locator('[data-stat="rate"]').filter({ hasText: "83%" }).waitFor();
+    assert.equal(await strip.locator('.obs-stat-strip').count(), 0);
+    assert.ok(await strip.locator('.obs-stat-column').count() > 0);
     assert.equal(await strip.locator(".obs-standard").count(), 0);
-    assert.equal(await strip.locator(".obs-limited").count(), 1);
+    assert.equal(await strip.locator(".compact-pair .obs-limited").count(), 1);
     assert.equal(await strip.locator('[data-equipment="gear"] .live-value').textContent(), game === "zzz" ? "×7" : "7");
     assert.equal(await strip.getAttribute("data-roster-count"), "1");
     assert.equal(await strip.locator(".obs-roster-row").count(), 1);
@@ -100,15 +112,24 @@ try {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto(origin + buildObsPath("zzz", scope, { layout: "compact" }));
   await page.locator(".obs-standard").first().waitFor();
-  const rows = await page.locator(".obs-roster-row").evaluateAll(nodes => nodes.map(node => ({
-    count: node.children.length, bounds: node.getBoundingClientRect().toJSON(),
-  })));
+  const rows = await page.locator(".obs-roster-row").evaluateAll(nodes => nodes.map(node => {
+    if (!(node instanceof SVGGraphicsElement)) throw new Error("OBS roster row is not an SVG graphics element");
+    const matrix = node.getScreenCTM();
+    if (!matrix) throw new Error("OBS roster row has no screen transformation matrix");
+    return { count: node.children.length, x: matrix.e, y: matrix.f };
+  }));
   assert.deepEqual(rows.map(row => row.count), [4, 4, 4, 8]);
-  assert.equal(await page.locator(".obs-limited [data-equipment]").count(), 12);
-  rows.forEach(({ bounds }, i) => {
-    assert.ok(bounds.left >= 0 && bounds.right <= 1920 && bounds.bottom <= 1080);
-    assert.ok(!i || bounds.top > rows[i-1].bounds.bottom);
+  assert.equal(await page.locator(".compact-pair [data-equipment]").count(), 12);
+  rows.forEach(({ x, y }, i) => {
+    assert.ok(x >= 0 && x <= 1920 && y >= 0 && y <= 1080, `row ${i}: ${x}, ${y}`);
+    assert.ok(!i || y > rows[i-1].y);
   });
+  // getBoundingClientRect() includes artwork outside SVG clip paths. Check the
+  // composited pixels at the viewport edge instead, where clipping would show.
+  const screenshot = PNG.sync.read(await page.screenshot({ omitBackground: true }));
+  const alpha = (x, y) => screenshot.data[(y * screenshot.width + x) * 4 + 3];
+  for (let x = 0; x < screenshot.width; x++) assert.equal(alpha(x, 0) | alpha(x, screenshot.height - 1), 0, `paint at horizontal edge: ${x}`);
+  for (let y = 0; y < screenshot.height; y++) assert.equal(alpha(0, y) | alpha(screenshot.width - 1, y), 0, `paint at vertical edge: ${y}`);
   await page.unroute("**/api/characters?*");
   await page.unroute("**/api/state");
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -130,29 +151,19 @@ try {
     });
   }, user);
   await page.goto(origin);
-  const path = buildObsPath("ww", scope);
-  assert.equal(await page.locator(".cc-onboarding-url").innerText(), origin + path);
-  assert.equal(await page.locator(".cc-onboarding-panel select").count(), 1);
-  const effects = page.getByLabel("Hiệu ứng OBS");
-  await effects.selectOption("light");
-  assert.equal(await page.locator(".cc-onboarding-url").innerText(), origin + buildObsPath("ww", scope, {animate:"light"}));
-  await page.getByRole("button", { name: "Gọn · Trong suốt" }).click();
-  const compactPath = buildObsPath("ww", scope, { layout: "compact", animate: "light" });
-  assert.equal(await page.locator(".cc-onboarding-link").getAttribute("href"), compactPath);
-  await page.getByRole("button", { name: "Sao chép URL" }).click();
+  const compactPath = buildObsPath("ww", scope, { layout: "compact" });
+  const chooser = page.getByRole("dialog", { name: "Chọn overlay OBS" });
+  await chooser.getByRole("button", { name: /Gọn · Trong suốt/ }).click();
   assert.equal(await page.evaluate(() => /** @type {Window & {copiedUrl?: string}} */ (window).copiedUrl), origin + compactPath);
-  await page.getByRole("button", { name: "Nguyên bản" }).click();
-  await effects.selectOption("full");
-  assert.equal(await page.locator(".cc-onboarding-link").getAttribute("href"), path);
-  await page.getByRole("button", { name: "Sao chép URL" }).click();
-  assert.equal(await page.evaluate(() => /** @type {Window & {copiedUrl?: string}} */ (window).copiedUrl), origin + path);
-  await page.getByRole("button", { name: "Vào trang chủ" }).click();
-  const link = page.locator('.cc-home-admin-menu a[href*="/obs/"]:not([href*="layout=compact"])');
-  assert.equal(await page.locator('.cc-home-admin-menu a[href*="layout=compact&"]').getAttribute("href"), buildObsPath("ww", scope, { layout: "compact" }));
-  assert.equal(await page.locator('.cc-home-admin-menu a[href*="layout=compact-limited&"]').getAttribute("href"), buildObsPath("ww", scope, { layout: "compact-limited" }));
-  assert.equal(await link.getAttribute("href"), path);
+  await page.locator(".cc-home-secondary-actions > summary").click();
+  const links = page.locator(".cc-home-admin-menu a");
+  assert.deepEqual(await links.evaluateAll(nodes => nodes.map(node => node.getAttribute("href"))), [
+    compactPath,
+    buildObsPath("ww", scope, { layout: "compact-limited" }),
+    buildObsPath("ww", scope, { layout: "compact-columns" }),
+  ]);
   await page.goto(origin + "/?lang=en");
-  assert.equal(await link.getAttribute("href"), path);
+  assert.equal(await page.locator(".cc-home-admin-menu a").first().getAttribute("href"), compactPath);
   console.log("Dashboard OK");
 } finally {
   await browser?.close();

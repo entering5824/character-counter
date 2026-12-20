@@ -3,7 +3,9 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "engines": { "node": ">=20.19.0" },
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
     "dev": "concurrently \"npm:dev:web\" \"npm:dev:api\"",
     "dev:web": "vite --config frontend/vite.config.js",
@@ -35,44 +37,80 @@
     "test:backend": "node --test \"tests/contracts/*.test.mjs\"",
     "test:migrations": "python -m unittest discover -s tests/migrations",
     "test:mongo": "node tests/integration/isolated-start.mjs",
-    "test:e2e": "node tests/e2e/application.mjs",
+    "test:e2e": "node tests/e2e/application.mjs && node tests/e2e/preview-lifecycle.mjs",
     "test:browser": "node tests/e2e/website-language.mjs && node tests/e2e/obs-universal.mjs && node tests/e2e/dashboard-reset.mjs --production",
     "test:smoke": "playwright test --config tests/e2e/playwright.config.mjs",
     "test:visual": "node tests/visual/obs-visual.mjs --production",
     "test:fidelity": "node tests/visual/obs-fidelity.mjs",
     "test": "npm run test:architecture && npm run test:rebuild && npm run test:backend && npm run lint && npm run typecheck && npm run build",
-    "check": "npm test && npm run build:rebuild-web && npm run test:e2e && npm run test:browser && npm run test:smoke"
+    "check": "npm test && npm run build:rebuild-web && npm run test:e2e && npm run test:browser && npm run test:smoke",
+    "storybook": "storybook dev -p 6006 --no-open",
+    "build:storybook": "storybook build -o node_modules/.cache/obs-storybook",
+    "quality:unused": "knip --reporter compact",
+    "quality:deps": "depcruise --config config/dependencies.cjs frontend/src/features/obs",
+    "quality:css": "stylelint \"frontend/src/features/obs/styles/**/*.css\"",
+    "quality:duplicates": "jscpd frontend/src/features/obs --min-lines 10 --format javascript,jsx,css --reporters console",
+    "quality:size": "size-limit",
+    "quality:svg": "svgo --config config/svgo.mjs -i frontend/src/features/obs/assets/hydro-character-vector-v13.svg -o node_modules/.cache/obs-v13.svg",
+    "test:matrix": "node tests/visual/obs-matrix.mjs"
   },
   "dependencies": {
-    "@astryxdesign/core": "^0.1.3",
-    "@astryxdesign/theme-gothic": "^0.1.3",
-    "dotenv": "^17.2.3",
+    "@astryxdesign/core": "^0.7.30",
+    "@astryxdesign/theme-gothic": "^0.7.30",
+    "dotenv": "^18.0.10",
     "express": "^5.1.0",
     "lucide-react": "^1.23.0",
     "mongodb": "^7.10.0",
-    "motion": "^12.42.2",
+    "motion": "^15.0.3",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.13.1",
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.1",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.61.1",
-    "@tailwindcss/vite": "^4.2.1",
+    "@size-limit/file": "^14.3.0",
+    "@storybook/react-vite": "^11.0.7",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^22.20.8",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react": "^5.1.1",
-    "concurrently": "^9.2.1",
-    "eslint": "^9.39.1",
+    "@typescript/typescript6": "^6.0.2",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "dependency-cruiser": "^18.9.1",
+    "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.0.1",
-    "eslint-plugin-react-refresh": "^0.4.24",
-    "globals": "^16.5.0",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "jscpd": "^5.4.4",
+    "knip": "^6.57.0",
     "playwright": "^1.61.1",
     "pngjs": "^7.0.0",
+    "size-limit": "^14.3.0",
+    "storybook": "^11.0.7",
+    "stylelint": "^17.16.0",
+    "svgo": "^4.1.0",
     "tailwindcss": "^4.2.1",
-    "typescript": "^5.9.3",
-    "vite": "^7.3.1"
-  }
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  },
+  "overrides": {
+    "svgo": {
+      "css-what": "8.1.0"
+    }
+  },
+  "size-limit": [
+    {
+      "path": "dist/assets/*.js",
+      "limit": "390 kB",
+      "gzip": true
+    },
+    {
+      "path": "dist/assets/*.css",
+      "limit": "100 kB",
+      "gzip": true
+    }
+  ]
 }
