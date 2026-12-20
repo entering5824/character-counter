@@ -6,9 +6,5 @@ if (process.platform === "win32") {
   if (usesOnlyLocalResolver) dns.setServers(["8.8.8.8", "1.1.1.1"]);
 }
 
-if (process.env.LEGACY_BACKEND === "1") {
-  await import("../legacy/index.mjs");
-} else {
-  process.env.REBUILD_BACKEND = "1";
-  await import("./start.mjs");
-}
+process.env.REBUILD_BACKEND = "1";
+await import("./start.mjs");

@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { once } from "node:events";
-import { bucket, games } from "../assets/target.mjs";
+import { games } from "../assets/target.mjs";
 import { inspectRecords } from "./integrity.mjs";
 
-export function createOperations(db, inventory, live) {
+export function createOperations(db, inventory, live, bucket) {
   const list = async () => (await Promise.all(games.map(g => inventory.scan(g)))).flatMap(result => result.assets);
   return {
     async report() {
@@ -27,7 +27,7 @@ export function createOperations(db, inventory, live) {
       return { bucket, live, objects: assets?.length ?? null, missing, counts: { users: users.length, scores: scores.length, characters: characters.length }, rows: inspectRecords({ users, characters, scores }) };
     },
     async archive(res, records) {
-      const objects = await list();
+      const objects = await inventory.archiveObjects();
       const manifest = [];
       res.type("application/x-ndjson");
       async function write(value) {

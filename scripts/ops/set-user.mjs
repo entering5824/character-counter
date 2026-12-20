@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
-import { closeDB, getDB } from "../../backend/legacy/db.mjs";
-import { loginSchema } from "../../backend/legacy/validation/auth.schemas.mjs";
+import { closeDB, getDB } from "./config.mjs";
+import { loginSchema } from "../../backend/src/modules/auth/auth.schemas.mjs";
 import { hashPasswordString } from "../../backend/src/modules/auth/passwords.mjs";
 const [, , usernameArg, passwordArg, roleArg = "admin"] = process.argv;
 const role = roleArg === "user" ? "user" : roleArg === "admin" ? "admin" : null;

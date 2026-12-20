@@ -1,5 +1,5 @@
 import { createOperations } from "./modules/management/operations.mjs";
-import { attachWeaponLookup, catalogSource, targetConfig } from "./modules/assets/target.mjs";
+import { attachWeaponLookup, targetConfig } from "./modules/assets/target.mjs";
 import "dotenv/config";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,6 +33,7 @@ const port = Number(process.env.REBUILD_PORT || (integrated ? (process.env.PORT 
 if (!uri || !database || !secret || !Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error("Set REBUILD_MONGODB_URI, REBUILD_MONGODB_DB, REBUILD_SESSION_SECRET and a valid REBUILD_PORT.");
 }
+const target = targetConfig();
 const client = new MongoClient(uri, { serverSelectionTimeoutMS: 8000 });
 await client.connect();
 let server;
@@ -43,14 +44,9 @@ try {
     const missing = ["users", "characters", "scores"].filter((name) => !existing.has(name));
     if (missing.length) throw new Error(`Refusing integrated startup because required collections are missing: ${missing.join(", ")}.`);
   }
-  const storageUrl = (process.env.REBUILD_SUPABASE_URL || (integrated ? process.env.VITE_SUPABASE_URL : "") || "").replace(/\/+$/, "");
-  const storageBucket = process.env.REBUILD_SUPABASE_BUCKET || (integrated ? (process.env.VITE_SUPABASE_BUCKET || "GachaCounter") : "") || "";
-  const target = targetConfig();
   const live = process.env.ASSET_CUTOVER === target.bucket;
   if (live && (!target.url || !target.key)) throw new Error("Storage target is not configured");
-  const legacyBase = process.env.REBUILD_ASSET_BASE_URL || (integrated ? process.env.VITE_ASSET_BASE_URL : "") || (storageUrl && storageBucket ? `${storageUrl}/storage/v1/object/public/${encodeURIComponent(storageBucket)}` : "");
-  const source = catalogSource(target, legacyBase);
-  const assetBaseUrl = live ? { base: target.assetBaseUrl, fallback: "" } : source;
+  const assetBaseUrl = target.url ? { base: target.assetBaseUrl } : "";
   const localOnly = process.env.LOCAL_PREVIEW === "1";
   if (!localOnly) await ensureRuntimeIndexes(db);
   const readModel = createReadModel({ ...createReadRepositories(db), assetBaseUrl });
@@ -63,13 +59,12 @@ try {
     const available = (await assets.scan(game)).assets;
     if (paths.some((path) => !available.some((asset) => asset.kind === "weapon" && asset.ready && asset.storagePath === path))) throw Object.assign(new Error("invalid equipment image"), { status: 400 });
   } });
-  const storageKey = process.env.REBUILD_SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
   const destination = createStorageInventory({ ...target, writable: live, manifestReferences: createManifestReferenceScanner(target) });
   if (typeof assetBaseUrl === "object") {
     attachWeaponLookup(assetBaseUrl, destination);
     void assetBaseUrl.refreshWeapons("gi");
   }
-  const inventory = live || source !== legacyBase ? destination : createStorageInventory({ url: storageUrl, bucket: storageBucket, key: storageKey, assetBaseUrl: legacyBase, manifestReferences: createManifestReferenceScanner({ url: storageUrl, bucket: storageBucket, key: storageKey }) });
+  const inventory = destination;
   const assets = createAssetsService({ inventory, characters: characterRepository, assetBaseUrl });
   const management = createManagementService({ repository: createManagementRepository(db) });
   const accounts = createAccountsService({ repository: createAccountsRepository(db) });
@@ -84,7 +79,7 @@ try {
   const threshold = Number(process.env.REGISTRATION_SPIKE_THRESHOLD || 50);
   if (!Number.isInteger(threshold) || threshold < 1 || threshold > 200) throw new Error("Invalid REGISTRATION_SPIKE_THRESHOLD");
   const registration = { enabled: process.env.REGISTRATION_ENABLED === "1", spikeThreshold: threshold, secret: process.env.TURNSTILE_SECRET_KEY || "", hostnames: (process.env.TURNSTILE_HOSTNAMES || "").split(",").map((value) => value.trim()).filter(Boolean) };
-  const app = createApp({ users: createUsersRepository(db.collection("users")), readModel, counters, adminCatalog, catalogImport, catalogBulk, roster, assets, management, accounts, backup, operations: createOperations(db, destination, live), publicService, sessionSecret: secret, sessionTtlSeconds: Number(process.env.SESSION_TTL_SECONDS || 28800), bodyLimit: process.env.REQUEST_BODY_LIMIT || "2mb", staticRoot, complete: integrated, trustProxy, registration, securityStore, allowLegacyPasswords: process.env.ALLOW_LEGACY_PASSWORDS !== "0", readiness: () => db.command({ ping: 1 }, { timeoutMS: 3000 }) });
+  const app = createApp({ users: createUsersRepository(db.collection("users")), readModel, counters, adminCatalog, catalogImport, catalogBulk, roster, assets, management, accounts, backup, operations: createOperations(db, destination, live, target.bucket), publicService, sessionSecret: secret, sessionTtlSeconds: Number(process.env.SESSION_TTL_SECONDS || 28800), bodyLimit: process.env.REQUEST_BODY_LIMIT || "2mb", staticRoot, complete: integrated, trustProxy, registration, securityStore, readiness: () => db.command({ ping: 1 }, { timeoutMS: 3000 }) });
   const host = integrated && !localOnly ? "0.0.0.0" : "127.0.0.1";
   server = app.listen(port, host, () => console.log(`[rebuild] listening on http://${host}:${port}`));
 } catch (error) {

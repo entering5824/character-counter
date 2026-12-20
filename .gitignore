@@ -49,3 +49,5 @@ __pycache__/
 .backups.local/
 playwright-report/
 test-results/
+
+/*.lcov

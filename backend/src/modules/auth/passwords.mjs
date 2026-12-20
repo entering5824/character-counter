@@ -55,15 +55,3 @@ export async function verifyPassword(password, credential) {
   const actual = await scrypt(password, salt, KEY_LENGTH);
   return timingSafeEqual(actual, expected);
 }
-
-export function verifyLegacyPassword(password, stored) {
-  if (typeof password !== "string" || typeof stored !== "string") return false;
-  const candidate = Buffer.from(password);
-  const expected = Buffer.from(stored);
-  return candidate.length === expected.length && timingSafeEqual(candidate, expected);
-}
-
-export async function verifyUserPassword(password, user) {
-  const credential = user?.credential || decodePasswordHash(user?.password);
-  return credential ? verifyPassword(password, credential) : verifyLegacyPassword(password, user?.password);
-}

@@ -41,7 +41,7 @@ try {
   assert.deepEqual(await db.collection("scores").findOne(),score);
   await db.collection("app_meta").insertOne({fixture:true});
   const plan = join(dir,"plan.json");
-  const run = mode => execFileSync(process.execPath,["scripts/migrations/migrate-minimal.mjs","cleanup",plan,mode],{env,windowsHide:true});
+  const run = mode => execFileSync(process.execPath,["scripts/ops/cleanup-collections.mjs","cleanup",plan,mode],{env,windowsHide:true});
   run("dry-run");
   env.CONFIRM_DATABASE=dbName;
   env.APPROVED_PLAN_SHA256=createHash("sha256").update(await readFile(plan)).digest("hex");

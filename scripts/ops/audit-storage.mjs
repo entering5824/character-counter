@@ -1,20 +1,18 @@
 import 'dotenv/config';
 import { MongoClient } from 'mongodb';
-import { getConfig } from '../../backend/legacy/config.mjs';
-import { assetPrefix } from '../../backend/legacy/assets.config.mjs';
-import { listStorageFiles, listStorageObjects, listStorageTreeFiles } from '../../backend/legacy/services/storage-list.mjs';
+import { getConfig } from './config.mjs';
+import { listStorageTreeFiles } from '../../backend/src/modules/assets/storage-list.mjs';
 
-// Read-only report. The proposed paths are not created and nothing is moved.
 const config = getConfig();
 if (!config.mongodbUri || !config.supabaseUrl || !config.supabaseServiceRoleKey) throw new Error('MongoDB and Supabase configuration are required');
 const client = new MongoClient(config.mongodbUri, { serverSelectionTimeoutMS: 15000 });
-const games = ['gi', 'hsr', 'ww', 'zzz'];
 const auth = { apikey: config.supabaseServiceRoleKey, ...(!config.supabaseServiceRoleKey.startsWith('sb_secret_') ? { Authorization: `Bearer ${config.supabaseServiceRoleKey}` } : {}) };
 try {
   await client.connect();
   const docs = await client.db(config.databaseName).collection('characters').find({}, { projection: { game: 1, imagePath: 1, 'signatureWeapon.imagePath': 1 } }).toArray();
-  const groups = await Promise.all(games.flatMap((game) => ['character', 'weapon'].map(async (kind) => ({ game, kind, files: await listStorageObjects(config, assetPrefix(game, kind)) }))));
-  const objects = groups.flatMap(({ game, kind, files }) => files.map((file) => ({ from: file.storagePath, to: `images/${game}/${kind === 'weapon' ? 'weapons' : 'characters'}/${file.name}`, game, kind, size: file.metadata?.size ?? null, characterReferences: 0, manifests: [] })));
+  const objects = (await listStorageTreeFiles(config, '')).map(({ storagePath }) => ({
+    from: storagePath, characterReferences: 0, manifests: [],
+  }));
   const byPath = new Map(objects.map((item) => [item.from, item]));
   const missing = new Set();
   for (const doc of docs) for (const path of [doc.imagePath, doc.signatureWeapon?.imagePath]) {
@@ -40,17 +38,17 @@ try {
   }
   for (const file of manifests) {
     const path = file.storagePath.split('/').map(encodeURIComponent).join('/');
-    const response = await fetch(`${config.supabaseUrl}/storage/v1/object/authenticated/${encodeURIComponent(config.supabaseBucket)}/${path}`, { headers: auth, signal: AbortSignal.timeout(20000) });
+    const response = await fetch(`${config.supabaseUrl}/storage/v1/object/authenticated/${encodeURIComponent(config.supabaseBucket)}/${path}`, { headers: auth, redirect: 'error', signal: AbortSignal.timeout(20000) });
     if (!response.ok) throw new Error(`Cannot read manifest ${file.storagePath}: HTTP ${response.status}`);
     const seen = new Set();
     walk(await response.json(), seen);
     for (const key of seen) byPath.get(key).manifests.push(file.storagePath);
     manifestSummary.push({ path: file.storagePath, referencedImages: seen.size });
   }
-  const targets = new Set();
-  const collisions = [];
-  for (const object of objects) { if (targets.has(object.to)) collisions.push(object.to); targets.add(object.to); }
-  const destinationLists = await Promise.all(games.flatMap((game) => ['characters', 'weapons'].map((kind) => listStorageFiles(config, `images/${game}/${kind}`))));
-  const existingDestinations = destinationLists.flat().map((item) => item.storagePath).filter((path) => targets.has(path));
-  console.log(JSON.stringify({ generatedAt: new Date().toISOString(), mode: 'read-only', scope: 'Character and weapon images from the configured bucket; external consumers and other folders are not assessed.', summary: { images: objects.length, referencedByCharacters: objects.filter((item) => item.characterReferences).length, referencedByManifests: objects.filter((item) => item.manifests.length).length, missingReferences: missing.size, proposedTargetCollisions: collisions.length, existingDestinations: existingDestinations.length }, manifests: manifestSummary, missingReferences: [...missing], collisions, existingDestinations, objects }, null, 2));
+  console.log(JSON.stringify({
+    bucket: config.supabaseBucket, objects: objects.length, documents: docs.length,
+    referenced: objects.filter(item => item.characterReferences).length,
+    manifests: manifestSummary, missingReferences: [...missing],
+  }, null, 2));
+  if (missing.size) process.exitCode = 1;
 } finally { await client.close(); }

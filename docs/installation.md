@@ -27,7 +27,8 @@ Generate a random session secret locally:
 node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 ```
 
-For optional image storage, consult the [Render configuration](../render.yaml) and [asset target configuration](../backend/src/modules/assets/target.mjs). Public image settings include `VITE_ASSET_BASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_BUCKET`. The current destination uses `SUPABASE_URL`, `SUPABASE_BUCKET=gachaCharacterCounter`, and server-only `SUPABASE_SECRET_KEY`. Never place a secret in a `VITE_` variable or enable a storage cutover without reviewing the migration and backups.
+For optional image storage, consult the [Render configuration](../render.yaml) and [asset target configuration](../backend/src/modules/assets/target.mjs). Use SUPABASE_URL, SUPABASE_BUCKET=gachaCharacterCounter and the server-only SUPABASE_SECRET_KEY. See [backup and staging](recovery.md) for isolated drills.
+
 
 ## MongoDB and first account
 

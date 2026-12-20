@@ -1,11 +1,11 @@
 function fail(status, message) { throw Object.assign(new Error(message), { status }); }
-async function listStorageEntries(config, prefix) {
-  if (!config.supabaseUrl || !config.supabaseServiceRoleKey) fail(503, 'Storage sync requires SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY');
+async function listStorageEntries(config, prefix, fetcher) {
+  if (!config.supabaseUrl || !config.supabaseServiceRoleKey) fail(503, 'Storage sync requires SUPABASE_SECRET_KEY');
   const key = config.supabaseServiceRoleKey;
   const output = [];
   for (let offset = 0; ; offset += 1000) {
-    const response = await fetch(`${config.supabaseUrl}/storage/v1/object/list/${encodeURIComponent(config.supabaseBucket)}`, {
-      method: 'POST', headers: { apikey: key, ...(!key.startsWith('sb_secret_') ? { Authorization: `Bearer ${key}` } : {}), 'content-type': 'application/json' },
+    const response = await fetcher(`${config.supabaseUrl}/storage/v1/object/list/${encodeURIComponent(config.supabaseBucket)}`, {
+      method: 'POST', redirect: 'error', headers: { apikey: key, ...(!key.startsWith('sb_secret_') ? { Authorization: `Bearer ${key}` } : {}), 'content-type': 'application/json' },
       body: JSON.stringify({ prefix, limit: 1000, offset, sortBy: { column: 'name', order: 'asc' } }), signal: AbortSignal.timeout(20000),
     });
     if (!response.ok) fail(502, `Storage returned HTTP ${response.status}`);
@@ -16,23 +16,15 @@ async function listStorageEntries(config, prefix) {
   }
 }
 
-export async function listStorageFiles(config, prefix) {
-  return (await listStorageEntries(config, prefix)).filter((item) => item.id);
-}
-
-export async function listStorageTreeFiles(config, prefix) {
+export async function listStorageTreeFiles(config, prefix, fetcher = fetch) {
   const files = [];
   const pending = [prefix];
   while (pending.length) {
-    const entries = await listStorageEntries(config, pending.pop());
+    const entries = await listStorageEntries(config, pending.pop(), fetcher);
     for (const entry of entries) {
       if (entry.id) files.push(entry);
       else pending.push(entry.storagePath);
     }
   }
   return files;
-}
-
-export async function listStorageObjects(config, prefix) {
-  return (await listStorageFiles(config, prefix)).filter((x) => /\.(avif|gif|jpe?g|png|webp)$/i.test(x.name));
 }

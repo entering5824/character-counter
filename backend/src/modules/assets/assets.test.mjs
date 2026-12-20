@@ -40,12 +40,12 @@ test("inventory lists only image files within the requested game and fails close
     const { prefix } = JSON.parse(options.body); prefixes.push(prefix);
     return Response.json([{ id: "file", name: "one image.webp", metadata: { size: 12 } }, { id: null, name: "directory" }, { id: "bad", name: "../outside.png" }, { id: "text", name: "note.txt" }]);
   };
-  const inventory = createStorageInventory({ url: "https://example.test", bucket: "bucket", key: "key", fetcher });
+  const inventory = createStorageInventory({ url: "https://example.test", bucket: "gachaCharacterCounter", key: "key", fetcher });
   const result = await inventory.scan("gi");
-  assert.deepEqual(prefixes, ["assets/games/genshin-impact/characters", "assets/games/genshin-impact/weapons"]);
-  assert.equal(result.assets.length, 2);
+  assert.deepEqual(prefixes, ["gi/characters", "gi/equipment", "gi/weapons"]);
+  assert.equal(result.assets.length, 3);
   assert.match(result.assets[0].url, /one%20image\.webp$/);
-  const invalid = createStorageInventory({ url: "https://example.test", bucket: "bucket", key: "key", fetcher: async () => Response.json({ error: "bad" }) });
+  const invalid = createStorageInventory({ url: "https://example.test", bucket: "gachaCharacterCounter", key: "key", fetcher: async () => Response.json({ error: "bad" }) });
   await assert.rejects(invalid.scan("gi"), { status: 502 });
   await assert.rejects(createStorageInventory({}).scan("gi"), { status: 503 });
 });
@@ -111,4 +111,30 @@ test("target assets use lowercase game folders and refuse legacy writes", async 
   assert.equal(targetConfig({}).bucket,"gachaCharacterCounter");
   const legacy = createStorageInventory({ url:"https://example.test",bucket:"GachaCounter",key:"fixture",writable:true,fetcher:()=>assert.fail("must not call Storage") });
   for (const operation of ["upload","remove","replace"]) await assert.rejects(legacy[operation]("gi",{}), {status:403});
+});
+
+test("staging rejects production storage and database overrides", async () => {
+  const { targetConfig, stagingBucket } = await import("./target.mjs");
+  const env = { APP_ENV: "staging", MONGODB_DB: "GachaCounter_staging", SUPABASE_BUCKET: stagingBucket };
+  assert.equal(targetConfig(env).bucket, stagingBucket);
+  assert.throws(() => targetConfig({ ...env, REBUILD_MONGODB_DB: "GachaCounter" }));
+  assert.throws(() => targetConfig({ ...env, SUPABASE_BUCKET: "gachaCharacterCounter" }));
+  assert.throws(() => targetConfig({ SUPABASE_BUCKET: stagingBucket }));
+});
+
+test("archive includes nested objects outside the active catalog and preserves case", async () => {
+  const inventory = createStorageInventory({
+    url: "https://example.test", bucket: "gachaCharacterCounter", key: "fixture",
+    fetcher: async (url, request) => {
+      if (request.method === "POST") return Response.json(JSON.parse(request.body).prefix
+        ? [{ id: "1", name: "Mixed Case.webp", metadata: { size: 3 } }]
+        : [{ id: null, name: "assets" }]);
+      assert.ok(url.endsWith("/assets/Mixed%20Case.webp"));
+      return new Response("abc");
+    },
+  });
+  const objects = await inventory.archiveObjects();
+  assert.deepEqual(objects, [{ storagePath: "assets/Mixed Case.webp", size: 3 }]);
+  assert.equal((await inventory.download(objects[0].storagePath)).toString(), "abc");
+  await assert.rejects(inventory.download("../unexpected"), { status: 400 });
 });

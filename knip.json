@@ -6,16 +6,14 @@
     "scripts/**/*.mjs",
     "tests/**/*.mjs",
     "stories/*.stories.jsx",
-    "frontend/src/**/*.test.mjs",
-    "backend/legacy/index.mjs"
+    "frontend/src/**/*.test.mjs"
   ],
   "project": [
     "frontend/src/**/*.{js,jsx,mjs}",
     "backend/src/**/*.mjs",
     "shared/**/*.js",
     "scripts/**/*.mjs",
-    "tests/**/*.mjs",
-    "backend/legacy/**/*.mjs"
+    "tests/**/*.mjs"
   ],
   "paths": {
     "@/*": [

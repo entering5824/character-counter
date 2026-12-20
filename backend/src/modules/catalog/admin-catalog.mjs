@@ -28,7 +28,7 @@ export function parseInput(input) {
 }
 const conflict = (message) => Object.assign(new Error(message), { status: 409 });
 
-export function createAdminCatalog({ repository, assetBaseUrl = "" }) {
+export function createAdminCatalog({ repository, assetBaseUrl = /** @type {import("../read/read-model.mjs").AssetSource} */ ("") }) {
   return {
     async create(payload) {
       const input = parseInput(payload);

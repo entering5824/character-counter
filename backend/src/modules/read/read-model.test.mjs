@@ -1,10 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createCharactersService, serializeCharacter } from "../../../legacy/services/characters.service.mjs";
-import { createRollPoolsService } from "../../../legacy/services/roll-pools.service.mjs";
-import { serializeScore } from "../../../legacy/services/scores.service.mjs";
-import { getConfig } from "../../../legacy/config.mjs";
-import { characterView, createReadModel, scoreView } from "./read-model.mjs";
+import { createReadModel } from "./read-model.mjs";
 import { createSessionCodec } from "../auth/sessions.mjs";
 import { createApp } from "../../app.mjs";
 
@@ -27,19 +23,13 @@ const scores = { find: async (userId, game, counterId) => userId === owner._id &
 const users = { findByUsername: async (name) => [owner, other].find((user) => user.username === name) || null };
 
 test("read models match the existing catalog, score, and roster contracts", async () => {
-  const config = getConfig();
-  const base = config.assetBaseUrl || (config.supabaseUrl ? `${config.supabaseUrl}/storage/v1/object/public/${config.supabaseBucket}` : "");
-  const repository = { findCatalog: readCharacters.findCatalog, findAllByGame: readCharacters.findAll };
-  const legacyCharacters = createCharactersService(repository);
-  const legacyPools = createRollPoolsService(repository);
-  const model = createReadModel({ characters: readCharacters, scores, assetBaseUrl: base });
-  for (const doc of characters) assert.deepEqual(characterView(doc, base), serializeCharacter(doc));
-  assert.deepEqual(scoreView(score, ["two", "one"]), serializeScore(score, ["two", "one"]));
-  assert.deepEqual(scoreView(null, []), serializeScore(null, []));
-  assert.deepEqual(await model.catalog("genshin-impact"), await legacyCharacters.catalog("genshin-impact"));
-  const [pool, mapping, actual] = await Promise.all([legacyPools.get("gi"), legacyCharacters.equipmentMapping("gi"), model.state({ owner, game: "gi", counterId: "default", authenticated: false })]);
-  const main = serializeScore(score, pool.selected);
-  assert.deepEqual(actual, { authenticated: false, owner: "alice", poolOwner: pool.updatedBy, main: { ...main, sharedPool: true, poolRevision: pool.revision, poolUpdatedAt: pool.updatedAt, characterEquipment: mapping.mapping, characterWEngines: mapping.mapping, equipmentRevision: mapping.revision, equipmentUpdatedAt: mapping.updatedAt }, count: { win: 7, lose: 2, x2: 1, x3: 0, text: "" } });
+  const model = createReadModel({ characters: readCharacters, scores, assetBaseUrl: "https://example.org" });
+  assert.deepEqual(await model.catalog("genshin-impact"), await model.catalog("gi"));
+  const actual = await model.state({ owner, game: "gi", counterId: "default", authenticated: false });
+  assert.equal(actual.owner, "alice");
+  assert.equal(actual.main.sharedPool, true);
+  assert.deepEqual(actual.main.characterEquipment, actual.main.characterWEngines);
+  assert.deepEqual(actual.count, { win: 7, lose: 2, x2: 1, x3: 0, text: "" });
 });
 
 test("only the signed-in owner receives mutation acknowledgements for offline replay", async () => {

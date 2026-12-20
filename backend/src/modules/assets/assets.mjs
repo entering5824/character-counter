@@ -1,7 +1,7 @@
+import { listStorageTreeFiles } from "./storage-list.mjs";
 import { canonicalGame, characterView } from "../read/read-model.mjs";
-import { bucket as targetBucket, objectPath } from "./target.mjs";
+import { bucket as targetBucket, stagingBucket, objectPath } from "./target.mjs";
 
-const FOLDERS = { gi: ["genshin-impact", "weapons"], hsr: ["honkai-star-rail", "light-cones"], ww: ["wuthering-waves", "weapons"], zzz: ["zzz", "w-engines"] };
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 function gameId(value) { const game = canonicalGame(value); if (!game) fail(400, "invalid game"); return game; }
 function imageBytes(payload) {
@@ -18,7 +18,7 @@ function imageBytes(payload) {
 
 /** @param {{url?: string, bucket?: string, key?: string, assetBaseUrl?: string, fetcher?: typeof fetch, writable?: boolean, manifestReferences?: ((path: string) => Promise<unknown[]>) & {index?: (paths: string[]) => Promise<object>} }} options */
 export function createStorageInventory({ url, bucket, key, assetBaseUrl, fetcher = fetch, writable = false, manifestReferences = async () => [] }) {
-  const target = bucket === targetBucket;
+  const target = bucket === targetBucket || bucket === stagingBucket;
   function checkWrite() {
     if (!target || !writable) fail(403, "Storage is read-only");
   }
@@ -36,7 +36,7 @@ export function createStorageInventory({ url, bucket, key, assetBaseUrl, fetcher
       if (!Array.isArray(page)) fail(502, "Invalid Storage listing");
       for (const item of page) {
         if (!item?.id || typeof item.name !== "string" || item.name.includes("/") || item.name.includes("\\") || item.name === "." || item.name === ".." || !/\.(avif|gif|jpe?g|png|webp)$/i.test(item.name)) continue;
-        entries.push({ storagePath: `${prefix}/${item.name}`, size: Number(item.metadata?.size || 0), ready: target ? Number(item.metadata?.size) > 0 : Number(item.metadata?.size) !== 0 });
+        entries.push({ storagePath: `${prefix}/${item.name}`, size: Number(item.metadata?.size || 0), ready: Number(item.metadata?.size) > 0 });
       }
       if (page.length < 1000) return entries;
       if (offset >= 99000) fail(502, "Storage listing exceeds limit");
@@ -85,21 +85,30 @@ export function createStorageInventory({ url, bucket, key, assetBaseUrl, fetcher
       if (!response.ok) fail(502, `Storage delete failed (HTTP ${response.status})`);
       return { deleted: storagePath };
     },
+    async archiveObjects() {
+      if (!target || !url || !key) fail(503, "Storage is not configured");
+      const files = await listStorageTreeFiles({ supabaseUrl: url, supabaseBucket: bucket, supabaseServiceRoleKey: key }, "", fetcher);
+      return files.map(item => ({ storagePath: item.storagePath, size: Number(item.metadata?.size) }));
+    },
     async download(path) {
-      if (!target || !/^(?:(gi|hsr|ww|zzz)\/(characters|equipment)|gi\/weapons)\/[a-z0-9-]+\.(png|webp|gif|avif|jpe?g)$/.test(path)) fail(400, "Invalid object");
-      const response = await fetcher(url + "/storage/v1/object/authenticated/" + bucket + "/" + path, { headers: { apikey: key }, redirect: "error", signal: AbortSignal.timeout(30000) });
+      if (!target || typeof path !== "string" || path.includes("\\") || path.split("/").some(p => !p || p === "." || p === "..")) fail(400, "Invalid object");
+      const encoded = path.split("/").map(encodeURIComponent).join("/");
+      const response = await fetcher(url + "/storage/v1/object/authenticated/" + bucket + "/" + encoded, {
+        headers: { apikey: key, ...(!key.startsWith("sb_secret_") ? { Authorization: "Bearer " + key } : {}) },
+        redirect: "error", signal: AbortSignal.timeout(30000),
+      });
       if (!response.ok) fail(502, "Download failed");
       return Buffer.from(await response.arrayBuffer());
     },
     async scan(value, { checkManifests = true } = {}) {
       const game = gameId(value);
       if (!url || !bucket || !key) fail(503, "Storage is not configured");
-      const [folder, weaponFolder] = target ? [game, "equipment"] : FOLDERS[game];
+      if (!target) fail(403, "Unexpected Storage bucket");
       const base = (assetBaseUrl || `${url.replace(/\/+$/, "")}/storage/v1/object/public/${encodeURIComponent(bucket)}`).replace(/\/+$/, "");
-      const folders = [["character", "characters"], ["weapon", weaponFolder]];
-      if (target && game === "gi") folders.push(["weapon", "weapons"]);
+      const folders = [["character", "characters"], ["weapon", "equipment"]];
+      if (game === "gi") folders.push(["weapon", "weapons"]);
       const groups = await Promise.all(folders.map(async ([kind, path]) => {
-        const prefix = target ? game + "/" + path : `assets/games/${folder}/${path}`;
+        const prefix = game + "/" + path;
         return (await list(prefix)).map((item) => ({ ...item, kind, url: item.ready ? `${base}/${item.storagePath.split("/").map(encodeURIComponent).join("/")}` : null }));
       }));
       const assets = groups.flat();
@@ -109,7 +118,7 @@ export function createStorageInventory({ url, bucket, key, assetBaseUrl, fetcher
   };
 }
 
-export function createAssetsService({ inventory, characters, assetBaseUrl = "" }) {
+export function createAssetsService({ inventory, characters, assetBaseUrl = /** @type {import("../read/read-model.mjs").AssetSource} */ ("") }) {
   return {
     async scan(game) {
       const canonical = gameId(game);
@@ -121,7 +130,7 @@ export function createAssetsService({ inventory, characters, assetBaseUrl = "" }
         const referenced = new Map();
         for (const character of charactersInGame) for (const [kind, storagePath] of [["character", character.imagePath], ["weapon", character.signatureWeapon?.imagePath]]) {
           if (!storagePath) continue;
-          const url = characterView({ _id: "", imagePath: storagePath }, assetBaseUrl).image;
+          const url = characterView({ _id: "", imagePath: storagePath }, typeof assetBaseUrl === "string" ? assetBaseUrl : assetBaseUrl.base).image;
           if (url) referenced.set(storagePath, { kind, storagePath, url, ready: true, manifestChecked: false, manifestReferences: [] });
         }
         result = { game: canonical, assets: [...referenced.values()], readOnly: true, inventoryMode: "references" };

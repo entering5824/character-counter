@@ -1,8 +1,8 @@
 import 'dotenv/config';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { getConfig } from '../../backend/legacy/config.mjs';
-import { listStorageTreeFiles } from '../../backend/legacy/services/storage-list.mjs';
+import { getConfig } from '../ops/config.mjs';
+import { listStorageTreeFiles } from '../../backend/src/modules/assets/storage-list.mjs';
 import { inventoryChanges, sha256 } from './lib/storage-backup.mjs';
 
 const config = getConfig();
@@ -31,7 +31,7 @@ await Promise.all(Array.from({ length: 6 }, async () => {
     let lastError;
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        const response = await fetch(url, { headers, signal: AbortSignal.timeout(30000) });
+        const response = await fetch(url, { headers, redirect: 'error', signal: AbortSignal.timeout(30000) });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const bytes = Buffer.from(await response.arrayBuffer());
         if (entry.expectedSize != null && bytes.length !== Number(entry.expectedSize)) throw new Error('Object size changed while reading');

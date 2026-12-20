@@ -33,11 +33,10 @@ export function createApp({
   trustProxy = /** @type {boolean | number | string} */ (false),
   registration = /** @type {any} */ ({}),
   securityStore = undefined,
-  allowLegacyPasswords = true,
 }) {
   const app = express();
   const sessions = createSessionCodec({ secret: sessionSecret, ttlSeconds: sessionTtlSeconds });
-  const auth = createAuthenticationService({ users, issueSession: sessions.issue, serializeUser, allowLegacy: allowLegacyPasswords });
+  const auth = createAuthenticationService({ users, issueSession: sessions.issue, serializeUser });
   const registrationGuard = createRegistrationGuard({ ...registration, store: securityStore || registration.store });
   const loginGuard = securityStore ? createLoginGuard({ store: securityStore }) : (_req, res) => res.status(503).json({ error: "login temporarily unavailable" });
   app.disable("x-powered-by");

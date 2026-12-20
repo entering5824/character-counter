@@ -19,13 +19,5 @@ export function createUsersRepository(collection) {
       );
       return result.matchedCount > 0;
     },
-    upgradeLegacyCredential({ username, expectedPassword, hashedPassword }) {
-      return collection.findOneAndUpdate(
-        { username, password: expectedPassword, credential: { $exists: false }, active: { $ne: false } },
-        { $set: { password: hashedPassword, updatedAt: new Date() } },
-        { returnDocument: "after", includeResultMetadata: false },
-      );
-    },
-
   };
 }

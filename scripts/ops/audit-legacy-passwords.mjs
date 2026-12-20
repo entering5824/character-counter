@@ -12,5 +12,6 @@ try {
     else if (isPasswordHashString(user.password)) counts.versioned++;
     else counts.legacyOrInvalid++;
   }
+  if (counts.legacyOrInvalid || counts.credentialObject) process.exitCode = 1;
   console.log(JSON.stringify({ counts, warning: "Credential objects and malformed records require separate verification; no credentials are printed." }));
 } finally { await client.close(); }

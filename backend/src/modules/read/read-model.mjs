@@ -12,6 +12,9 @@ function publicAssetUrl(base, path, game, folder, slug) {
         const match = base.giWeapons.get(filename) || base.giWeapons.get(slug);
         if (match) return publicAssetUrl(base.base, match);
       }
+      if (game === "gi" && folder === "equipment" && /^gi\/weapons\/[a-z0-9-]+\.(webp|png|jpe?g|avif|gif)$/.test(normalized)) {
+        return publicAssetUrl(base.base, normalized);
+      }
       if (normalized.startsWith(prefix) && /^[a-z0-9-]+\.(webp|png|jpe?g|avif|gif)$/.test(normalized.slice(prefix.length))) {
         return publicAssetUrl(base.base, game === "gi" ? normalized : path);
       }
@@ -19,13 +22,13 @@ function publicAssetUrl(base, path, game, folder, slug) {
         return publicAssetUrl(base.base, prefix + slug.toLowerCase() + ".webp");
       }
     }
-    return publicAssetUrl(base.fallback, path);
+    return null;
   }
   if (!base || !path || path.startsWith("/") || path.includes("\\") || path.split("/").some((part) => part === "." || part === "..")) return null;
   return `${base.replace(/\/+$/, "")}/${path.split("/").map(encodeURIComponent).join("/")}`;
 }
 
-/** @typedef {string | {base: string, fallback?: string, refreshWeapons?: (game: string) => Promise<void>}} AssetSource */
+/** @typedef {string | {base: string, refreshWeapons?: (game: string) => Promise<void>}} AssetSource */
 
 /** @param {import("mongodb").Document} doc @param {AssetSource} [assetBaseUrl] */
 export function characterView(doc, assetBaseUrl = "") {

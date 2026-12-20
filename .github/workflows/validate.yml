@@ -26,7 +26,21 @@ jobs:
         run: npm run lint:files
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run check
+      - run: npm run test:architecture
+      - run: npm run test:unit
+      - run: npm run test:integration
+      - run: npm run test:backend
+      - run: npm run lint && npm run typecheck
+      - run: npm run build && npm run build:rebuild-web
+      - run: npm run test:e2e
+      - run: npm run test:browser
+      - run: npm run test:smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: "*.lcov"
+          if-no-files-found: error
       - run: npm run quality:deps
       - run: npm run quality:css
       - run: npm run quality:size
@@ -36,7 +50,6 @@ jobs:
           STORYBOOK_DISABLE_TELEMETRY: '1'
       - run: npm run test:matrix
       - run: npm audit --audit-level=high
-      - run: python3 -m unittest discover -s tests/migrations
   scan:
     runs-on: ubuntu-latest
     timeout-minutes: 15

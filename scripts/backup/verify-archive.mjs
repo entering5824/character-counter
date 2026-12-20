@@ -3,8 +3,9 @@ import { writeFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
-import { bucket } from "../../backend/src/modules/assets/target.mjs";
+import { targetConfig } from "../../backend/src/modules/assets/target.mjs";
 
+const { bucket } = targetConfig();
 const [, , file, extractRecords] = process.argv;
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
 const entries = [];

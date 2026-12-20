@@ -3,19 +3,16 @@ import assert from "node:assert/strict";
 import { createApp } from "./app.mjs";
 import { createSessionCodec, serializeUser } from "./modules/auth/sessions.mjs";
 import { createAccountsService } from "./modules/management/accounts.mjs";
-import { createSessionToken, serializeUser as serializeLegacyUser, verifySessionToken } from "../legacy/auth.mjs";
+import { hashPasswordString } from "./modules/auth/passwords.mjs";
+
+const fixtureHash = await hashPasswordString("fixture-passphrase");
 
 const secret = "test-session-secret-for-rebuild-only-12345";
 
 function fixture() {
-  let user = { _id: "account-1", username: "alice", role: "user", password: "legacy", active: true, sessionVersion: 0 };
+  const user = { _id: "account-1", username: "alice", role: "user", password: fixtureHash, active: true, sessionVersion: 0 };
   const users = {
     async findByUsername(username) { return user?.username === username ? { ...user } : null; },
-    async upgradeLegacyCredential({ username, expectedPassword, hashedPassword }) {
-      if (user.username !== username || user.password !== expectedPassword || user.credential || user.active === false) return null;
-      user = { ...user, password: hashedPassword };
-      return { ...user };
-    },
     async revokeSessions() { user.sessionVersion += 1; return true; },
   };
   return { users, current: () => user };
@@ -28,22 +25,15 @@ async function withServer(users, callback) {
   finally { await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())); }
 }
 
-test("new sessions and serialized users remain compatible with the existing application", () => {
-  const previousSecret = process.env.SESSION_SECRET;
-  const previousTtl = process.env.SESSION_TTL_SECONDS;
-  process.env.SESSION_SECRET = secret;
-  process.env.SESSION_TTL_SECONDS = "28800";
-  try {
-    const user = { _id: "1", username: "hxrmtgenter", role: "admin", sessionVersion: 2 };
-    const codec = createSessionCodec({ secret, ttlSeconds: 28800 });
-    assert.equal(codec.verify(createSessionToken(user)).sub, user.username);
-    assert.equal(verifySessionToken(codec.issue(user)).sub, user.username);
-    assert.deepEqual(serializeUser(user), serializeLegacyUser(user));
-    assert.equal(codec.verify(`${codec.issue(user)}x`), null);
-  } finally {
-    if (previousSecret === undefined) delete process.env.SESSION_SECRET; else process.env.SESSION_SECRET = previousSecret;
-    if (previousTtl === undefined) delete process.env.SESSION_TTL_SECONDS; else process.env.SESSION_TTL_SECONDS = previousTtl;
-  }
+test("session signatures protect identity and access is limited to active admins", () => {
+  const user = { username: "alice", role: "admin", sessionVersion: 2 };
+  const codec = createSessionCodec({ secret, ttlSeconds: 28800 });
+  const token = codec.issue(user);
+  assert.equal(codec.verify(token).sub, user.username);
+  assert.equal(codec.verify(token + "x"), null);
+  assert.equal(serializeUser(user).privateControl, true);
+  assert.equal(serializeUser({ ...user, active: false }).privateControl, false);
+  assert.equal(serializeUser({ ...user, permissions: [] }).privateControl, false);
 });
 
 test("health reports whether the rebuilt backend is in integrated mode", async () => {
@@ -61,7 +51,7 @@ test("health reports whether the rebuilt backend is in integrated mode", async (
 test("HTTP login, session and logout", async () => {
   const data = fixture();
   await withServer(data.users, async (base) => {
-    const login = await fetch(`${base}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: "alice", password: "legacy" }) });
+    const login = await fetch(`${base}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: "alice", password: "fixture-passphrase" }) });
     assert.equal(login.status, 200);
     const result = await login.json();
     assert.equal(result.user.username, "alice");
@@ -101,10 +91,10 @@ test("public registration creates only ordinary users and rejects reserved or du
   } finally { await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())); }
 });
 
-test("concurrent first logins both succeed after the legacy credential is migrated", async () => {
+test("concurrent logins both succeed with the stored hash", async () => {
   const data = fixture();
   await withServer(data.users, async (base) => {
-    const login = () => fetch(`${base}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: "alice", password: "legacy" }) });
+    const login = () => fetch(`${base}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: "alice", password: "fixture-passphrase" }) });
     const responses = await Promise.all([login(), login()]);
     assert.deepEqual(responses.map((response) => response.status), [200, 200]);
   });

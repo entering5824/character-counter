@@ -1,17 +1,16 @@
 export const bucket = "gachaCharacterCounter";
+export const stagingBucket = bucket + "-staging";
 export const games = ["gi", "hsr", "zzz", "ww"];
 export function targetConfig(env = process.env) {
   const configured = env.SUPABASE_BUCKET?.trim() || bucket;
-  if (configured !== bucket) throw new Error("Unexpected SUPABASE_BUCKET");
+  const staging = env.APP_ENV === "staging";
+  if (staging && ((env.REBUILD_MONGODB_DB || env.MONGODB_DB) !== "GachaCounter_staging" || env.MONGODB_DB !== "GachaCounter_staging")) {
+    throw new Error("Staging requires its own database");
+  }
+  if (configured !== (staging ? stagingBucket : bucket)) throw new Error("Unexpected SUPABASE_BUCKET");
   const url = (env.SUPABASE_URL || "").replace(/\/+$/, "");
   if (url && new URL(url).protocol !== "https:") throw new Error("Invalid Storage endpoint");
   return { url, bucket: configured, key: env.SUPABASE_SECRET_KEY, assetBaseUrl: url + "/storage/v1/object/public/" + encodeURIComponent(configured) };
-}
-
-// Public reads are independent of the flag that enables Storage writes.
-export function catalogSource(target, fallback, env = process.env) {
-  if (!target.url || !env.SUPABASE_BUCKET?.trim()) return fallback;
-  return { base: target.assetBaseUrl, fallback };
 }
 
 export function attachWeaponLookup(source, inventory) {

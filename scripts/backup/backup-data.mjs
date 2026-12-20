@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { BSON, MongoClient } from 'mongodb';
-import { ALLOWED_COLLECTIONS, getConfig } from '../../backend/legacy/config.mjs';
+import { ALLOWED_COLLECTIONS, getConfig } from '../ops/config.mjs';
 import { requireCollections, requireAvailableObjects } from './lib/backup-validation.mjs';
 
 const hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
@@ -61,8 +61,10 @@ try {
     if (hash(bytes) !== entry.sha256 || BSON.EJSON.parse(bytes.toString(), { relaxed: false }).length !== entry.count) throw new Error(`Backup verification failed: ${entry.name}`);
   }
   console.log(JSON.stringify({ stage: 'mongo-verified', collections: manifest.collections.length, documents: manifest.collections.reduce((n, x) => n + x.count, 0), destination }));
-  const base = String(process.env.VITE_ASSET_BASE_URL || '').replace(/\/+$/, '');
-  if (!base) throw new Error('VITE_ASSET_BASE_URL is required for Storage backup');
+  const { supabaseUrl, supabaseBucket, supabaseServiceRoleKey: key } = getConfig();
+  if (!supabaseUrl || !key) throw new Error('Storage credentials required');
+  const base = supabaseUrl + '/storage/v1/object/authenticated/' + encodeURIComponent(supabaseBucket);
+  const headers = { apikey: key, ...(!key.startsWith('sb_secret_') ? { Authorization: 'Bearer ' + key } : {}) };
   let next = 0, completed = 0;
   await Promise.all(Array.from({ length: 8 }, async () => {
     while (next < manifest.objects.length) {
@@ -74,7 +76,8 @@ try {
       }
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
-          const response = await fetch(`${base}/${entry.storagePath}`, { signal: AbortSignal.timeout(20000) });
+          if (entry.storagePath.split('/').some(p => !p || p === '.' || p === '..')) throw new Error('Invalid object path');
+          const response = await fetch(`${base}/${entry.storagePath.split('/').map(encodeURIComponent).join('/')}`, { headers, redirect: "error", signal: AbortSignal.timeout(20000) });
           entry.http = response.status;
           if (!response.ok) { entry.error = 'Object not readable'; break; }
           const bytes = Buffer.from(await response.arrayBuffer());

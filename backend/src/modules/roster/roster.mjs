@@ -8,7 +8,7 @@ export function rosterSnapshot(game, docs) {
   return { game, selected: selectedDocs.map((doc) => doc.slug), limited: selectedDocs.filter((doc) => doc.pool !== "standard").map((doc) => doc.slug), standard: selectedDocs.filter((doc) => doc.pool === "standard").map((doc) => doc.slug), revision: docs.reduce((sum, doc) => sum + Number(doc.revision || 0), 0), updatedBy: latest?.rosterUpdatedBy || null, updatedAt: latest?.rosterUpdatedAt || null };
 }
 
-export function createRosterService({ repository, assetBaseUrl = "", validateEquipmentAssets = undefined }) {
+export function createRosterService({ repository, assetBaseUrl = /** @type {import("../read/read-model.mjs").AssetSource} */ (""), validateEquipmentAssets = undefined }) {
   async function replace(gameValue, selected, actor, expectedRevision, equipmentChanges = {}, settings = false) {
     const game = canonicalGame(gameValue);
     if (!game || !Array.isArray(selected) || selected.length > 1000 || selected.some((slug) => typeof slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) || new Set(selected).size !== selected.length) fail(400, "invalid roster selection");

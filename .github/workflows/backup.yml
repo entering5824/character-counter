@@ -1,0 +1,58 @@
+name: Encrypted backup and restore drill
+on:
+  schedule:
+    - cron: "17 19 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: production-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: backup
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 127.0.0.1:27017:27017
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm ci --omit=dev --ignore-scripts
+          sudo apt-get update -qq
+          sudo apt-get install -y age
+      - name: Back up MongoDB and the full Storage bucket
+        env:
+          MONGODB_URI: ${{ secrets.BACKUP_MONGODB_URI }}
+          MONGODB_DB: GachaCounter
+          SUPABASE_URL: ${{ secrets.BACKUP_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.BACKUP_STORAGE_KEY }}
+          SUPABASE_BUCKET: gachaCharacterCounter
+          RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${MONGODB_URI:?}" "${SUPABASE_URL:?}" "${SUPABASE_SECRET_KEY:?}" "${RECIPIENT:?}"
+          mkdir "$RUNNER_TEMP/snapshot"
+          npm run backup:data -- "$RUNNER_TEMP/snapshot/data"
+          npm run backup:storage -- "$RUNNER_TEMP/snapshot/storage"
+          npm run verify:storage-backup -- "$RUNNER_TEMP/snapshot/storage"
+          tar -C "$RUNNER_TEMP/snapshot" -cf - data storage | age -r "$RECIPIENT" -o "$RUNNER_TEMP/backup.tar.age"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/backup.tar.age
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+      - name: Restore snapshot and verify documents, indexes and referenced images
+        run: npm run restore:drill -- "$RUNNER_TEMP/snapshot/data" 27017

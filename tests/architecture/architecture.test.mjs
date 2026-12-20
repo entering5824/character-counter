@@ -35,7 +35,7 @@ test('entry points and static files exist in new layout', () => {
     assert.ok(exists(at(base, match[1].replace(/^\//, ''))), html);
   }
   for (const legacy of ['frontend/admin.html', 'frontend/src/app/admin-main.jsx', 'frontend/preview/admin.html', 'frontend/preview/admin-main.jsx']) assert.ok(!existsSync(at(legacy)), `${legacy} should be removed`);
-  for (const file of ['frontend/public/sw.js', 'backend/src/bootstrap.mjs', 'backend/src/start.mjs', 'backend/legacy/index.mjs', 'frontend/vite.config.js', 'frontend/preview/vite.config.mjs']) assert.ok(exists(at(file)), file);
+  for (const file of ['frontend/public/sw.js', 'backend/src/bootstrap.mjs', 'backend/src/start.mjs', 'frontend/vite.config.js', 'frontend/preview/vite.config.mjs']) assert.ok(exists(at(file)), file);
   for (const old of ['src', 'rebuild', 'public']) assert.ok(!existsSync(at(old)), old);
   assert.deepEqual(readdirSync(at('server')), ['index.mjs']);
   assert.ok(read(at('server/index.mjs')).includes('import "../backend/src/bootstrap.mjs"'));
@@ -68,16 +68,13 @@ test('relative imports, aliases, declared packages and boundaries', () => {
         const targetGame = target.split(sep).join('/').match(/\/obs\/games\/([^/]+)\//)?.[1];
         if (game && targetGame && game !== targetGame) errors.push(`Cross-game import: ${label}`);
         if (module) edges.push(module);
-        if (['frontend/src', 'backend/src', 'backend/legacy', 'shared'].some(dir => inDir(file, dir)) &&
+        if (['frontend/src', 'backend/src', 'shared'].some(dir => inDir(file, dir)) &&
             !file.endsWith('.test.mjs') && (inDir(target, 'tests') || inDir(target, 'scripts') || target.endsWith('.test.mjs'))) {
           errors.push(`Runtime imports tooling or tests: ${label}`);
         }
         if (inDir(file, 'frontend') && inDir(target, 'backend')) errors.push(`Frontend imports backend: ${label}`);
         if (inDir(file, 'backend') && inDir(target, 'frontend')) errors.push(`Backend imports frontend: ${label}`);
         if (inDir(file, 'backend/src/modules') && inDir(target, 'backend/src/http')) errors.push(`Domain imports HTTP: ${label}`);
-        // Only the runtime selector and parity tests can reach rollback code.
-        if (inDir(file, 'backend/src') && file !== at('backend/src/bootstrap.mjs') &&
-            !file.endsWith('.test.mjs') && inDir(target, 'backend/legacy')) errors.push(`Runtime imports rollback: ${label}`);
         if (inDir(file, 'shared') && !inDir(target, 'shared')) errors.push(`Shared imports app: ${label}`);
       } else if (!spec.startsWith('node:') && !spec.startsWith('/') && !spec.startsWith('http')) {
         const name = spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0];
@@ -93,7 +90,7 @@ test('relative imports, aliases, declared packages and boundaries', () => {
   for (const root of ['server/index.mjs', 'frontend/src/main.jsx', 'frontend/preview/main.jsx']) visit(at(root));
   for (const file of files) {
     if (!file.endsWith('.test.mjs') && !reachable.has(file) &&
-        ['backend/src', 'backend/legacy', 'frontend/src', 'shared'].some(dir => inDir(file, dir))) {
+        ['backend/src', 'frontend/src', 'shared'].some(dir => inDir(file, dir))) {
       errors.push('Unreachable: ' + relative(root, file));
     }
   }
@@ -128,7 +125,7 @@ test('deployment entry points, CLI aliases and overlay assets stay available', (
   for (const name of JSON.parse(read(at('frontend/src/features/obs/assets/illustrations.json')))) {
     assert.ok(exists(at('frontend/public/obs-art', name + '.png')), name);
   }
-  for (const name of ['scripts/verify-archive.mjs', 'scripts/dev/stream-dashboard.html', 'scripts/migrations/migrate-minimal.mjs']) {
+  for (const name of ['scripts/verify-archive.mjs', 'scripts/dev/stream-dashboard.html', 'scripts/ops/cleanup-collections.mjs']) {
     assert.ok(exists(at(name)), name);
   }
 });
