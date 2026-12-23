@@ -62,3 +62,18 @@ test("roster writes require a revision", async () => {
     assert.equal(revision, 3);
   });
 });
+
+test("watchdog separates stream and API degradation from readiness", async () => {
+  let down = true;
+  const app = createApp({ users: {}, sessionSecret: secret, obsStream: { degraded: () => down } });
+  await withServer(app, async base => {
+    const status = () => fetch(base + "/status");
+    assert.deepEqual(await (await status()).json(), { obs: false, api: true });
+    down = false;
+    assert.equal((await status()).status, 200);
+    for (let i = 0; i < 5; i++) assert.equal((await fetch(base + "/api/auth/login", { method: "POST" })).status, 503);
+    assert.equal((await status()).status, 503);
+    assert.deepEqual(await (await status()).json(), { obs: true, api: false });
+    assert.equal((await fetch(base + "/ready")).status, 200);
+  });
+});

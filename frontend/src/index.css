@@ -344,7 +344,7 @@ textarea {
   border-color: var(--cc-border-active);
 }
 
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important;transition-delay:0s!important}}
 
 /* Hide native number input steppers where we provide manual editing UI */
 .no-spinner::-webkit-outer-spin-button,
@@ -755,11 +755,10 @@ textarea {
 
 .cc-auth-layout {
   display: grid;
-  width: min(100%, 1080px);
-  min-height: min(720px, calc(100vh - 64px));
-  grid-template-columns: minmax(0, 1.05fr) minmax(390px, 470px);
-  gap: 22px;
-  align-items: stretch;
+  width: min(100%, 1190px);
+  grid-template-columns: minmax(0, 1fr) minmax(400px, 470px);
+  gap: clamp(26px, 5vw, 72px);
+  align-items: center;
 }
 
 .cc-auth-card--form {
@@ -795,8 +794,8 @@ textarea {
 
 .cc-auth-form-header p {
   margin: 8px 0 0;
-  color: var(--cc-text-secondary);
-  font-size: 13px;
+  color: #d1d9e6;
+  font-size: 15px;
   line-height: 1.65;
 }
 
@@ -823,19 +822,14 @@ textarea {
 
 @media (max-width: 900px) {
   .cc-auth-layout {
-    min-height: 0;
+    width: min(100%, 470px);
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 640px) {
 
-  .cc-auth-shell {
-    place-items: stretch;
-  }
-
   .cc-auth-layout {
-    width: 100%;
     gap: 14px;
   }
 }
@@ -2198,12 +2192,39 @@ body.obs-overlay {
 /* Roster & Assets: table-first workspace with a visual Supabase asset picker. */
 @keyframes cc-pulse { 50% { opacity: .32; transform: scale(.7); } }
 
-/* Login: a single centered card, with room for Vietnamese accents. */
-.cc-auth-layout { width: min(100%, 470px); min-height: 0; grid-template-columns: minmax(0, 1fr); }
+/* Reserve the preview and form while the authentication route loads. */
+.cc-auth-skeleton {
+  height: min(52vw, 570px);
+  border-radius: 18px;
+  background: linear-gradient(#212d3d 0 12%,transparent 12% 18%,#212d3d 18% 55%,transparent 55% 60%,#212d3d 60%);
+}
+.cc-auth-skeleton + .cc-auth-skeleton {
+  height: 600px;
+  border: 30px solid #111925;
+  background: repeating-linear-gradient(#253146 0 44px,#111925 44px 76px);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .cc-auth-skeleton { animation:cc-pulse .85s infinite alternate; }
+}
+@keyframes cc-pulse { to { opacity:.55; } }
 .cc-auth-card--form { padding: clamp(24px, 6vw, 36px) !important; }
 .cc-auth-form-header h1 { font-family: var(--cc-font-body-family); font-size: 32px; line-height: 1.3; letter-spacing: -.025em; }
 .cc-auth-brand { display: block; margin-bottom: 12px; color: var(--cc-game-accent); font-size: 12px; font-weight: 800; letter-spacing: .1em; }
 .cc-auth-form .cc-ui-label { color: #e2e8f0; }
+.cc-login-remember { display: flex; align-items: center; gap: 9px; min-height: 24px; width: fit-content; font-size: 14px; color: #e2e8f0; cursor: pointer; }
+.cc-login-remember input { width: 17px; height: 17px; accent-color: #d6ff42; color-scheme: dark; }
+.cc-login-remember input:focus-visible { outline: 2px solid #d6ff42; outline-offset: 3px; }
+.cc-auth-form :is(#login-error-message, #login-username-error) { color: #ffacb8; font-size: 14px; }
+.cc-auth-form :is(#login-error-message, #login-caps) { margin-top: -6px; line-height: 1.45; }
+#login-caps { color: #ffda89; font-size: 14px; }
+.cc-auth-form .cc-input[aria-invalid="true"] { border-color: #ff96a5; }
+.cc-auth-form .cc-input { border-color: #78869b; }
+.cc-auth-form .cc-input:focus {
+  border-color: #d6ff42;
+  outline: 2px solid #d6ff42;
+  outline-offset: 2px;
+  box-shadow: none;
+}
 .cc-auth-form .cc-input::placeholder { color: #a8b3c4; opacity: 1; }
 .cc-auth-form .cc-ui-password__toggle { bottom: 0; right: 8px; color: var(--cc-game-accent); }
 .cc-auth-form .cc-auth-link { justify-self: center; color: var(--cc-game-accent); }
@@ -2683,3 +2704,20 @@ body.obs-overlay {
 .cc-home-shell .cc-main-counter-card--lose .cc-main-counter-card__icon { background: #ff798b; }
 
 .cc-home-shell .cc-main-total strong.is-zero { color: #a7b0bb; text-shadow: none; }
+
+:is(code, kbd, samp, pre, input[type="url"], .cc-counter-value, .cc-main-total strong) {
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+.cc-home-shell .cc-home-character-card .cc-equipment-slot__name { font-size:12px; letter-spacing:.04em; }
+.cc-home-shell .cc-character-reset:focus-visible { visibility:visible; opacity:1; }
+.cc-home-shell .cc-counter-value:focus-visible,
+.cc-auth-shell :is(a, button, input, select):focus-visible {
+  outline:2px solid #fff;
+  outline-offset:2px;
+}
+@media(pointer:coarse) {
+  .cc-home-shell .cc-character-card .cc-score-stepper.cc-score-stepper--score.cc-counter--compact > .cc-counter-button {
+    min-height:44px;
+    border-radius:14px;
+  }
+}

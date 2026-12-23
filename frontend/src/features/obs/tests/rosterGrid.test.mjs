@@ -2,6 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rosterGrid } from '../shared/rosterGrid.js';
 
+test('equipment layouts use the available height with a side panel', () => {
+  const grid = rosterGrid(6, 745, 417, 12, 480);
+  assert.equal(grid.columns, 2);
+  assert.equal(grid.rows, 3);
+  assert.equal(grid.position(5), 'translate(757 834)');
+});
+
 test('roster preserves reading order and centers the last partial row', () => {
   for (let n = 1; n <= 64; n++) {
     const grid = rosterGrid(n, 240, 150, 8);

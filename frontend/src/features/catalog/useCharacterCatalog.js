@@ -14,9 +14,9 @@ export function useCharacterCatalog(requestedGameId, options = {}) {
     error: null,
   }));
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (background = false) => {
     const request = ++sequence.current;
-    setState((current) => current.gameId === gameId
+    if (!background) setState((current) => current.gameId === gameId
       ? { ...current, loading: true, error: null }
       : { gameId, catalog: createGameCatalog(gameId), loading: true, error: null });
     try {
@@ -32,7 +32,7 @@ export function useCharacterCatalog(requestedGameId, options = {}) {
       return catalog;
     } catch (error) {
       if (request !== sequence.current) return null;
-      setState((current) => ({ ...current, gameId, loading: false, error }));
+      if (!background) setState((current) => ({ ...current, gameId, loading: false, error }));
       throw error;
     }
   }, [gameId, poolType]);

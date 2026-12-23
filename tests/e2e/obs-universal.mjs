@@ -17,6 +17,7 @@ try {
     if (/\/assets\/(SiteTheme|vendor-astryx|vendor-motion)-/.test(request.url())) siteAssets.add(request.url());
   });
   page.setDefaultTimeout(5000);
+  let wins = 5, losses = 1, interrupted = false;
   let pulls = { noDoi: 3, noBa: 2 };
   await page.route("**/*", route => {
     const url = new URL(route.request().url());
@@ -25,12 +26,16 @@ try {
       limited: [{ slug: "sample", name: "Sample", pool: "limited", rarity: 5, equipment: { slug: "gear", name: "Gear" } }],
       standard: [{ slug: "other", name: "Other", pool: "standard", rarity: 5 }],
     } });
-    if (url.pathname === "/api/state") return route.fulfill({ json: {
-      main: { selected: ["sample", "other"], scores: { ...pulls, win: 5, lose: 1, "eq:gear": 7 } },
+    if (url.pathname === "/api/state") return route.fulfill({ json: interrupted ? {} : {
+      main: { selected: ["sample", "other"], scores: { ...pulls, win: wins, lose: losses, "eq:gear": 7 } },
     } });
     if (url.pathname.startsWith("/api/")) return route.fulfill({ json: {} });
     return route.continue();
   });
+  await page.goto(origin + buildObsPath("ww", scope));
+  await page.locator(".obs-page").waitFor();
+  assert.equal(await page.locator("html").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(16, 21, 31)");
+  await page.addInitScript(() => { Object.assign(window, { obsstudio: {} }); });
   for (const game of ["ww", "zzz", "gi", "hsr"]) {
     const layouts = new Map();
     for (const legacy of [false, true]) {
@@ -99,6 +104,59 @@ try {
     pulls = { noDoi: 3, noBa: 2 };
     console.log(game, "OK");
   }
+  // Drive the production polling path without waiting on a remote SSE server.
+  await page.addInitScript(() => {
+    class MockStream extends EventTarget {
+      constructor() {
+        super();
+        window.addEventListener("qa-change", () => this.dispatchEvent(new Event("changed")));
+      }
+      close() {}
+    }
+    Object.assign(window, { EventSource: MockStream });
+  });
+  const refresh = () => page.evaluate(() => { window.dispatchEvent(new Event("qa-change")); });
+  const widget = page.locator("svg.obs-widget");
+  const luck = widget.locator(".obs-luck");
+  for (const game of ["gi", "hsr", "zzz", "ww"]) {
+    wins = 70;
+    losses = 30;
+    await page.goto(origin + buildObsPath(game, scope, {layout:"compact-columns", animate:true}));
+    const rate = widget.locator('[data-stat="rate"]');
+    await rate.filter({hasText:"70%"}).waitFor();
+    assert.equal(await luck.isVisible(), false);
+    await widget.evaluate(node => {
+      node.addEventListener("animationstart", event => {
+        if (event instanceof AnimationEvent && event.animationName.startsWith("luck-")) {
+          node.setAttribute("data-starts", String(Number(node.getAttribute("data-starts")) + 1));
+        }
+      });
+    });
+    for (const next of [71, 72, 70]) {
+      wins = next;
+      losses = 100-next;
+      await refresh();
+      await rate.filter({hasText:next+"%"}).waitFor();
+      await luck.waitFor({state:next>70?"visible":"hidden"});
+      if (next===71) {
+        interrupted = true;
+        await refresh();
+        await page.locator('[data-connection-state="stale"]').waitFor();
+        assert.equal(await luck.isVisible(), true);
+        interrupted = false;
+      }
+    }
+    assert.equal(await widget.getAttribute("data-starts"), "1");
+    wins = 71;
+    losses = 29;
+    await page.reload();
+    await luck.waitFor();
+    wins = losses = 0;
+    await refresh();
+    await luck.waitFor({state:"hidden"});
+    assert.equal(await rate.textContent(), "—");
+    console.log(game, "High Luck OK");
+  }
   const roster = Array.from({ length: 20 }, (_, i) => ({
     slug: "unit-" + i, name: "Unit " + i, rarity: 5, pool: i < 12 ? "limited" : "standard",
     equipment: i < 12 ? { slug: "gear-" + i, name: "Gear " + i } : null,
@@ -138,6 +196,20 @@ try {
     await page.waitForURL(origin + "/obs/zzz?owner=demo&animate=light#preview");
     await page.locator('.obs-page[data-light="true"]').waitFor();
   }
+  let added = false;
+  await page.route("**/api/characters?*", route => route.fulfill({ json: {
+    limited: (added ? ["first", "second"] : ["first"]).map(slug => ({ slug, name: slug, pool: "limited" })),
+    standard: [],
+  } }));
+  await page.route("**/api/state", route => route.fulfill({ json: {
+    main: { selected: added ? ["first", "second"] : ["first"], scores: { win: 1 }, poolRevision: added ? 2 : 1 },
+  } }));
+  await page.goto(origin + "/obs/zzz?owner=demo&animate=0");
+  await page.locator('[data-roster-count="1"]').waitFor();
+  added = true;
+  await page.locator('[data-roster-count="2"]').waitFor({ timeout: 10000 });
+  await page.unroute("**/api/characters?*");
+  await page.unroute("**/api/state");
   await page.goto(origin + "/en/obs/unknown");
   await page.getByText("Unsupported game").waitFor();
   assert.equal(page.url(), origin + "/obs/unknown");
@@ -157,13 +229,29 @@ try {
   assert.equal(await page.evaluate(() => /** @type {Window & {copiedUrl?: string}} */ (window).copiedUrl), origin + compactPath);
   await page.locator(".cc-home-secondary-actions > summary").click();
   const links = page.locator(".cc-home-admin-menu a");
-  assert.deepEqual(await links.evaluateAll(nodes => nodes.map(node => node.getAttribute("href"))), [
-    compactPath,
-    buildObsPath("ww", scope, { layout: "compact-limited" }),
-    buildObsPath("ww", scope, { layout: "compact-columns" }),
-  ]);
+  const menuPaths = (animate, brightPreview) => ["compact", "compact-limited", "compact-columns"]
+    .map(layout => buildObsPath("ww", scope, { layout, animate, brightPreview }));
+  const readLinks = () => links.evaluateAll(nodes => nodes.map(node => node.getAttribute("href")));
+  assert.deepEqual(await readLinks(), menuPaths(true, false));
+  await page.getByRole("checkbox", { name: "Hiệu ứng OBS" }).uncheck();
+  await page.getByRole("checkbox", { name: "Xem thử trên nền sáng" }).check();
+  assert.deepEqual(await readLinks(), menuPaths(false, true));
   await page.goto(origin + "/?lang=en");
-  assert.equal(await page.locator(".cc-home-admin-menu a").first().getAttribute("href"), compactPath);
+  assert.equal(await page.locator(".cc-home-admin-menu a").first().getAttribute("href"), menuPaths(true, false)[0]);
+  let attempts = 0;
+  await page.route("**/api/auth/session", route => ++attempts <= 2
+    ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: { user } }));
+  await page.goto(origin);
+  await page.locator(".cc-home-shell").waitFor({ timeout: 12000 });
+  assert.equal(attempts, 3);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.authUser).token), "mock");
+  await page.route("**/api/auth/session", route => route.fulfill({ status: 401, json: {} }));
+  await page.goto(origin);
+  await page.locator("a.landing-login").waitFor();
+  assert.equal(await page.locator(".cc-home-shell").count(), 0);
+  assert.equal(await page.evaluate(() => localStorage.getItem("authUser")), null);
+  await page.goto(origin + "/account");
+  await page.waitForURL(origin + "/login");
   console.log("Dashboard OK");
 } finally {
   await browser?.close();

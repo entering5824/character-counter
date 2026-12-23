@@ -1,26 +1,17 @@
+import { readStoredUser as getStoredAuth, forgetUser } from "./authStorage.js";
 import { normalizeGameId } from "../lib/games/registry.js";
 import {
   API_REQUEST_TIMEOUT_MS,
   API_RETRYABLE_STATUS,
   API_RETRY_DELAY_MS,
-  AUTH_STORAGE_KEY,
   AUTH_UNAUTHORIZED_EVENT,
 } from "@/shared/config/api.js";
 const inFlightGetRequests = new Map();
 
-function getStoredAuth() {
-  try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
 export function clearRejectedAuth(authorization) {
   const token = getStoredAuth()?.token;
   if (!token || authorization !== `Bearer ${token}`) return;
-  localStorage.removeItem(AUTH_STORAGE_KEY);
+  forgetUser(token);
   window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT));
 }
 

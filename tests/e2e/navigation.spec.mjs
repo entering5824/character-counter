@@ -11,11 +11,11 @@ for (const width of [390, 1366]) {
       if (url.pathname.startsWith("/api/")) return route.fulfill({ json: {} });
       return route.continue();
     });
-    await page.goto("/");
+    await page.goto("/account");
     await expect(page).toHaveURL(/\/login/);
     await expect(page.getByLabel("Tên đăng nhập")).toBeVisible();
     await page.getByRole("combobox", { name: "Language" }).selectOption("en");
-    await page.getByRole("link", { name: "Sign up" }).click();
+    await page.getByRole("link", { name: "Create account" }).click();
     await page.reload();
     await expect(page).toHaveURL(/\/register/);
     await expect(page.getByText("Create account", { exact: true }).first()).toBeVisible();

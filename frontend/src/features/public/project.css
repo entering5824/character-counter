@@ -1,7 +1,12 @@
-.project-links { color:#adb5c9; font-size:12px; line-height:1.55; }
+.project-links { color:#cbd5e1; font-size:14px; line-height:1.55; }
 .project-links nav { display:flex; align-items:baseline; justify-content:center; flex-wrap:wrap; gap:6px 14px; }
 .project-links nav > a, .project-links summary { padding:5px 0; cursor:pointer; }
 .project-links a:hover, .project-links summary:hover { color:white; }
+.project-links :is(a, summary):focus-visible { outline:2px solid #d6ff42; outline-offset:2px; border-radius:4px; }
+@media (max-width: 460px) {
+  .cc-auth-card .project-links nav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); text-align:center; }
+  .cc-auth-card .project-links details[open] { grid-column:1/-1; }
+}
 .project-links details[open] { width:100%; }
 .project-links summary { display:flex; justify-content:center; align-items:center; gap:5px; color:#edc99a; list-style:none; }
 .project-links summary::-webkit-details-marker { display:none; }

@@ -14,7 +14,7 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(error, info) {
     console.error("[error-boundary]", error, info);
-    captureClientException(error, { componentStack: info?.componentStack || "" });
+    captureClientException(error);
   }
 
   render() {

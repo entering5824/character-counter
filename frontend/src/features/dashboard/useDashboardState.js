@@ -8,7 +8,7 @@ import {
 } from "@/shared/lib/games/catalog.js";
 import { readScoreSnapshot, writeScoreSnapshot, scoreSnapshotKey } from "@/shared/lib/scoreSnapshot.js";
 import { useGame } from "@/shared/lib/games/GameContext.jsx";
-import { useAuth } from "@/features/auth/AuthProvider.jsx";
+import { useAuth } from "@/features/auth/authContext.js";
 import { PRIVATE_CAPABILITIES } from "@/shared/lib/privateAccess.js";
 import { DashboardStateContext } from "./DashboardStateContext.js";
 import { normalizeGameId } from "@/shared/lib/games/registry.js";
@@ -314,11 +314,24 @@ export function useScores(requestedGameId) {
 
     flushingRef.current = true;
     const drain = async () => {
+      // Read under the cross-tab lock. Rescan after each snapshot to include
+      // writes appended while the requests were in flight.
+      let pending = [];
+      let index = 0;
       while (activeScopeRef.current === scopeKey) {
         while (hydrationRequestsRef.current.has(scopeKey)) await hydrationRequestsRef.current.get(scopeKey);
         if (activeScopeRef.current !== scopeKey) break;
         let mutation;
-        try { mutation = nextPending(readCounterMutationQueue(queueScope)); }
+        try {
+          while (index < pending.length && missing.has(pending[index].key)) index++;
+          if (index === pending.length) {
+            pending = readCounterMutationQueue(queueScope);
+            index = 0;
+            if (!nextPending(pending)) break;
+            while (missing.has(pending[index].key)) index++;
+          }
+          mutation = pending[index++];
+        }
         catch { setSyncFailure({ scopeKey, status: 0, storage: true }); break; }
         if (!mutation) break;
 

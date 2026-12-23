@@ -1,3 +1,5 @@
+import ResultArt from "../../shared/ResultArt.jsx";
+import { memo } from "react";
 import { Art, ArtWindow, Label, Star } from "../../shared/OverlayParts.jsx";
 
 const gold = "#dec79d";
@@ -10,9 +12,9 @@ const colors = {
   ivory: ["#fff9ed", "#f2e4cc", "#dcbf8e"],
   silver: ["#ffffff", "#e5edf7", "#a8c0d8"],
 };
-const panel = "M32 59H658Q661 79 681 82V350Q661 353 658 373H32Q29 353 9 350V82Q29 79 32 59Z";
+const panel = "M32 59H436L454 41H642L681 80V324L632 373H32L9 350V82Z";
 const badge = "M1 99V25L26 1H138V76L114 99Z";
-const ticks = Array.from({length: 144}, (_, i) => i);
+const ticks = Array.from({length: 72}, (_, i) => i);
 
 function Dial() {
   return <g fill="none" stroke={gold}>
@@ -23,8 +25,8 @@ function Dial() {
     <circle r="136" strokeWidth="2"/>
     <circle r="112" strokeOpacity=".65"/>
     <circle r="106" strokeOpacity=".65"/>
-    {ticks.map(i => <path key={i} transform={`rotate(${i*2.5})`} opacity=".68"
-      d={i%12===0?"M0-167V-106":i%6===0?"M0-151V-136":"M0-142V-137"}/>)}
+    {ticks.map(i => <path key={i} transform={`rotate(${i*5})`} opacity=".68"
+      d={i%6===0?"M0-167V-106":i%3===0?"M0-151V-136":"M0-142V-137"}/>)}
     {[0,90,180,270].map(a => <g key={a} transform={`rotate(${a})`}>
       <path d="M0-182V0M-12-183Q-2-184 0-202Q2-184 12-183Q2-181 0-166Q-2-181-12-183Z" fill="#18172e" strokeWidth="1.7"/>
       <circle cy="-136" r="13"/>
@@ -38,7 +40,9 @@ function Dial() {
   </g>;
 }
 
-export function HsrColumnDefs({id}) {
+export const HsrColumnDefs = memo(HsrColumnDefsView);
+
+function HsrColumnDefsView({id}) {
   return <defs>
     {Object.entries(colors).map(([name, stops]) =>
       <linearGradient key={name} id={id+"-"+name} x2="0" y2="1">
@@ -76,7 +80,7 @@ function Count({id,x,y,value,equipment=false}) {
 }
 
 function LightCone({id,gear,copies}) {
-  return <g data-equipment={gear.id}>
+  return <ResultArt count={copies} data-equipment={gear.id}>
     <g transform="translate(552 203) rotate(7)" stroke={gold} fill="none">
       <path d="M-98-119L-76-141H77L99-119V119L77 141H-76L-98 119Z" fill="#14172e" fillOpacity=".55" strokeWidth="1.6"/>
       <rect x="-92" y="-135" width="184" height="270"/>
@@ -87,15 +91,17 @@ function LightCone({id,gear,copies}) {
     <g transform={gear.image ? "translate(550 203) rotate(20)" : "translate(550 203) rotate(10)"}>
       <rect x="-66" y="-95" width="132" height="190" rx="6" fill="#1a2131" stroke={gold} strokeWidth="2"/>
       <ArtWindow bounds={[-61,-90,122,180]} radius={3}>
-        <Art game="hsr" item={gear} catalogOnly={Boolean(gear.image)} box={[-61,-90,122,180]} fit="xMidYMid slice"/>
+        <Art game="hsr" item={gear} equipment box={[-61,-90,122,180]} fit="xMidYMid slice"/>
       </ArtWindow>
       <rect x="-61" y="-90" width="122" height="180" fill="none" stroke="#fff2cd"/>
     </g>
     <Count id={id} x={525} y={263} value={copies} equipment/>
-  </g>;
+  </ResultArt>;
 }
 
-export function HsrColumnPair({id,item,gear,count,copies}) {
+export const HsrColumnPair = memo(HsrColumnPairView);
+
+function HsrColumnPairView({id,item,gear,count,copies}) {
   // Catalog portraits are cutouts. Keep opaque bundled art inside the inner dial.
   const catalog = Boolean(item.image);
   const portrait = catalog ? [24,26,358,358] : [69,71,268,268];
@@ -104,15 +110,21 @@ export function HsrColumnPair({id,item,gear,count,copies}) {
       <path data-awakened-face="" d={panel} fill={paint(id,"sky")} stroke={gold} strokeWidth="2"/>
       <path data-awakened-edge="" d="M17 365V67H673V365Z" stroke={gold} fill="none" opacity=".7"/>
       <use href={"#"+id+"-stars"}/>
+      <g stroke="#86eaff" fill="none" strokeWidth="5">
+        <path data-awakened-seam="" pathLength="100" d="M307 52H420L440 32H648L689 73V175M404 360H507M404 348H492"/>
+        <path d="M296 65H416L436 45H512" strokeWidth="2"/>
+        <circle cx="440" cy="32" r="10" fill="#14284c"/>
+        <path d="M377 52L354 39L360 52L354 65Z" fill="#fff0ba" stroke="none"/>
+      </g>
     </>}
     <use href={"#"+id+"-dial"} x="203" y="205"/>
-    <g className="obs-limited">
+    <ResultArt count={count} className="obs-limited">
       <ArtWindow bounds={portrait} radius={portrait[2]/2}>
         <Art game="hsr" item={item} catalogOnly={catalog}
           box={[69,71,268,292]} fallbackBox={portrait} fit="xMidYMin slice"/>
       </ArtWindow>
       <Count id={id} x={259} y={293} value={count}/>
-    </g>
+    </ResultArt>
     {gear && <LightCone {...{id,gear,copies}}/>}
   </g>;
 }

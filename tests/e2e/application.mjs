@@ -128,6 +128,7 @@ try {
   await page.goto(`http://127.0.0.1:${webPort}/login`, { waitUntil: "domcontentloaded" });
   await page.getByLabel("Tên đăng nhập").fill("hxrmtgenter");
   await page.locator("#login-password").fill("pw-e2e-admin");
+  await page.locator("#login-remember").check();
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await page.waitForURL("**/");
   const onboardingDone = page.getByRole("button", { name: "Vào trang chủ", exact: true });
@@ -484,7 +485,7 @@ try {
   }
   for (const game of games) {
     await page.goto(`http://127.0.0.1:${webPort}/admin/${game}/roster`);
-    await page.getByRole("heading", { name: "Đội hình Home & OBS" }).waitFor();
+    await page.getByRole("heading", { name: "Đội hình bảng đếm và OBS" }).waitFor();
     if ((await page.locator('.admin-topnav__game select').inputValue()) !== game) throw new Error(`Admin game route did not reload for ${game}`);
     await page.locator('.roster-page__row').first().waitFor();
     if (await page.getByRole("button", { name: /Chỉnh ảnh/ }).count()) throw new Error("Roster contains catalog actions");
@@ -501,6 +502,7 @@ try {
   if (await secondOnboardingDone.count()) await secondOnboardingDone.click();
   await page.getByLabel("Tên đăng nhập").fill("e2e-user-two");
   await page.locator("#login-password").fill("pw-e2e-user");
+  await page.locator("#login-remember").check();
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await page.waitForURL("**/");
   const session = await page.evaluate(() => JSON.parse(localStorage.getItem("authUser") || "{}"));

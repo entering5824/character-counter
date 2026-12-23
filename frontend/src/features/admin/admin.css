@@ -83,12 +83,15 @@
   .admin-theme .admin-page-title .primary { align-self: stretch; }
 }
 
-@media (min-width: 1080px) {
-  .admin-theme .admin-app-shell { padding-left: 186px; }
-  .admin-theme .admin-app-shell .admin-topnav__links {
-    position: fixed; inset: 0 auto 0 0; width: 186px; padding: 24px 12px;
-    display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
-    background: var(--admin-canvas); border-right: 1px solid #ffffff20; overflow-y: auto;
-  }
-  .admin-theme .admin-topnav__links .admin-nav-button { text-align: left; flex: none; }
+.admin-theme .admin-topnav__account {margin-left:auto}
+
+.admin-theme .admin-topnav__game:focus-within,
+.admin-theme .admin-app-shell :is(button, a, input, textarea, select):focus-visible {
+  outline:2px solid #ffdc91;
+  outline-offset:3px;
 }
+.admin-theme .admin-app-shell .admin-topnav__game select:focus-visible { outline:0; }
+.admin-theme .admin-topnav__game select { height:100%; }
+.admin-theme .admin-topnav__brand small { color:#bec2cb; font-size:11px; }
+.admin-theme .admin-topnav__dashboard, .admin-theme .admin-topnav__game { min-height:44px; }
+.admin-theme :is(code, input[type="number"], input[type="url"]) { font-variant-numeric:tabular-nums slashed-zero; }

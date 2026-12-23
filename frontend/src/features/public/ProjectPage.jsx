@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { ArrowLeft, Download, Trash2, Mail } from "lucide-react";
-import { useAuth } from "../auth/AuthProvider.jsx";
+import { useAuth } from "@/features/auth/authContext.js";
 import { apiRequest } from "../../shared/api/client.js";
-import { AUTH_STORAGE_KEY } from "../../shared/config/api.js";
+import { forgetUser } from "../../shared/api/authStorage.js";
 import { language, translate as t } from "../../shared/i18n/language.js";
 import { contact, policies } from "../../shared/i18n/resources/policies.js";
 import LanguageSwitch from "../../shared/i18n/LanguageSwitch.jsx";
@@ -16,7 +15,7 @@ function clearLocalAccount(user) {
   for (const key of Object.keys(localStorage)) {
     if (prefixes.some(prefix => key.startsWith(prefix)) || key === "obs-onboarding:v2-single-pool:" + user.username) localStorage.removeItem(key);
   }
-  if (JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) || "null")?.token === user.token) localStorage.removeItem(AUTH_STORAGE_KEY);
+  forgetUser(user.token);
 }
 
 function AccountTools({ user }) {
@@ -78,7 +77,7 @@ export default function ProjectPage({ page }) {
   const lang = language === "vi" ? "vi" : "en";
   return <main className="project-page app-canvas">
     <div className="project-wrap">
-      <header><Link to={user ? "/" : "/login"}><ArrowLeft size={16}/> Character Counter</Link><LanguageSwitch/></header>
+      <header><a href={language === "vi" ? "/" : "/?lang=" + language}><ArrowLeft size={16}/> Character Counter</a><LanguageSwitch/></header>
       <article>
         <small>{page === "account" ? user.username : "20.12.2026 · Entering5824"}</small>
         <h1>{t(headings[page])}</h1>

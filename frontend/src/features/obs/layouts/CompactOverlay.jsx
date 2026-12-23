@@ -1,7 +1,8 @@
+import ResultArt from "../shared/ResultArt.jsx";
 import { rosterGrid } from "../shared/rosterGrid.js";
 import { giLuckTier } from "../games/gi/giLuck.js";
 import "../styles/gi-luck.css";
-import { memo, useId } from "react";
+import { memo, useId, useMemo } from "react";
 import "../styles/gi-comet.css";
 import HydroCharacterCard from "../games/gi/HydroCharacterCard.jsx";
 import GiTeyvatInlay from "../games/gi/GiTeyvatInlay.jsx";
@@ -10,6 +11,7 @@ import GiWeaponBadge from "../games/gi/GiWeaponBadge.jsx";
 import AwakenedMaterials from "../shared/AwakenedMaterials.jsx";
 import { HsrColumnPair, HsrColumnDefs } from "../games/hsr/HsrColumns.jsx";
 import { StripFrame, StripDivider } from "../shared/StatStripArt.jsx";
+import LuckMark from "../shared/LuckMark.jsx";
 import ColumnOutcome from "../shared/ColumnOutcome.jsx";
 import { statPanels } from "../shared/columnStatPanels.js";
 import WwColumns, { WwColumnDefs, WwColumnPair } from "../games/ww/WwColumns.jsx";
@@ -25,7 +27,7 @@ import { COLUMN_PAIR, COLUMN_SPACING, columnLayout } from "./compactColumnGeomet
 // Scale the complete column artwork uniformly from its native SVG coordinates.
 const THEMES = {
   gi: { edge:"#d3b27b", light:"#fff0ce", win:"#ffe5a0", loss:"#ffabbc", rate:"#ffe8ad",
-    Pair:GiV3Pair, Paint:GiStatPaint, x:0, scale:1, solo:GI_V3.soloWidth, pair:GI_V3.pairWidth, height:GI_V3.pitch },
+    Pair:memo(GiV3Pair), Paint:GiStatPaint, x:0, scale:1, solo:GI_V3.soloWidth, pair:GI_V3.pairWidth, height:GI_V3.pitch },
   hsr: { edge:"#b6a2f2", light:"#a2f7ff", rate:"#fff5ff",
     Pair:HsrColumnPair, Paint:HsrColumnDefs, x:0, scale:1, solo:144, pair:COLUMN_PAIR.hsr.width, height:146 },
   zzz: { edge:"#ff8c30", light:"#ffdc91", rate:"#fff0d7",
@@ -33,7 +35,7 @@ const THEMES = {
   ww: { edge:"#75bfb4", light:"#b6ffed", rate:"#fff0c9",
     Pair:WwColumnPair, Paint:WwColumnDefs, x:365, scale:.36, solo:410, pair:710, height:426 },
 };
-const PADDING = 14, GAP = 12, ROW_GAP = 10, STANDARD_GAP = 8, MAX_W = 1100;
+const PADDING = 14, GAP = 12, ROW_GAP = 10, STANDARD_GAP = 8;
 const cut = (w,h,c=12) => `M${c} 0H${w-c}L${w} ${c}V${h-c}L${w-c} ${h}H${c}L0 ${h-c}V${c}Z`;
 const url = (id,name) => `url(#${id}-${name})`;
 function GiStatFrame({width,h,t,id}) {
@@ -68,15 +70,15 @@ function rowWidth(row,gap){return row.reduce((n,e)=>n+e.width,0)+Math.max(0,row.
 function GiV3Pair({item,gear,count,copies}) {
   const g=GI_V3;
   return <>
-    <g className="obs-limited">
+    <ResultArt count={count} className="obs-limited">
       <HydroCharacterCard width={g.portraitWidth} height={g.portraitHeight} {...{item,count}} widePortrait/>
-    </g>
-    {gear&&<g data-equipment={gear.id}>
+    </ResultArt>
+    {gear&&<ResultArt count={copies} data-equipment={gear.id}>
       <g transform={`translate(${g.gearX} ${g.gearY}) scale(${g.gearScale})`}>
         <HydroCharacterCard tier="weapon" width={100} height={110} item={gear}/>
       </g>
       <GiWeaponBadge x={g.gearBadgeX} y={g.gearBadgeY} count={copies}/>
-    </g>}
+    </ResultArt>}
   </>;
 }
 // Original GI wish-comet vector, adapted for the BLAS row. Keep the 50×50
@@ -155,16 +157,16 @@ function ColumnStatFrame({game,id,h,split=undefined,rateY=undefined,t,width=GI_V
   </>;
 }
 
-const STRIP_HEIGHT=82;
+const STRIP_HEIGHT=88;
 
-function StatStrip({game,id,t,fields,width,y}) {
+function StatStrip({game,id,t,fields,width,y,index}) {
   const gi=game==="gi";
   const inset=gi?38:game==="hsr"?42:22;
   const pitch=(width-2*inset)/fields.length;
   const mid=STRIP_HEIGHT/2;
   return <g className="obs-summary obs-stat-strip" transform={`translate(${PADDING} ${y})`}>
     {gi ? <ColumnStatFrame {...{game,id,t,width}} h={STRIP_HEIGHT}/>
-        : <StripFrame {...{game,id,width}} height={STRIP_HEIGHT}/>}
+        : <StripFrame {...{game,id,width,index}} height={STRIP_HEIGHT}/>}
     {fields.map(({key,label,value},i)=>{
       const status=key==="status";
       const color=gi ? key==="rate"
@@ -172,14 +174,16 @@ function StatStrip({game,id,t,fields,width,y}) {
         : url(id,key==="lose"?"stat-rose":"stat-gold")
         : statPanels[game].ink;
       const ink=game==="ww"?"#d9d2c6":gi && key==="rate"?t.rate:color;
-      const span=Math.min(152,pitch-16);
+      const span=Math.min(160,pitch-16);
+      const rate=key==="rate";
       const center=inset+(i+.5)*pitch;
       return <g key={key} transform={`translate(${center} ${mid})`}>
         {i>0&&<StripDivider game={game} x={-pitch/2} y={0}/>}
         {key==="blas"&&<title>Bắt Lấy Ánh Sáng</title>}
-        <Label centerInk x={status?0:-span*.25} y={0} size={game==="zzz"?23:19} max={status?span:span*.46}
+        <Label centerInk x={0} y={status?0:-18} size={game==="zzz"?24:20} max={span}
           style={{fill:ink}} data-obs-role="stat-label" data-obs-stat={key}>{label}</Label>
-        {!status&&<Label centerInk counter fitFont x={span*.26} y={0} size={34} max={span*.42}
+        {rate && <LuckMark game={game} x={-span*.37} y={14} size={Math.min(26,span*.26)}/>}
+        {!status&&<Label centerInk counter fitFont x={rate?span*.12:0} y={14} size={rate?35:32} max={rate?span*.69:span}
           data-stat={key} style={{fill:color}}>{value}</Label>}
       </g>;
     })}
@@ -236,8 +240,9 @@ function ColumnStats({game,id,t,blocks,columnar=false}) {
     const outcome=fields.filter(f=>f.key==="win"||f.key==="lose");
     const rateColor=({neutral:"#e3dcc9",low:gi?t.loss:"#ffadb9",mid:gi?url(id,"stat-gold"):"#ffda80",high:"#a8edb8"})[giRateTone(rate?.value)];
     const rateLine=y=><g>
-      <Label centerInk x={left} y={y} size={14} max={50} data-obs-role="stat-label" data-obs-stat="rate" fill={t.rate}>RATE</Label>
-      <Label counter centerInk x={right} y={y} size={20} max={52} fitFont data-stat="rate" fill={rateColor}>{rate.value}</Label>
+      <LuckMark game={game} x={90} y={y} size={18}/>
+      <Label centerInk x={left-5} y={y} size={14} max={42} data-obs-role="stat-label" data-obs-stat="rate" fill={t.rate}>RATE</Label>
+      <Label counter centerInk x={right+6} y={y} size={21} max={48} fitFont data-stat="rate" fill={rateColor}>{rate.value}</Label>
     </g>;
     return <g key={`${kind}-${field.key}`} className="obs-summary" data-gi-stat-panel={gi||undefined} style={gi?{"--gi-stat-gold":url(id,"stat-gold"),"--gi-stat-rose":url(id,"stat-rose")}:undefined} transform={`translate(0 ${y})`}>
       <ColumnStatFrame {...{game,id,h,t}} split={outcome.length===2} rateY={kind==="outcome"&&rate ? 65 : undefined}/>
@@ -260,20 +265,21 @@ function ColumnStats({game,id,t,blocks,columnar=false}) {
 function GiV3CompactOverlay({game,limited,scores,options,description,connection,id,t,fields,entries,rateEffect,rate}) {
   const g=GI_V3, l=giCompactLayout(fields,entries);
   const signatureWidth=l.statsW || l.pairW || l.width-2*g.padding;
-  const signatureBottom=l.statsW ? l.statsY+l.statsH+COMPACT_SIGNATURE_HEIGHT : 0;
+  const statsY=l.statsY+Math.max(0,(l.pairH-l.statsH-COMPACT_SIGNATURE_HEIGHT)/2);
+  const signatureBottom=l.statsW ? statsY+l.statsH+COMPACT_SIGNATURE_HEIGHT : 0;
   const height=Math.max(l.height,signatureBottom+g.padding);
   // The side diamonds sit 10 units inside the stats column.
   const trim=g.padding-6;
   const leftTrim=trim+(l.statsW ? 10*g.statScale : 0);
   const viewBox=[leftTrim,trim,l.width-leftTrim-trim,height-2*trim].join(" ");
   return <div className="obs-page" data-obs-game={game} data-light={options.light} data-connection={connection}>
-    <svg className="obs-widget" data-game={game} data-layout="compact-columns" data-gi-luck={rateEffect ? giLuckTier(rate) : undefined} data-high-luck={rateEffect ? true : undefined} data-connection-state={connection} data-roster-count={limited.length} style={l.grid.style} viewBox={viewBox} role="img" aria-label={description} preserveAspectRatio="xMidYMid meet">
+    <svg className="obs-widget" data-game={game} data-layout="compact-columns" data-gi-luck={rateEffect ? giLuckTier(rate) : undefined} data-high-luck={rateEffect ? true : undefined} data-connection-state={connection} data-roster-count={limited.length} viewBox={viewBox} role="img" aria-label={description} preserveAspectRatio="xMidYMid meet">
       {rateEffect&&<AwakenedMaterials game={game}/>}
       {l.blocks.length>0&&<GiStatPaint id={id}/>}
-      {l.blocks.length>0&&<g className="obs-stat-column" transform={`translate(${g.padding} ${l.statsY}) scale(${g.statScale})`}><ColumnStats {...{game,id,t}} blocks={l.blocks}/></g>}
+      {l.blocks.length>0&&<g className="obs-stat-column" transform={`translate(${g.padding} ${statsY}) scale(${g.statScale})`}><ColumnStats {...{game,id,t}} blocks={l.blocks}/></g>}
       {entries.length>0&&<g className="obs-limited-column" transform={`translate(${l.pairX} ${l.pairY})`}>
         {entries.map(({item,gear},i)=>{const key=characterKey(item);return <g key={key} className="compact-pair obs-roster-row" transform={`${l.grid.position(i,(l.pairW-l.widths[i])/2)} scale(${g.pairScale})`}>
-          <GiV3Pair {...{item,gear}} count={scores[key]??0} copies={gear?scores['eq:'+gear.id]??0:0}/>
+          <t.Pair {...{item,gear}} count={scores[key]??0} copies={gear?scores['eq:'+gear.id]??0:0}/>
         </g>;})}
       </g>}
       {l.statsW>0 && <g transform={`translate(${g.padding} 0)`}>
@@ -300,21 +306,22 @@ function VerticalCompactOverlay({game,limited,scores,options,description,connect
   }
   const layout=columnLayout(game,[],entries);
   const {padding,pairW,pitch}=layout;
-  const grid=rosterGrid(entries.length,pairW,pitch,COLUMN_SPACING.gap);
+  const grid=rosterGrid(entries.length,pairW,pitch,COLUMN_SPACING.gap,statsW);
   const pairX=padding+statsW+(statsW&&pairW?COLUMN_SPACING.gap:0);
   const width=Math.max(80,pairX+pairW+grid.extraWidth+padding);
+  const statsOffset=Math.max(0,(grid.rows*pitch-statsH-COMPACT_SIGNATURE_HEIGHT)/2);
   const height=Math.max(layout.height-(entries.length-grid.rows)*pitch,statsH+COMPACT_SIGNATURE_HEIGHT+padding);
   return <div className="obs-page" data-obs-game={game} data-light={options.light} data-connection={connection}>
-    <svg className="obs-widget" data-game={game} data-layout="compact-columns" style={grid.style} data-high-luck={rateEffect ? true : undefined} data-connection-state={connection} data-roster-count={limited.length} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={description} preserveAspectRatio="xMidYMid meet">
+    <svg className="obs-widget" data-game={game} data-layout="compact-columns" data-high-luck={rateEffect ? true : undefined} data-connection-state={connection} data-roster-count={limited.length} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={description} preserveAspectRatio="xMidYMid meet">
       <HsrColumnDefs id={id}/>
       {rateEffect&&<AwakenedMaterials game={game}/>}
-      {stats}
+      <g transform={`translate(0 ${statsOffset})`}>{stats}</g>
       {entries.length>0&&<g className="obs-limited-column" transform={`translate(${pairX} ${padding})`}>
         {entries.map(({item,gear,width:entryW},i)=>{const key=characterKey(item);return <g key={key} className="compact-pair obs-roster-row" transform={grid.position(i,(pairW-entryW)/2)}>
           <HsrColumnPair {...{id,item,gear}} count={scores[key]??0} copies={gear?scores['eq:'+gear.id]??0:0}/>
         </g>;})}
       </g>}
-      {statsH>0 && <g transform={`translate(${panel.x} 0)`}>
+      {statsH>0 && <g transform={`translate(${panel.x} ${statsOffset})`}>
         <OverlaySignature game={game} w={statsW} h={statsH+COMPACT_SIGNATURE_HEIGHT} centered/>
       </g>}
     </svg>
@@ -327,13 +334,14 @@ function CompactOverlay({game,limited,standard,scores,resolveEquipment,options,r
   if(options.stats) fields.push({key:"win",label:"WIN",value:scores.win??0},{key:"lose",label:"LOSS",value:scores.lose??0},{key:"rate",label:"RATE",value:rate==null?"—":`${rate}%`});
   fields.push(...getVisiblePulls(game, scores));
   if(status&&status!=="LIVE") fields.push({key:"status",label:status});
-  const entries=limited.map((item,index)=>{
+  const entries=useMemo(()=>limited.map((item,index)=>{
     const resolved=options.engines?resolveEquipment(item):null;
     const gear=resolved?.id?resolved:null;
     return {item,gear,index,width:(gear?t.pair:t.solo)*t.scale};
-  });
+  }),[limited,options.engines,resolveEquipment,t]);
   if (options.columnar) return <VerticalCompactOverlay {...{game,limited,scores,options,description,connection,id,t,fields,entries,rateEffect,rate}}/>;
-  const featured=balancedRows(entries,4);
+  // Keep a readable native cell instead of shrinking the entire row to a width cap.
+  const featured=balancedRows(entries,Math.max(4, Math.ceil(Math.sqrt(entries.length))));
   const standardWidth=t.solo*104/t.height;
   const regular=balancedRows(standard.map((item,index)=>({item,index,width:standardWidth})),9);
 
@@ -345,27 +353,26 @@ function CompactOverlay({game,limited,standard,scores,resolveEquipment,options,r
     ? balancedRows(block.fields,3).map(group=>({...block,fields:group,h:16+group.length*28}))
     : [block]);
   const statRows=options.limitedOnly?balancedRows(panels,5):[];
-  const strip=!options.limitedOnly && fields.length>0;
+  const strips=options.limitedOnly ? [] : balancedRows(fields,7);
+  const statScale=options.limitedOnly ? 1.05 : 1;
   const statPitch=GI_V3.statWidth+(game==="gi"?-8:GAP);
-  const width=Math.min(MAX_W,2*PADDING+Math.max(160,
-    strip?64+fields.length*132:0,
-    ...statRows.map(row=>row.length*statPitch),
+  const width=2*PADDING+Math.max(160,
+    ...strips.map(row=>Math.max(560,84+row.length*128)),
+    ...statRows.map(row=>row.length*statPitch*statScale),
     ...featured.map(row=>rowWidth(row,GAP)),
-    ...regular.map(row=>rowWidth(row,STANDARD_GAP))));
+    ...regular.map(row=>rowWidth(row,STANDARD_GAP)));
   const usable=width-2*PADDING;
   const statHeights=statRows.map(row=>Math.max(...row.map(block=>block.h)));
-  const statsHeight=strip?STRIP_HEIGHT+ROW_GAP:statHeights.reduce((sum,h)=>sum+h+ROW_GAP,0);
+  const statsHeight=strips.length*(STRIP_HEIGHT+ROW_GAP)+statHeights.reduce((sum,h)=>sum+h*statScale+ROW_GAP,0);
   const rosterTop=PADDING+(options.limitedOnly?statsHeight:0);
-  const featuredScale=Math.min(1,usable/Math.max(1,...featured.map(row=>rowWidth(row,GAP))));
-  const standardTop=rosterTop+featured.length*(t.height*t.scale*featuredScale+ROW_GAP);
-  const standardScale=Math.min(1,usable/Math.max(1,...regular.map(row=>rowWidth(row,STANDARD_GAP))));
-  const rosterBottom=standardTop+regular.length*(104*standardScale+ROW_GAP);
+  const standardTop=rosterTop+featured.length*(t.height*t.scale+ROW_GAP);
+  const rosterBottom=standardTop+regular.length*(104+ROW_GAP);
   const statsTop=options.limitedOnly?PADDING:rosterBottom;
   const height=Math.max(80,Math.max(rosterBottom,statsTop+statsHeight)+PADDING-ROW_GAP)+COMPACT_SIGNATURE_HEIGHT;
   function statRow(row,index) {
     const h=statHeights[index];
-    const top=statsTop+statHeights.slice(0,index).reduce((sum,value)=>sum+value+ROW_GAP,0);
-    return <g key={index} className="obs-stat-column" transform={`translate(${(width-row.length*statPitch)/2} ${top})`}>
+    const top=statsTop+statHeights.slice(0,index).reduce((sum,value)=>sum+value*statScale+ROW_GAP,0);
+    return <g key={index} className="obs-stat-column" transform={`translate(${(width-row.length*statPitch*statScale)/2} ${top}) scale(${statScale})`}>
       {row.map((block,i)=><g key={block.fields[0].key} transform={`translate(${i*statPitch+(statPitch-GI_V3.statWidth)/2} 0)`}>
         <ColumnStats {...{game,id,t}} blocks={[{...block,y:(h-block.h)/2}]}/>
       </g>)}
@@ -373,11 +380,10 @@ function CompactOverlay({game,limited,standard,scores,resolveEquipment,options,r
   }
   function rosterRows(rows,isStandard) {
     const gap=isStandard?STANDARD_GAP:GAP;
-    const scale=isStandard?standardScale:featuredScale;
     return rows.map((row,index)=>{
-      const top=(isStandard?standardTop:rosterTop)+index*((isStandard?104:t.height*t.scale)*scale+ROW_GAP);
+      const top=(isStandard?standardTop:rosterTop)+index*((isStandard?104:t.height*t.scale)+ROW_GAP);
       let x=0;
-      return <g key={index} className="obs-roster-row" transform={`translate(${(width-rowWidth(row,gap)*scale)/2} ${top}) scale(${scale})`}>
+      return <g key={index} className="obs-roster-row" transform={`translate(${(width-rowWidth(row,gap))/2} ${top})`}>
         {row.map(entry=>{
           const left=x;
           x+=entry.width+gap;
@@ -395,7 +401,7 @@ function CompactOverlay({game,limited,standard,scores,resolveEquipment,options,r
       {options.limitedOnly && statRows.map(statRow)}
       {rosterRows(featured,false)}
       {rosterRows(regular,true)}
-      {strip && <StatStrip {...{game,id,t,fields}} width={usable} y={statsTop}/>}
+      {strips.map((row,i)=><StatStrip key={i} {...{game,id,t}} fields={row} width={usable} y={statsTop+i*(STRIP_HEIGHT+ROW_GAP)} index={i}/>)}
       <OverlaySignature game={game} w={width} h={height}/>
     </svg>
   </div>;

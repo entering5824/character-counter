@@ -1,5 +1,5 @@
 import { subscribeObsChanges } from "./obsStream.js";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { getDefaultScores, setCharacterEquipmentMapping } from "@/shared/lib/games/catalog.js";
 import { normalizeScores, normalizeSelected } from "@/shared/lib/scoreUtils.js";
 import { fetchState } from "@/shared/api/stateApi.js";
@@ -17,13 +17,14 @@ function getObsRetryDelayMs(failureCount, hydrated) {
   return Math.min(OBS_CONFIG.pollIntervalMs * 2, 700 * (2 ** Math.min(failureCount, 3)));
 }
 
-export function useObsRemoteState(gameId, catalog, scope) {
+export function useObsRemoteState(gameId, catalog, scope, refetch) {
   const [scores, setScores] = useState(() => normalizeScores(gameId, getDefaultScores(gameId)));
   const [selected, setSelected] = useState(() => normalizeSelected(gameId, catalog.defaultSelected));
   const [connectionState, setConnectionState] = useState("connecting");
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const [lastSyncDurationMs, setLastSyncDurationMs] = useState(null);
   const [lastRecoveredAt, setLastRecoveredAt] = useState(null);
+  const catalogKeys = useEffectEvent(() => new Set(catalog.availableCharacters.map(c => c.slug)));
   const catalogReady = catalog.availableCharacters.length > 0;
   const [equipmentRevision, setEquipmentRevision] = useState(0);
 
@@ -38,6 +39,9 @@ export function useObsRemoteState(gameId, catalog, scope) {
     let hydrated = false;
     let failureCount = 0;
     let lastMappingKey;
+    let poolRevision;
+    let known = catalogKeys();
+    const missing = new Set();
     // A new polling subscription must not expose the previous scope's freshness.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLastSyncedAt(null);
@@ -50,6 +54,18 @@ export function useObsRemoteState(gameId, catalog, scope) {
       window.clearTimeout(timer);
       timer = window.setTimeout(poll, delay);
     };
+
+    async function syncCatalog({ selected, poolRevision: revision }) {
+      const unknown = selected.some(key => !known.has(key) && !missing.has(key));
+      if ((poolRevision != null && revision !== poolRevision) || unknown) {
+        const refreshed = await refetch(true);
+        if (!active || !refreshed) return;
+        known = new Set(refreshed.availableCharacters.map(c => c.slug));
+        missing.clear();
+        for (const key of selected) if (!known.has(key)) missing.add(key);
+      }
+      poolRevision = revision;
+    }
 
     const poll = async () => {
       if (!active || !catalogReady) return;
@@ -77,7 +93,12 @@ export function useObsRemoteState(gameId, catalog, scope) {
         if (!apiScores || typeof apiScores !== "object" || Array.isArray(apiScores) || !Array.isArray(state?.main?.selected)) {
           throw new Error("Incomplete OBS state");
         }
+        window.clearTimeout(requestTimeout);
+        await syncCatalog(state.main);
+        if (!active) return;
         const nextScores = normalizeScores(gameId, apiScores);
+        delete nextScores.standardHistory;
+        delete nextScores.limitedHistory;
         const nextSelected = normalizeSelected(gameId, state.main.selected);
         const mapping = state.main.characterEquipment ?? state.main.characterWEngines ?? {};
         // Normalize before publishing the snapshot; a failed mapping must not publish scores.
@@ -99,7 +120,8 @@ export function useObsRemoteState(gameId, catalog, scope) {
         setLastSyncedAt(syncedAt);
         setLastSyncDurationMs(Math.max(0, Math.round(performance.now() - requestStartedAt)));
         setConnectionState("live");
-        if (!streaming) scheduleNextPoll(OBS_CONFIG.pollIntervalMs);
+        // Reconcile even if a live stream silently misses an invalidation.
+        scheduleNextPoll(streaming ? 60_000 : OBS_CONFIG.pollIntervalMs);
       } catch {
         if (!active) return;
         failureCount += 1;
@@ -136,7 +158,7 @@ export function useObsRemoteState(gameId, catalog, scope) {
       window.clearTimeout(requestTimeout);
       window.clearTimeout(timer);
     };
-  }, [catalogReady, gameId, scope]);
+  }, [catalogReady, gameId, scope, refetch]);
 
   return { scores, selected, connectionState, lastSyncedAt, lastSyncDurationMs, lastRecoveredAt, equipmentRevision };
 }

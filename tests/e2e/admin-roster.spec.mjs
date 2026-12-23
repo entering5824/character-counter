@@ -65,7 +65,7 @@ test("roster draft survives cancelled game changes and browser Back", async ({ p
   await expect(page.getByRole("button", { name: "Lưu thay đổi" })).toBeEnabled();
   let confirmations = 0;
   page.on("dialog", (prompt) => { confirmations++; return prompt.accept(); });
-  await page.getByRole("button", { name: "Về Dashboard" }).click();
+  await page.getByRole("button", { name: "← Bảng đếm" }).click();
   await expect(page).toHaveURL(baseURL + "/");
   expect(confirmations).toBe(1);
 });

@@ -52,10 +52,10 @@ try {
     await check("/login", "Sign in");
     await page.reload();
     await check("/login", "Sign in");
-    await page.getByRole("link", { name: "Sign up" }).click();
+    await page.getByRole("link", { name: "Create account" }).click();
     await check("/register", "Create account");
     await page.goto(origin + "/showcase");
-    await check("/showcase", "1,234+");
+    await check("/showcase", "1,234");
     await page.evaluate(account => {
       localStorage.setItem("authUser", JSON.stringify({ ...account, token: "fixture" }));
       localStorage.setItem("obs-onboarding:v2-single-pool:demo", "complete");
@@ -63,11 +63,11 @@ try {
     await page.goto(origin + "/");
     await check("/", "Wins");
     await page.goto(origin + "/admin/zzz/roster");
-    await check("/admin/zzz/roster", "Home & OBS roster");
-    await page.getByRole("button", { name: "Roster", exact: true }).waitFor();
-    await page.getByRole("button", { name: "← Back to dashboard", exact: true }).waitFor();
+    await check("/admin/zzz/roster", "Dashboard and OBS roster");
+    await page.getByRole("button", { name: "Clean up inactive accounts (90 days)", exact: true }).waitFor();
+    await page.getByRole("button", { name: "← Dashboard", exact: true }).waitFor();
     await page.getByRole("combobox", { name: "Language" }).selectOption("vi");
-    await check("/admin/zzz/roster", "Đội hình Home & OBS", "vi");
+    await check("/admin/zzz/roster", "Đội hình bảng đếm và OBS", "vi");
     assert.deepEqual(errors, []);
     await page.close();
   }

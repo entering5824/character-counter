@@ -5,6 +5,23 @@ import { canonicalGame, scoreView } from "../read/read-model.mjs";
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 
 export function createPublicService({ repository, now = () => new Date() }) {
+  let cachedStats;
+  let expiresAt = 0;
+  let pending;
+  async function loadStats() {
+    const timestamp = now().getTime();
+    if (timestamp < expiresAt) return cachedStats;
+    if (!pending) {
+      pending = repository.publicStats(new Date(timestamp - 604800000))
+        .then(result => {
+          cachedStats = result;
+          expiresAt = now().getTime() + 30_000;
+          return result;
+        })
+        .finally(() => { pending = undefined; });
+    }
+    return pending;
+  }
   return {
     async profile(username, gameValue) {
       const game = canonicalGame(gameValue);
@@ -15,8 +32,7 @@ export function createPublicService({ repository, now = () => new Date() }) {
       return { owner: owner.username, game, main: { scores: scoreView(score, []).scores } };
     },
     async stats() {
-      const sinceDate = new Date(now().getTime() - 604800000);
-      const raw = await repository.publicStats(sinceDate);
+      const raw = await loadStats();
       const totalPullsTracked = Object.fromEntries(GAME_IDS.map(id => [id, 0]));
       for (const row of raw.totals || []) if (Object.hasOwn(totalPullsTracked, row._id)) totalPullsTracked[row._id] = Number(row.total || 0);
       return { totalUniqueStreamers: Number(raw.users?.total || 0), totalPullsTracked, activeLast7Days: Number(raw.active?.[0]?.count || 0), since: raw.users?.since || null };

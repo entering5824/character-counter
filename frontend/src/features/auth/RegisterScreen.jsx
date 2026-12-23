@@ -1,27 +1,44 @@
-import ProjectLinks from "../public/ProjectLinks.jsx";
+import AuthStage from "./AuthStage.jsx";
 import { translate } from "../../shared/i18n/language.js";
 import LanguageSwitch from "../../shared/i18n/LanguageSwitch.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { useAuth } from "@/features/auth/AuthProvider.jsx";
+import { useAuth } from "@/features/auth/authContext.js";
 import { register } from "@/shared/api/authApi.js";
-import Card from "@/shared/components/Card.jsx";
 import { Button, Input, PasswordInput } from "@/shared/components/UiPrimitives.jsx";
-import { useGame } from "@/shared/lib/games/GameContext.jsx";
-import { getGameAccentStyle } from "@/shared/lib/games/ui.js";
 
 const turnstileWindow = /** @type {Window & { turnstile?: any }} */ (window);
 
 export default function RegisterPage() {
   const { isAuthenticated } = useAuth();
-  const { gameId } = useGame();
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState({ password: false, confirmation: false });
+  const [submitted, setSubmitted] = useState(false);
+  const [touched, setTouched] = useState({});
+  const name = username.trim();
+  const errors = {
+    username: !/^[a-zA-Z0-9_.-]{3,80}$/.test(name) ? translate("Tên đăng nhập gồm 3–80 ký tự: chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.") : "",
+    password: password.length < 8 || password.length > 500 ? translate("Mật khẩu phải có từ 8 đến 500 ký tự.") : "",
+    confirmation: !confirmation || password !== confirmation ? translate("Mật khẩu xác nhận không khớp.") : "",
+  };
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  function field(key, value, update) {
+    return {
+      id: "register-" + key,
+      value,
+      readOnly: loading,
+      error: submitted || touched[key] || value ? errors[key] : "",
+      onBlur: () => setTouched(current => ({ ...current, [key]: true })),
+      onChange: event => {
+        update(event.target.value);
+        setError("");
+      },
+    };
+  }
   const [token, setToken] = useState("");
   const widget = useRef(null);
   const container = useRef(null);
@@ -31,7 +48,7 @@ export default function RegisterPage() {
     if (!siteKey || !container.current) return;
     let cancelled = false;
     const render = () => {
-      if (!cancelled && container.current && turnstileWindow.turnstile && widget.current === null) widget.current = turnstileWindow.turnstile.render(container.current, { sitekey: siteKey, action: "register", callback: setToken, "expired-callback": () => setToken(""), "error-callback": () => setToken("") });
+      if (!cancelled && container.current && turnstileWindow.turnstile && widget.current === null) widget.current = turnstileWindow.turnstile.render(container.current, { sitekey: siteKey, action: "register", callback: value => { setToken(value); setError(""); }, "expired-callback": () => setToken(""), "error-callback": () => setToken("") });
     };
     let script = /** @type {HTMLScriptElement | null} */ (document.querySelector('script[data-turnstile]'));
     if (!script) { script = document.createElement("script"); script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; script.async = true; script.dataset.turnstile = "true"; document.head.appendChild(script); }
@@ -44,10 +61,13 @@ export default function RegisterPage() {
 
   async function submit(event) {
     event.preventDefault();
-    const name = username.trim();
-    if (!/^[a-zA-Z0-9_.-]{3,80}$/.test(name)) return setError(translate("Tên đăng nhập gồm 3–80 ký tự: chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang."));
-    if (password.length < 8 || password.length > 500) return setError(translate("Mật khẩu phải có từ 8 đến 500 ký tự."));
-    if (password !== confirmation) return setError(translate("Mật khẩu xác nhận không khớp."));
+    if (loading) return;
+    setSubmitted(true);
+    const first = Object.keys(errors).find(key => errors[key]);
+    if (first) {
+      event.currentTarget.elements.namedItem("register-" + first)?.focus();
+      return;
+    }
     if (!token) return setError(translate("Vui lòng hoàn tất xác minh bảo mật."));
     setError("");
     setLoading(true);
@@ -61,14 +81,14 @@ export default function RegisterPage() {
     } finally { setLoading(false); }
   }
 
-  return <div className="cc-auth-shell app-canvas min-h-screen px-6 py-8 text-white max-sm:px-4" style={getGameAccentStyle(gameId)}>
-    <div className="cc-auth-layout"><Card className="cc-auth-card cc-auth-card--form w-full max-w-[470px] p-8">
+  return <AuthStage>
       <form className="cc-auth-form" onSubmit={submit} aria-busy={loading} noValidate>
-        <div className="cc-auth-form-header"><div><LanguageSwitch /><span className="cc-auth-brand">CHARACTER COUNTER</span><h1>{translate("Đăng ký")}</h1><p>{translate("Tạo tài khoản để bắt đầu quản lý bộ đếm.")}</p></div></div>
+        <div className="cc-auth-form-header"><div><LanguageSwitch /><span className="cc-auth-brand">CHARACTER COUNTER</span><h1>{translate("Tạo tài khoản")}</h1><p>{translate("Tạo tài khoản để bắt đầu quản lý bộ đếm.")}</p></div></div>
         <div className="cc-auth-field-stack">
-          <Input id="register-username" label={translate("Tên đăng nhập")} value={username} onChange={(event) => setUsername(event.target.value)} placeholder={translate("Tên đăng nhập")} required hideRequiredIndicator autoComplete="username" />
-          <PasswordInput id="register-password" label={translate("Mật khẩu")} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={translate("Ít nhất 8 ký tự")} required hideRequiredIndicator autoComplete="new-password" visible={visible} onToggleVisibility={() => setVisible((value) => !value)} />
-          <PasswordInput id="register-confirmation" label={translate("Xác nhận mật khẩu")} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} placeholder={translate("Nhập lại mật khẩu")} required hideRequiredIndicator autoComplete="new-password" visible={visible} onToggleVisibility={() => setVisible((value) => !value)} />
+          <Input {...field("username", username, setUsername)} label={translate("Tên đăng nhập")} placeholder={translate("Tên đăng nhập")} required hideRequiredIndicator autoComplete="username" />
+          <p className="text-xs leading-relaxed">{translate("Hãy dùng biệt danh. Tên đăng nhập xuất hiện trên hồ sơ công khai và trong liên kết OBS.")}</p>
+          <PasswordInput {...field("password", password, setPassword)} label={translate("Mật khẩu")} placeholder={translate("Ít nhất 8 ký tự")} required hideRequiredIndicator autoComplete="new-password" visible={visible.password} onToggleVisibility={() => setVisible(v => ({ ...v, password: !v.password }))} />
+          <PasswordInput {...field("confirmation", confirmation, setConfirmation)} label={translate("Xác nhận mật khẩu")} placeholder={translate("Nhập lại mật khẩu")} required hideRequiredIndicator autoComplete="new-password" visible={visible.confirmation} onToggleVisibility={() => setVisible(v => ({ ...v, confirmation: !v.confirmation }))} />
         </div>
         <div ref={container} />
         {!siteKey ? <div className="cc-auth-alert" role="alert">{translate("Đăng ký tạm thời không khả dụng.")}</div> : null}
@@ -76,7 +96,5 @@ export default function RegisterPage() {
         <Button type="submit" label={loading ? translate("Đang tạo tài khoản...") : translate("Tạo tài khoản")} variant="primary" size="lg" isDisabled={loading} isLoading={loading} width="100%" />
         <div className="cc-auth-switch">{translate("Đã có tài khoản?")} <Link className="cc-auth-link font-semibold underline" to="/login">{translate("Đăng nhập")}</Link></div>
       </form>
-          <div className="mt-4"><ProjectLinks/></div>
-    </Card></div>
-  </div>;
+    </AuthStage>;
 }

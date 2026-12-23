@@ -1,9 +1,9 @@
 import { translate } from "../../shared/i18n/language.js";
 import LanguageSwitch from "../../shared/i18n/LanguageSwitch.jsx";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Avatar } from "@astryxdesign/core/Avatar";
-import { useAuth } from "@/features/auth/AuthProvider.jsx";
+import { useAuth } from "@/features/auth/authContext.js";
 import { useGame } from "@/shared/lib/games/GameContext.jsx";
 import { getGameAccentStyle, getGameUiMeta } from "@/shared/lib/games/ui.js";
 
@@ -19,6 +19,7 @@ export default function PageLayout({
   gameId: pageGameId = null,
   children,
 }) {
+  const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { gameId: contextGameId, appearance: contextAppearance, getAppearance } = useGame();
   const gameId = pageGameId || contextGameId;
@@ -70,7 +71,6 @@ export default function PageLayout({
                 <span className="cc-topbar__title">{isHome ? <><span className="cc-home-play" aria-hidden="true">▶</span> {translate("Bảng đếm nhân vật Livestream")}</> : pageTitle || translate("Bộ đếm")}</span>
                 {!isHome && pageSubtitle ? <span className="cc-topbar__subtitle">{pageSubtitle}</span> : null}
               </span>
-              {isHome ? <span className="cc-home-live"><i aria-hidden="true" />LIVE</span> : null}
             </Link>
             {showContext && !publicPage ? (
               <div className="cc-topbar__context">
@@ -108,7 +108,7 @@ export default function PageLayout({
               {userMenuOpen ? (
                 <div id="cc-topbar-user-menu" className="cc-topbar__user-menu">
                   <Link to="/account">{translate("Tài khoản")}</Link>
-                  <button type="button" onClick={logout}>{translate("Đăng xuất")}</button>
+                  <button type="button" onClick={async () => { try { await logout(); } finally { navigate("/login", { replace: true }); } }}>{translate("Đăng xuất")}</button>
                 </div>
               ) : null}
             </div>

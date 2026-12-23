@@ -2,7 +2,7 @@ import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "
 import { createPortal } from "react-dom";
 import { Art } from "../../shared/OverlayParts.jsx";
 import { GI_INLAY_STOPS } from "./giInlay.js";
-import { animateGiCounter } from "../../shared/giCounterMotion.js";
+import { animateCounter } from "../../shared/giCounterMotion.js";
 import { centerGiBadgeText, GI_BADGE_SCALE } from "../../shared/giBadgeGeometry.js";
 import { GI_PORTRAIT_RATIO } from "./giPortraitGeometry.js";
 import source from "../../assets/hydro-character-vector-v13.svg?raw";
@@ -187,12 +187,12 @@ export default function HydroCharacterCard({
     }
     if (live) centerGiBadgeText(text, 0, 0);
     if (live && before != null && before !== count) {
-      const flash = animateGiCounter(text);
+      const flash = animateCounter(text, count < before);
       return () => flash?.cancel();
     }
   }, [count, markup, widePortrait]);
 
-  const art = item && <Art game="gi" item={item} catalogOnly={tier !== "weapon" && Boolean(item.image && !item.alternate)}
+  const art = item && <Art game="gi" equipment={tier === "weapon"} item={item} catalogOnly={tier !== "weapon" && Boolean(item.image && !item.alternate)}
     box={widePortrait ? portraitArtworkBox : artworkBox}
     preserveAspectRatio={widePortrait ? "xMidYMax slice" : tier === "weapon" ? "xMidYMid meet" : "xMidYMin slice"}/>;
   return <>

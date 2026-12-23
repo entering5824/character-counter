@@ -1,7 +1,14 @@
 import { useId, useState, useRef, useLayoutEffect } from "react";
 import illustrations from "../assets/illustrations.json";
-import { animateGiCounter } from "./giCounterMotion.js";
+import { animateCounter } from "./giCounterMotion.js";
 import { centerGiBadgeText } from "./giBadgeGeometry.js";
+
+const equipmentIcons = {
+  gi: "M-12 12L17-23L29-29L24-14L-10 15M-23 3L-3 23M-14 14L-25 25",
+  ww: "M-32 0H-18L-10-16L0 22L12-25L20 0H32M-21-15L0-32L21-15",
+  hsr: "M-21-29H21V29H-21ZM-13 0L0-17L13 0L0 17Z",
+  zzz: "M-27 0A27 27 0 1 0 27 0A27 27 0 1 0-27 0ZM-10 0A10 10 0 1 0 10 0A10 10 0 1 0-10 0ZM-25-9H-7M7 9H25",
+};
 
 const artwork = new Set(illustrations);
 
@@ -14,34 +21,17 @@ export function Label({ x, y, size, width = undefined, max = undefined, fitFont 
   useLayoutEffect(() => {
     const old = previous.current;
     previous.current = text;
-    if (!counter || old === text || !node.current?.closest('[data-connection-state="live"]')) return;
-    if (node.current.closest('[data-game="gi"]')) {
-      const flash = animateGiCounter(node.current);
-      return () => flash?.cancel();
-    }
-    if (document.documentElement.dataset.obsAnimate !== "1" ||
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const light = node.current.closest('[data-light="true"]');
+    if (!counter || old === text || !node.current) return;
     const numeric = s => parseFloat(s.replace("×","")) || 0;
-    const direction = numeric(text) < numeric(old) ? -1 : 1;
-    const stat = node.current.dataset.stat;
-    const accent = {win:"#ffda74",lose:"#ed9790",rate:"#bce9ef"}[stat];
-    const base = node.current.closest('[data-game="zzz"]') ? {win:"#603100",lose:"#ff9885",rate:"#13454b"}[stat] : accent;
-    const flash = base && direction > 0 && !light ? node.current.animate(
-      [{fill:base},{fill:getComputedStyle(node.current).fill}], {duration:520}) : null;
-    const roll = node.current.animate(light ? [{ opacity: .5 }, { opacity: 1 }] : [
-      { transform: `translateY(${direction*.33}em)`, opacity: .25 },
-      { transform: `translateY(${direction*-.04}em)`, opacity: 1, offset: .68 },
-      { transform: "translateY(0)", opacity: 1 },
-    ], { duration: light ? 180 : 300, easing: "ease-out" });
-    return () => { roll.cancel(); flash?.cancel(); };
+    const pulse = animateCounter(node.current, numeric(text) < numeric(old));
+    return () => pulse?.cancel();
   }, [text, counter]);
   // Measure the actual glyphs, not an estimated character width. Never stretch
   // short values; only fit text that would overflow its allocated space.
   const limit = width ?? max;
   useLayoutEffect(() => {
     const el = node.current;
-    if (!el) return;
+    if (!el || (!limit && !centerInk)) return;
     let active = true;
     const fit = () => {
       if (!active || !el.isConnected) return;
@@ -68,7 +58,7 @@ export function Label({ x, y, size, width = undefined, max = undefined, fitFont 
   return <text ref={node} x={x} y={y} fontSize={size} fontFamily={font} fontWeight={weight}
     fill={fill} textAnchor={center || centerInk ? "middle" : "start"} data-obs-type={counter ? "number" : "label"} data-obs-role={obsRole}
     lengthAdjust={fitFont ? undefined : "spacingAndGlyphs"} {...attrs}>
-    {counter ? <tspan className="live-value" key={text}>{text}</tspan> : text}
+    {counter ? <tspan className="live-value">{text}</tspan> : text}
   </text>;
 }
 
@@ -78,14 +68,23 @@ export function Star({ x, y, size = 8, fill = "#c2ab84" }) {
 }
 
 
-export function Art({ game, item, catalogOnly = false, box, fallbackBox = box, fit = "xMidYMid meet", fallbackFill = "#b49a77", ...attrs }) {
+export function Art({ game, item, equipment = false, catalogOnly = false, box, fallbackBox = box, fit = "xMidYMid meet", fallbackFill = "#b49a77", ...attrs }) {
   const [failed, setFailed] = useState([]);
   const key = game + "/" + item.slug;
-  const themed = artwork.has(key) && "/obs-art/" + key + ".png";
-  const sources = catalogOnly ? [item.image] : [themed, item.image, item.alternate];
+  const themed = !item.catalogOnly && artwork.has(key) && "/obs-art/" + key + ".png";
+  const sources = equipment || catalogOnly || item.catalogOnly
+    ? [item.image, item.alternate, themed]
+    : [themed, item.image, item.alternate];
   const url = sources.find(src => src && !failed.includes(src));
   const [x, y, width, height] = url === themed ? box : fallbackBox;
   const name = String(item.name || item.label || item.slug || item.id || "?");
+  if (!url && equipment) {
+    const scale = Math.min(width,height) / 100;
+    return <g data-missing-equipment="" role="img" aria-label={name} transform={`translate(${x+width/2} ${y+height*.44}) scale(${scale})`}>
+      <title>{name}</title>
+      <path d={equipmentIcons[game]} fill="none" stroke="#f4e4bf" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" style={{vectorEffect:"none"}}/>
+    </g>;
+  }
   if (!url) return <Label x={x+width/2} y={y+height*.58} size={Math.min(height,width)*.38}
     fill={fallbackFill} center>{name.slice(0,2).toUpperCase()}</Label>;
   return <image key={url} href={url} x={x} y={y} width={width} height={height} aria-label={name}

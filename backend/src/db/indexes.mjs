@@ -26,6 +26,9 @@ export async function ensureIndex(collection, key, options = {}) {
     return existing.name;
   }
 
+  if (process.env.RUNTIME_INDEX_MODE === "verify") {
+    throw new Error("Missing index on " + collection.collectionName + ". Run the index migration before startup.");
+  }
   return collection.createIndex(key, options);
 }
 

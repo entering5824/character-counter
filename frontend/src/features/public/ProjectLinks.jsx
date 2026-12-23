@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { Heart, Copy, Check } from "lucide-react";
-import { translate as t } from "../../shared/i18n/language.js";
+import { language, translate as t } from "../../shared/i18n/language.js";
 import "./project.css";
 
 const number = "030421050897";
@@ -15,11 +14,14 @@ export default function ProjectLinks() {
       setManual(false);
     } catch { setManual(true); }
   }
+  const suffix = language === "vi" ? "" : "?lang=" + language;
   return <footer className="project-links">
     <nav>
-      <Link to="/privacy">{t("Quyền riêng tư")}</Link>
-      <Link to="/terms">{t("Điều khoản")}</Link>
-      <Link to="/takedown">{t("Gỡ nội dung")}</Link>
+      <a href={"/" + suffix}>Character Counter</a>
+      <a href={"/showcase" + suffix}>Showcase</a>
+      <a href={"/privacy" + suffix}>{t("Quyền riêng tư")}</a>
+      <a href={"/terms" + suffix}>{t("Điều khoản")}</a>
+      <a href={"/takedown" + suffix}>{t("Gỡ nội dung")}</a>
       <details onToggle={() => { setCopied(false); setManual(false); }}>
         <summary><Heart size={13}/>{t("Ủng hộ")}</summary>
         <div className="project-support">

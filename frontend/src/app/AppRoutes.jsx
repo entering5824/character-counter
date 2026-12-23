@@ -1,11 +1,11 @@
-import { translate } from "../shared/i18n/language.js";
+import { publicCopy, paths } from "../../../shared/publicPages.js";
+import { translate, language } from "../shared/i18n/language.js";
 import LanguageSwitch from "../shared/i18n/LanguageSwitch.jsx";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Link, Navigate, Outlet, Routes, Route, useLocation, useParams } from "react-router-dom";
-import { useAuth } from "@/features/auth/AuthProvider.jsx";
+import { useAuth } from "@/features/auth/authContext.js";
 import { PRIVATE_CAPABILITIES } from "@/shared/lib/privateAccess.js";
 import { isGameId } from "@/shared/lib/games/registry.js";
-import DashboardStateProvider from "@/features/dashboard/DashboardStateProvider.jsx";
 import RebuiltPublicApp from "../features/public/PublicApp.jsx";
 
 const ProjectPage = lazy(() => import("../features/public/ProjectPage.jsx"));
@@ -38,8 +38,13 @@ function RouteFallback({ label = translate("Đang tải…") }) {
   );
 }
 
-function LazyPage({ children, label }) {
-  return <Suspense fallback={<RouteFallback label={label} />}>{children}</Suspense>;
+function LazyPage({ children, label, auth = false }) {
+  const fallback = auth ? <div className="cc-auth-shell min-h-screen" role="status" aria-label={label}>
+    <div className="cc-auth-layout" aria-hidden="true">
+      <div className="cc-auth-skeleton"/><div className="cc-auth-skeleton"/>
+    </div>
+  </div> : <RouteFallback label={label}/>;
+  return <Suspense fallback={fallback}>{children}</Suspense>;
 }
 
 function RequireAuth() {
@@ -59,13 +64,6 @@ function RequirePrivateCapability({ capability = PRIVATE_CAPABILITIES.CONTROL })
   return <Outlet />;
 }
 
-function RequireDashboardState() {
-  return (
-    <DashboardStateProvider>
-      <Outlet />
-    </DashboardStateProvider>
-  );
-}
 
 function RequireValidGame({ overlay = false }) {
   const { game } = useParams();
@@ -132,12 +130,31 @@ function NotFound() {
   );
 }
 
+const pageTitles = {
+  "": "Bộ đếm", login: "Đăng nhập", register: "Đăng ký", admin: "Quản trị",
+  privacy: "Quyền riêng tư", terms: "Điều khoản", takedown: "Gỡ nội dung",
+  account: "Tài khoản", showcase: "Showcase", obs: "Overlay OBS",
+};
+
 export default function AppRoutes() {
+  const { authReady, isAuthenticated } = useAuth();
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (paths.includes(pathname) && !(pathname === "/" && isAuthenticated)) {
+      document.title = publicCopy(language).pages[pathname][0] + " | Character Counter";
+      return;
+    }
+    const section = pathname.split("/")[1];
+    if (section === "u") return; // Public profiles set their own title.
+    const title = Object.hasOwn(pageTitles, section) ? pageTitles[section] : "Không tìm thấy trang";
+    document.title = translate(title) + " | Character Counter";
+  }, [pathname, isAuthenticated]);
+
   return (
     <>
       <Routes>
-        <Route path="/login" element={<LazyPage label={translate("Đang tải đăng nhập…")}><LoginPage /></LazyPage>} />
-        <Route path="/register" element={<LazyPage label={translate("Đang tải đăng ký…")}><RegisterPage /></LazyPage>} />
+        <Route path="/login" element={<LazyPage auth label={translate("Đang tải đăng nhập…")}><LoginPage /></LazyPage>} />
+        <Route path="/register" element={<LazyPage auth label={translate("Đang tải đăng ký…")}><RegisterPage /></LazyPage>} />
         {["privacy", "terms", "takedown"].map(page =>
           <Route key={page} path={"/" + page} element={<LazyPage label={translate("Đang tải…")}><ProjectPage page={page}/></LazyPage>}/>)}
         <Route path="/showcase" element={<RebuiltPublicApp />} />
@@ -150,12 +167,10 @@ export default function AppRoutes() {
           <Route path="/obs/:game" element={<LazyPage label="Loading OBS overlay…"><ObsPage /></LazyPage>} />
         </Route>
 
+        <Route path="/" element={!authReady ? <RouteFallback /> : isAuthenticated ? <LazyPage label={translate("Đang tải bộ đếm…")}><DashboardPage /></LazyPage> : <RebuiltPublicApp />} />
         <Route element={<RequireAuth />}>
           <Route path="/account" element={<LazyPage label={translate("Đang tải…")}><ProjectPage page="account"/></LazyPage>}/>
-          <Route element={<RequireDashboardState />}>
-            <Route path="/" element={<LazyPage label={translate("Đang tải bộ đếm…")}><DashboardPage /></LazyPage>} />
 
-          </Route>
 
           <Route path="/admin" element={<AdminHomeRedirect />} />
           <Route element={<RequirePrivateCapability capability={PRIVATE_CAPABILITIES.CATALOG} />}>

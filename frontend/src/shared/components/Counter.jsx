@@ -53,6 +53,7 @@ export default function Counter({
   const clearFlashRef = useRef(0);
   const holdTimeoutRef = useRef(0);
   const holdIntervalRef = useRef(0);
+  const valueNode = useRef(null);
   const inputRef = useRef(null);
   const valueRef = useRef(value ?? 0);
   const isHoldingRef = useRef(false);
@@ -72,6 +73,23 @@ export default function Counter({
 
   const applyDelta = (delta) => {
     if (!onChange) return;
+    const current = Number(valueRef.current);
+    const bounded = Math.min(max, Math.max(min, current + delta)) - current;
+    if (bounded !== delta) {
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        valueNode.current?.animate([
+          { scale: "1" }, { scale: "0.91" }, { scale: "1.04" }, { scale: "1" },
+        ], { duration: 220 });
+      }
+      if (!bounded) return;
+      delta = bounded;
+    }
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const node = valueNode.current;
+      node?.animate([{scale:"1"},{scale:"1.1"},{scale:"1"}], {duration:240});
+      node?.closest(".cc-character-card,.cc-limited-card,.cc-main-counter-card")?.animate(
+        [{outline:"2px solid #ffd488"},{outline:"2px solid transparent"}], {duration:350});
+    }
     onChange(delta);
     if (feedbackSound && delta !== 0) playCounterTick();
     setFlash(delta > 0 ? "inc" : delta < 0 ? "dec" : "");
@@ -134,7 +152,13 @@ export default function Counter({
       suppressHoldClickRef.current = true;
       setIsHolding(true);
       applyDelta(delta);
-      holdIntervalRef.current = window.setInterval(() => applyDelta(delta), 90);
+      holdIntervalRef.current = window.setInterval(() => {
+        if (delta < 0 ? valueRef.current <= min : valueRef.current >= max) {
+          stopHold();
+          return;
+        }
+        applyDelta(delta);
+      }, 90);
     }, 260);
   };
 
@@ -228,6 +252,7 @@ export default function Counter({
       ) : (
         <button
           type="button"
+          ref={valueNode}
           className="cc-counter-value group/value min-w-0 cursor-text overflow-hidden whitespace-nowrap text-center font-black tabular-nums text-lg leading-none text-zinc-50"
           aria-live={isHolding ? "off" : "polite"}
           disabled={!canEditValue}
@@ -275,8 +300,9 @@ export default function Counter({
         type="button"
         className={[
           "cc-counter-button inline-flex items-center justify-center",
-          "select-none",
+          "select-none disabled:cursor-not-allowed disabled:opacity-35",
         ].join(" ")}
+        disabled={(value ?? 0) >= max}
         onClick={(e) => {
           if (e.detail > 0 && suppressHoldClickRef.current) { suppressHoldClickRef.current = false; return; }
           applyDelta(e.shiftKey ? stepFast : step);

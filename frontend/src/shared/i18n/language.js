@@ -1,5 +1,3 @@
-import en from "./resources/en.js";
-
 export const languages = {
   vi: { name: "Tiếng Việt", locale: "vi-VN", load: null },
   en: { name: "English", locale: "en-US", load: null },
@@ -23,14 +21,20 @@ export const language = currentLanguage();
 export const locale = languages[language].locale;
 
 const loadMessages = languages[language].load;
-const messages = loadMessages ? await loadMessages().then(resource => resource.default).catch(() => en) : en;
+// Vietnamese uses the source strings. Other locales share English as a fallback.
+const [en, localized] = await Promise.all([
+  language === "vi" ? {} : import("./resources/en.js").then(m => m.default).catch(() => ({})),
+  loadMessages?.().then(m => m.default).catch(() => null),
+]);
+const messages = localized ?? en;
 
 export function switchLanguage(next) {
   if (!Object.hasOwn(languages, next) || language === next) return;
   const url = new URL(window.location.href);
   try {
     window.localStorage.setItem(preference, next);
-    url.searchParams.delete("lang");
+    if (next === "vi") url.searchParams.delete("lang");
+    else url.searchParams.set("lang", next);
   } catch {
     url.searchParams.set("lang", next);
   }

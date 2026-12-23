@@ -7,7 +7,7 @@ export const statPanels = {
   hsr: { src:hsr, width:476, height:287, scale:.4, x:10, top:21,
     columns:[129,347], row:123, rate:228, size:77, limit:167, ink:"#f7e5bd",
     wells:[["#211f45","#363b7b"],["#2b2858","#34376f"],["#2b3b64","#2b4169"]] },
-  zzz: { src:zzz, width:369, height:300, scale:1, x:0, top:50,
+  zzz: { src:zzz, width:369, height:300, scale:1.24, x:-95, top:30,
     columns:[104,265], row:134, rate:232, size:84, limit:132, ink:"#fff6e7",
     wells:[["#18181a","#19191b"],["#18181a","#19191b"],["#19191b","#171819"]] },
   ww: { src:ww, width:460, height:359, scale:1.065, x:-138, top:13,

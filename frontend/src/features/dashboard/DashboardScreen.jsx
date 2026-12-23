@@ -2,12 +2,12 @@ import { applyCustomMutation, customCounterId, customKey, customOperation, readC
 import { translate } from "../../shared/i18n/language.js";
 import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Grid2X2, RotateCcw } from "lucide-react";
+import { ChevronDown, Grid2X2, RotateCcw } from "lucide-react";
 import { useSelectedCharacters, useScores } from "./useDashboardState.js";
 import { getDefaultEquipmentForCharacter } from "@/shared/lib/games/catalog.js";
 import { useCharacterCatalog } from "@/features/catalog/useCharacterCatalog.js";
 import { applyScoreDelta } from "@/shared/lib/scoreUtils.js";
-import { useAuth } from "@/features/auth/AuthProvider.jsx";
+import { useAuth } from "@/features/auth/authContext.js";
 import { PRIVATE_CAPABILITIES } from "@/shared/lib/privateAccess.js";
 import { useGame } from "@/shared/lib/games/GameContext.jsx";
 import { useDashboardPreferences } from "./useDashboardPreferences.js";
@@ -63,6 +63,8 @@ export default function DashboardScreen() {
     undoCount,
     redoCount,
   } = useDashboardTimeline({ scope: storageScope, setScores });
+  const [animateObs, setAnimateObs] = useState(true);
+  const [brightPreview, setBrightPreview] = useState(false);
   const [confirmReset, setConfirmReset] = useState(null);
   const [pendingReset, setPendingReset] = useState(null);
   const resetBusy = pendingReset?.gameId === gameId;
@@ -410,7 +412,7 @@ export default function DashboardScreen() {
     <>
       {user?.username && <ObsChoice key={user.username} gameId={gameId} gameLabel={gameConfig.label}
         username={user.username} limited={limitedChars} standard={standardChars}
-        onCopied={() => notify(translate("Đã sao chép URL overlay."))} />}
+        onCopied={() => notify(translate("Đã sao chép liên kết. Trong OBS, chọn Sources → + → Browser rồi dán vào ô URL."))} />}
       <PageLayout
         isHome
       title="Character Counter"
@@ -419,11 +421,13 @@ export default function DashboardScreen() {
           <>
             <GameSwitcher dropdown />
             <details className="cc-home-secondary-actions group relative">
-              <summary className="cc-button-minimal cursor-pointer list-none whitespace-nowrap px-3 py-1.5 text-xs font-semibold"><Grid2X2 aria-hidden="true" />{translate("Công cụ")} <span aria-hidden="true">⌄</span></summary>
+              <summary className="cc-button-minimal cursor-pointer list-none whitespace-nowrap px-3 py-1.5 text-xs font-semibold"><Grid2X2 aria-hidden="true" />{translate("Công cụ")} <ChevronDown size={16} aria-hidden="true"/></summary>
               <div className="cc-panel cc-home-admin-menu absolute right-0 top-full mt-1 z-50 grid min-w-44 gap-1 p-2 shadow-[var(--cc-shadow-lg)]">
-                <Link to={buildObsPath(gameId, { owner: user?.username }, { layout: "compact" })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("OBS gọn · Trong suốt")}</Link>
-                <Link to={buildObsPath(gameId, { owner: user?.username }, { layout: "compact-limited" })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("OBS gọn · Chỉ Limited")}</Link>
-                <Link to={buildObsPath(gameId, { owner: user?.username }, { layout: "compact-columns" })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("OBS gọn · 2 cột")}</Link>
+                <label className="flex gap-2 p-2 text-sm"><input type="checkbox" checked={animateObs} onChange={e=>setAnimateObs(e.target.checked)}/>{translate("Hiệu ứng OBS")}</label>
+                <label className="flex gap-2 p-2 text-sm"><input type="checkbox" checked={brightPreview} onChange={e=>setBrightPreview(e.target.checked)}/>{translate("Xem thử trên nền sáng")}</label>
+                <Link to={buildObsPath(gameId, { owner: user?.username }, { animate: animateObs, brightPreview, layout: "compact" })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("OBS gọn · Trong suốt")}</Link>
+                <Link to={buildObsPath(gameId, { owner: user?.username }, { animate: animateObs, brightPreview, layout: "compact-limited" })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("OBS gọn · Chỉ Limited")}</Link>
+                <Link to={buildObsPath(gameId, { owner: user?.username }, { animate: animateObs, brightPreview, layout: "compact-columns" })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("OBS gọn · 2 cột")}</Link>
               </div>
             </details>
           </>

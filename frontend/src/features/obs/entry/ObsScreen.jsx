@@ -60,11 +60,11 @@ export default function ObsScreen() {
 
 function ObsGame({ gameId }) {
   const { search } = useLocation();
-  const { catalog, loading: catalogLoading, error: catalogError } = useCharacterCatalog(gameId);
+  const { catalog, loading: catalogLoading, error: catalogError, refetch } = useCharacterCatalog(gameId);
   const owner = readObsScope(search)?.owner;
   const obsScope = useMemo(() => owner ? { owner } : null, [owner]);
 
-  const { scores, selected, connectionState, lastSyncedAt, lastSyncDurationMs, lastRecoveredAt, equipmentRevision } = useObsRemoteState(gameId, catalog, obsScope);
+  const { scores, selected, connectionState, lastSyncedAt, lastSyncDurationMs, lastRecoveredAt, equipmentRevision } = useObsRemoteState(gameId, catalog, obsScope, refetch);
   const freshness = useFreshness(lastSyncedAt, connectionState);
   const recovering = useConnectionRecovery(connectionState, lastRecoveredAt);
   const displayCatalog = useMemo(() => gameId === "ww" ? withWwImages(catalog) : catalog, [catalog, gameId]);
@@ -80,6 +80,7 @@ function ObsGame({ gameId }) {
       ...readObsLayout(search),
       engines,
       animateEffects,
+      brightPreview: params.get("preview") === "bright",
       light: params.get("animate") === "light",
     };
   }, [search]);
@@ -89,12 +90,20 @@ function ObsGame({ gameId }) {
     document.documentElement.lang = "en";
     document.body.classList.add("obs-overlay");
     document.documentElement.classList.add("obs-overlay-document");
+    const isObs = "obsstudio" in window || /\bOBS(?:-Studio)?\//i.test(navigator.userAgent);
+    if (!isObs && window.self === window.top) {
+      document.documentElement.classList.add("obs-browser-preview");
+      if (obsConfig.brightPreview && ["gi","hsr","zzz","ww"].includes(gameId)) {
+        document.documentElement.style.setProperty("--obs-preview-art", `url("/backgrounds/${gameId}.webp")`);
+      }
+    }
     return () => {
+      document.documentElement.style.removeProperty("--obs-preview-art");
       document.documentElement.lang = previousLanguage;
       document.body.classList.remove("obs-overlay");
-      document.documentElement.classList.remove("obs-overlay-document");
+      document.documentElement.classList.remove("obs-overlay-document", "obs-browser-preview");
     };
-  }, []);
+  }, [gameId, obsConfig.brightPreview]);
 
   useLayoutEffect(() => {
     document.documentElement.dataset.obsAnimate = obsConfig.animateEffects ? "1" : "0";
@@ -109,7 +118,7 @@ function ObsGame({ gameId }) {
         id: character.equipment.slug,
         slug: character.equipment.slug,
         label: character.equipment.name || character.equipment.slug,
-        image: character.equipment.image,
+        image: character.equipment.image || character.equipment.equipmentImageUrl,
         alternate: character.equipment.alternate,
       };
     }

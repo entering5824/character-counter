@@ -33,6 +33,7 @@ for (const width of [390, 1366]) {
       await expect(page.locator("h1")).toHaveText(heading);
       if (code === "ja") await check("japanese");
     }
+    await page.locator(".auth-info > summary").click();
     await expect(page.locator(".project-support")).toBeHidden();
     await page.locator(".project-links summary").click();
     await expect(page.locator(".project-support code")).toHaveText("030421050897");

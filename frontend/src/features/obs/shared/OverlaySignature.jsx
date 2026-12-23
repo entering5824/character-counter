@@ -1,6 +1,6 @@
 export const COMPACT_SIGNATURE_HEIGHT = 24;
 
-const ink = { gi: "#ffe4a6", hsr: "#bfeaff", zzz: "#ffab68", ww: "#d5f7eb" };
+const ink = { gi: "#ffe4a6", hsr: "#bfeaff", zzz: "#ffe6b5", ww: "#d5f7eb" };
 
 // The handwritten mark uses paths so it renders independently of the OBS host's fonts.
 export default function OverlaySignature({ game, w, h, centered = false }) {
@@ -11,7 +11,7 @@ export default function OverlaySignature({ game, w, h, centered = false }) {
 
   return <g className="obs-signature" aria-label="Entering5824" pointerEvents="none"
     transform={`translate(${anchorX} ${h - 8}) scale(${scale}) translate(${-originX} -32) skewX(-15)`}
-    stroke={ink[game]} opacity=".47" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round">
+    stroke={ink[game]} opacity=".9" strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round">
     <path d="M24 7C32 -4 2 3 8 11Q10 14 19 12C-5 14 4 34 27 16
       M27 13L26 22Q37 4 35 17Q33 26 43 15
       M46 4Q37 34 53 16M39 11L54 9

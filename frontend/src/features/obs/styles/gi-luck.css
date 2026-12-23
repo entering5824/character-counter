@@ -24,13 +24,13 @@
 /* Keep text opaque even during the old shared rate reveal. */
 html .obs-page .obs-widget[data-gi-luck] text[data-stat="rate"] { animation: none; opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-obs-animate="1"] .obs-page[data-light="false"] .obs-widget[data-gi-luck][data-connection-state="live"] .gi-luck-entry {
+  html[data-obs-animate="1"] .obs-page[data-light="false"] .obs-widget[data-gi-luck] .gi-luck-entry {
     stroke-dasharray: 36 64;
     animation: gi-luck-awakening 2.5s ease-out both;
   }
-  html[data-obs-animate="1"] .obs-page[data-light="false"] .obs-widget[data-gi-luck][data-connection-state="live"] .gi-luck-orbit {
+  html[data-obs-animate="1"] .obs-page[data-light="false"] .obs-widget[data-gi-luck] .gi-luck-orbit {
     stroke-dasharray: 10.5 89.5;
-    animation: gi-luck-orbit var(--gi-luck-period) linear 2.5s infinite;
+    animation: gi-luck-orbit var(--gi-luck-period) linear 2.5s 2;
   }
 }
 @keyframes gi-luck-awakening {
@@ -49,7 +49,7 @@ html .obs-page .obs-widget[data-gi-luck] text[data-stat="rate"] { animation: non
 .gi-luck-panel-rim, .gi-luck-panel-entry { display: none; fill: none; pointer-events: none; }
 .obs-widget[data-gi-luck] .gi-luck-panel-rim { display: inline; }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-obs-animate="1"] .obs-page[data-light="false"] .obs-widget[data-gi-luck][data-connection-state="live"] .gi-luck-panel-entry {
+  html[data-obs-animate="1"] .obs-page[data-light="false"] .obs-widget[data-gi-luck] .gi-luck-panel-entry {
     display: inline; stroke: #fff8df; stroke-dasharray: 36 64;
     animation: gi-luck-awakening 2.5s ease-out both;
   }

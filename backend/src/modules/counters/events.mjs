@@ -71,6 +71,10 @@ export async function migrateScore(db, client, id) {
 
 export async function readScore(db, userId, game, counterId, authenticated = false) {
   const scope = { userId, game, counterId };
+  // Public views only consume materialized counts. Avoid replaying the event log.
+  if (!authenticated) return db.collection("scores").findOne(scope, {
+    projection: { history: 0, acknowledgedMutationIds: 0 },
+  });
   const score = await db.collection("scores").findOne(scope);
   if (score?.history?.source !== "pull_events") return score;
   const filter = { ...scope, revision: { $lte: score.revision ?? 0 } };

@@ -1,22 +1,9 @@
-/* eslint-disable react-refresh/only-export-components */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { readStoredUser, saveLogin, refreshStoredUser, forgetUser } from "@/shared/api/authStorage.js";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { login as loginApi, logout as logoutApi, session as sessionApi } from "@/shared/api/authApi.js";
 import { hasPrivateCapability as userHasPrivateCapability } from "@/shared/lib/privateAccess.js";
 import { AUTH_STORAGE_KEY, AUTH_UNAUTHORIZED_EVENT } from "@/shared/config/api.js";
-
-export const AuthContext = createContext(null);
-
-function readStoredUser(value) {
-  try {
-    const raw = value === undefined ? localStorage.getItem(AUTH_STORAGE_KEY) : value;
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed?.username || !parsed?.role || !parsed?.token) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
+import { AuthContext } from "@/features/auth/authContext.js";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(readStoredUser);
@@ -30,7 +17,9 @@ export function AuthProvider({ children }) {
       setAuthReady(true);
     };
     let active = true;
+    let retry;
     const verify = (stored) => {
+      clearTimeout(retry);
       if (!stored) return handleUnauthorized();
       setAuthReady(false);
       setSessionVerified(false);
@@ -39,20 +28,28 @@ export function AuthProvider({ children }) {
         if (!active || readStoredUser()?.token !== stored.token) return;
         const verifiedUser = res?.user ? { ...res.user, token: stored.token } : null;
         if (!verifiedUser?.username) throw new Error("invalid session");
-        try { localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(verifiedUser)); }
+        try { refreshStoredUser(verifiedUser); }
         catch { /* The existing token is still valid if the cache is full. */ }
         setUser(verifiedUser);
         setSessionVerified(true);
         setAuthReady(true);
       })
-      .catch(() => {
+      .catch((error) => {
         if (!active || readStoredUser()?.token !== stored.token) return;
-        localStorage.removeItem(AUTH_STORAGE_KEY);
+        if (!error.status || error.status >= 500 || [408, 429].includes(error.status)) {
+          // Keep private routes gated until the session can be verified.
+          retry = setTimeout(() => {
+            if (active && readStoredUser()?.token === stored.token) verify(stored);
+          }, 5000);
+          return;
+        }
+        forgetUser(stored.token);
         handleUnauthorized();
       });
     };
     const onStorage = (event) => {
       if (event.key !== null && event.key !== AUTH_STORAGE_KEY) return;
+      if (event.storageArea === localStorage && sessionStorage.getItem(AUTH_STORAGE_KEY)) return;
       const stored = readStoredUser();
       if (event.key !== null && readStoredUser(event.oldValue)?.token === readStoredUser(event.newValue)?.token) return;
       verify(stored);
@@ -63,16 +60,17 @@ export function AuthProvider({ children }) {
 
     return () => {
       active = false;
+      clearTimeout(retry);
       window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
       window.removeEventListener("storage", onStorage);
     };
   }, []);
 
-  const login = useCallback(async (username, password) => {
+  const login = useCallback(async (username, password, remember = false) => {
     const res = await loginApi({ username, password });
     const nextUser = res?.user ? { ...res.user, token: res.token } : null;
     if (!nextUser?.token) throw new Error("login failed");
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextUser));
+    saveLogin(nextUser, remember);
     setUser(nextUser);
     setSessionVerified(true);
     setAuthReady(true);
@@ -83,7 +81,7 @@ export function AuthProvider({ children }) {
       await logoutApi(user?.token);
     } finally {
       if (readStoredUser()?.token === user?.token) {
-        localStorage.removeItem(AUTH_STORAGE_KEY);
+        forgetUser(user.token);
         setUser(null);
         setSessionVerified(false);
         setAuthReady(true);
@@ -102,10 +100,4 @@ export function AuthProvider({ children }) {
   }), [authReady, sessionVerified, user, login, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) throw new Error("useAuth must be used within AuthProvider");
-  return context;
 }

@@ -1,5 +1,6 @@
 import { statPanels } from "./columnStatPanels.js";
 import { Star } from "./OverlayParts.jsx";
+import StatPanelImage from "./StatPanelImage.jsx";
 
 // Keep the corners and center notches at their original aspect ratio. Only
 // stretch straight runs of metal. All source lettering stays outside the slices.
@@ -9,19 +10,22 @@ const trim = {
   ww: { corner:108, edge:72, side:32, notch:230, scale:.31, face:"#191c20" },
 };
 
-export function StripFrame({game,id:overlayId,width,height,columnKind=undefined}) {
-  const {src,width:w,height:h}=statPanels[game];
-  const id=columnKind ? overlayId+"-"+columnKind : overlayId;
+export function StripFrame({game,id:overlayId,width,height,columnKind=undefined,index=0}) {
+  const {width:w,height:h}=statPanels[game];
+  const id=columnKind ? overlayId+"-"+columnKind : overlayId+"-strip-"+index;
   const {corner,edge,side,notch,face}=trim[game];
   const scale=columnKind ? width/w : trim[game].scale;
   const cap=corner*scale, rim=edge*scale, end=side*scale;
   const straight=game==="zzz"?125:corner;
   const run=(width-2*cap-notch*scale)/2;
   function slice(x,y,sw,sh,left,top,dw,dh) {
+    // Keep the pattern repeat outside the visible ZZZ slice at fractional scales.
+    const pad=game==="zzz"?2:0;
+    const px=pad*sw/dw, py=pad*sh/dh;
     const tile=id+"-trim-"+x+"-"+y;
     return <g transform={`translate(${left} ${top})`}>
-      <pattern id={tile} patternUnits="userSpaceOnUse" width={dw} height={dh}
-        viewBox={`${x} ${y} ${sw} ${sh}`} preserveAspectRatio="none">
+      <pattern id={tile} patternUnits="userSpaceOnUse" x={-pad} y={-pad} width={dw+2*pad} height={dh+2*pad}
+        viewBox={`${x-px} ${y-py} ${sw+2*px} ${sh+2*py}`} preserveAspectRatio="none">
         <use href={`#${id}-trim`}/>
       </pattern>
       <rect width={dw} height={dh} fill={`url(#${tile})`}/>
@@ -29,7 +33,7 @@ export function StripFrame({game,id:overlayId,width,height,columnKind=undefined}
   }
   return <g aria-hidden="true" pointerEvents="none">
     <defs>
-      <image id={id+"-trim"} href={src} width={w} height={h}/>
+      <StatPanelImage game={game} id={id+"-trim"}/>
       {game==="hsr" && <>
         <linearGradient id={id+"-night"} x2="0" y2="1">
           <stop stopColor="#17182f"/><stop offset=".52" stopColor="#343973"/><stop offset="1" stopColor="#2a4163"/>
@@ -70,7 +74,10 @@ export function StripFrame({game,id:overlayId,width,height,columnKind=undefined}
           <Star key={sy} x={sx} y={sy} size={sy===39?3:2} fill="#b8d4ff"/>)}
       </g>)}
     </>}
-    {game==="ww" && <rect x="11" y="20" width={width-22} height={height-31} rx="6" fill={`url(#${overlayId}face)`}/>}
+    {game==="ww" && <>
+      <rect x="11" y="20" width={width-22} height={height-31} rx="6" fill={`url(#${overlayId}face)`}/>
+      <path d={`M5 34V16L16 5H${width/2-26}l8 6h36l8-6H${width-16}l11 11v18`} fill="none" stroke="#92d8cd" strokeWidth="1.8"/>
+    </>}
   </g>;
 }
 

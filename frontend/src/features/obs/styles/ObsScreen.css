@@ -6,6 +6,9 @@ html.obs-overlay-document, body.obs-overlay, body.obs-overlay #root {
   margin: 0;
   padding: 0;
 }
+html.obs-overlay-document.obs-browser-preview {
+  background-color: #10151f !important;
+}
 .obs-overlay .obs-page {
   position: fixed;
   inset: 0;
@@ -71,9 +74,6 @@ html.obs-overlay-document, body.obs-overlay, body.obs-overlay #root {
 }
 .obs-page .obs-widget[data-layout^="compact"][data-game="zzz"] .obs-summary .compact-stat-value { filter: none; }
 .obs-page .obs-widget[data-layout^="compact"] .compact-badge text { stroke: none; filter: none; }
-.obs-page .obs-widget[data-layout^="compact"] .compact-pair { filter: drop-shadow(0 3px 3px rgb(0 0 0 / 38%)); }
-/* Avoid rasterizing the entire scaled GI pair into a shadow layer at low zoom. */
-.obs-page .obs-widget[data-game="gi"][data-layout^="compact"] .compact-pair { filter: none; }
 .obs-page .obs-widget[data-layout^="compact"] .obs-standard { filter: drop-shadow(0 2px 2px rgb(0 0 0 / 35%)); }
 
 
@@ -124,7 +124,7 @@ html.obs-overlay-document, body.obs-overlay, body.obs-overlay #root {
 @media (prefers-reduced-motion: no-preference) {
   html[data-obs-animate="1"] .obs-page[data-light="false"]
     .obs-widget[data-game="gi"][data-connection-state="live"] [data-gi-celestial-mark] {
-    animation: gi-celestial-shimmer 8s ease-in-out var(--phase, 0s) infinite;
+    animation: gi-celestial-shimmer 8s ease-in-out var(--phase, 0s) 1;
   }
 }
 @keyframes gi-celestial-shimmer {
@@ -159,18 +159,15 @@ html.obs-overlay-document, body.obs-overlay, body.obs-overlay #root {
   fill: var(--gi-stat-rose, #ffadb9);
 }
 
-.obs-page .obs-widget[data-game="hsr"][data-layout^="compact"] {
-  --obs-font: "OBS Noto Serif", Georgia, serif;
-}
 .obs-page .obs-widget[data-game="hsr"][data-layout^="compact"] :is(path, rect, circle, ellipse, line, polyline, polygon) {
   vector-effect: none;
 }
-.obs-page .obs-widget[data-game="hsr"][data-layout^="compact"] :is([data-stat], .compact-pair, .obs-limited text) {
+.obs-page .obs-widget[data-game="hsr"][data-layout^="compact"] :is([data-stat], .obs-limited text) {
   filter: none;
 }
 
 .obs-page .obs-widget[data-layout^="compact"][data-game="ww"] path { vector-effect: none; }
-.obs-page .obs-widget[data-layout^="compact"][data-game="ww"] :is(.compact-pair, .compact-stat-value) { filter: none; }
+.obs-page .obs-widget[data-layout^="compact"][data-game="ww"] .compact-stat-value { filter: none; }
 
 .obs-page .obs-widget[data-layout="compact"] .obs-standard[data-unowned] .obs-limited image {
   filter: saturate(.35) brightness(.78);
@@ -195,3 +192,19 @@ html.obs-overlay-document, body.obs-overlay, body.obs-overlay #root {
     transition: transform 220ms ease-out;
   }
 }
+
+.obs-widget[data-game="gi"] [data-gi-source-portrait] [id$="-metal-frame-v10"] {
+  stroke-linejoin: round;
+}
+.obs-widget[data-game="gi"] [data-gi-source-portrait] [id*="-corner-"] > path[stroke] {
+  stroke-width: 4;
+}
+
+html.obs-overlay-document.obs-browser-preview[style*="--obs-preview-art"] {
+  background: linear-gradient(#ffffff88, #ffffff88), var(--obs-preview-art) center / cover no-repeat #fff !important;
+}
+.obs-page .obs-widget [data-result-empty="true"] image {filter:grayscale(1);opacity:.56}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-obs-animate="1"] .obs-widget [data-result-empty] image {transition:filter .5s, opacity .5s}
+}
+html[data-obs-animate="0"] .obs-page .obs-widget * {animation:none!important;transition:none!important}

@@ -96,13 +96,20 @@
   text-shadow: none;
 }
 
+/* Keep the face in frame when collapsing Standard makes the cards wider. */
+.cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__art {
+  container-type: size;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
 .cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__art img {
   display: block;
-  width: 100%;
+  width: min(100%, 145cqh);
   height: 100%;
   max-width: none;
   object-fit: cover;
-  object-position: center 18%;
+  object-position: center 40%;
+  mask-image: linear-gradient(to right, transparent, black 9% 91%, transparent);
   transform: none;
   opacity: 1;
 }
@@ -315,12 +322,12 @@
 
 .cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment-controls .cc-score-stepper.cc-score-stepper--equipment.cc-counter--compact {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 28px;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
   align-items: center;
   gap: 8px;
   width: 100%;
   min-width: 0;
-  min-height: 28px;
+  min-height: 40px;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -330,10 +337,10 @@
 }
 
 .cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment-controls .cc-score-stepper.cc-score-stepper--equipment.cc-counter--compact > .cc-counter-button {
-  width: 28px;
-  min-width: 28px;
-  height: 32px;
-  min-height: 32px;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
   padding: 0;
   border-radius: 7px;
   font-size: 16px;
@@ -357,12 +364,12 @@
 .cc-home-shell .cc-home-module--limited .cc-limited-card .cc-limited-card__equipment-controls .cc-score-stepper.cc-score-stepper--equipment.cc-counter--compact input.cc-counter-value {
   width: 100%;
   min-width: 0;
-  height: 32px;
-  line-height: 32px;
+  height: 40px;
+  line-height: 40px;
   padding: 0;
   text-align: center;
   font-family: var(--cc-font-display-family, inherit);
-  font-size: clamp(18px, 8.5cqi, 22px);
+  font-size: clamp(22px, 10cqi, 28px);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;

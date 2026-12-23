@@ -44,7 +44,7 @@ export function giCompactLayout(fields, entries) {
   const {blocks, statsW, statsH} = compactStatLayout(fields);
   const widths = entries.map(e => (e.gear ? g.pairWidth : g.soloWidth) * g.pairScale);
   const pairW = widths.length ? Math.max(...widths) : 0;
-  const grid = rosterGrid(entries.length, pairW, g.pitch * g.pairScale, g.gap);
+  const grid = rosterGrid(entries.length, pairW, g.pitch * g.pairScale, g.gap, statsW);
   const pairH = entries.length ? ((grid.rows - 1) * g.pitch + g.rowBottom - g.rowTop) * g.pairScale : 0;
   const contentH = Math.max(statsH, pairH);
   const pairX = g.padding + statsW + (statsW && pairW ? g.gap : 0);

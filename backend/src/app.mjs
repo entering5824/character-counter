@@ -1,3 +1,5 @@
+import { reportServerError } from "./telemetry.mjs";
+import { registerPublicPages } from "./http/public-pages.mjs";
 import express from "express";
 import { registerCatalogRoutes } from "./http/catalog-routes.mjs";
 import { registerManagementRoutes } from "./http/management-routes.mjs";
@@ -90,6 +92,23 @@ export function createApp({
     try { res.json(await catalogBulk.reorder(req.body || {})); } catch (error) { next(error); }
   });
 
+  let windowStart = Date.now();
+  let failures = 0;
+  let degradedUntil = 0;
+  app.use("/api", (_req, res, next) => {
+    res.once("finish", () => {
+      if (res.statusCode < 500) return;
+      const now = Date.now();
+      if (now - windowStart >= 60000) { windowStart = now; failures = 0; }
+      if (++failures >= 5) degradedUntil = now + 65 * 60000;
+    });
+    next();
+  });
+  app.get("/status", (_req, res) => {
+    const obs = !obsStream?.degraded?.();
+    const api = Date.now() >= degradedUntil;
+    res.set("Cache-Control", "no-store").status(obs && api ? 200 : 503).json({ obs, api });
+  });
   app.get("/health", (_req, res) => res.json({ ok: true, implementation: "rebuild", complete: Boolean(complete) }));
   app.get("/ready", async (_req, res) => {
     try { if (readiness) await readiness(); res.json({ ok: true }); }
@@ -137,19 +156,18 @@ export function createApp({
   registerCountersRoutes(app, { readModel, counters, roster, users, resolveUser, requireUser });
 
   if (staticRoot) {
-    app.use(express.static(staticRoot, { setHeaders(response, filePath) {
+    registerPublicPages(app, staticRoot);
+    app.use(express.static(staticRoot, { index: false, setHeaders(response, filePath) {
       if (/\.html?$/i.test(filePath)) response.set("cache-control", "no-cache");
       else if (/[/\\]assets[/\\].+-[A-Za-z0-9_-]{8,}\.[a-z0-9]+$/i.test(filePath)) response.set("cache-control", "public, max-age=31536000, immutable");
     } }));
   }
   app.use("/api", (_req, res) => res.status(404).json({ error: "endpoint not implemented in rebuild" }));
-  if (staticRoot) app.get(/^(?!\/api|\/health|\/ready).*/, (req, res) => {
-    if (/\.[^/]+$/.test(req.path)) return res.status(404).end();
-    res.sendFile(`${staticRoot.replace(/[\\/]$/, "")}/index.html`);
-  });
+
   app.use((error, req, res, _next) => {
     const status = Number(error.status) || 500;
     if (status >= 500) {
+      reportServerError(error);
       const code = error.code ?? error.codeName ?? "unknown";
       console.error(`[rebuild] ${req.method} ${req.path} failed (${error.name || "Error"}; code=${code})`);
       if (process.env.NODE_ENV !== "production" && error.stack) console.error(error.stack);

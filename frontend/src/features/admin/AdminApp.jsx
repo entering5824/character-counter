@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { translate } from "../../shared/i18n/language.js";
 import LanguageSwitch from "../../shared/i18n/LanguageSwitch.jsx";
-import { useAuth } from "../auth/AuthProvider.jsx";
+import { useAuth } from "@/features/auth/authContext.js";
 import { useGame } from "../../shared/lib/games/GameContext.jsx";
 import { getGameUiMeta } from "../../shared/lib/games/ui.js";
 import { AppearanceProvider, useAppearance } from "./AppearanceContext.jsx";
@@ -66,9 +66,9 @@ function AdminWorkspace({ user, logout }) {
   return <div className="admin-app-shell">
     <header className="admin-topnav">
       <div className="admin-topnav__identity">
-        <button type="button" className="admin-topnav__dashboard" onClick={dashboard}>← Dashboard</button>
+        <button type="button" className="admin-topnav__dashboard" onClick={dashboard}>← {translate("Bảng đếm")}</button>
         <span className="admin-topnav__divider" aria-hidden="true" />
-        <span className="admin-topnav__brand"><strong>Character Counter</strong><small>ADMIN WORKSPACE</small></span>
+        <span className="admin-topnav__brand"><strong>Character Counter</strong><small>{translate("Khu vực quản trị")}</small></span>
       </div>
       <label className="admin-topnav__game">
         <span className="sr-only">{translate("Chọn game")}</span>
@@ -78,16 +78,14 @@ function AdminWorkspace({ user, logout }) {
         </select>
         <span aria-hidden="true">⌄</span>
       </label>
-      <nav className="admin-topnav__links" aria-label={translate("Khu vực quản trị")}>
-        <button type="button" aria-current="page" className="admin-nav-button">{translate("Đội hình")}</button>
-      </nav>
+
       <div className="admin-topnav__account">
         <LanguageSwitch />
         <span title={user.username}>{user.username}</span>
         <button className="admin-topnav__logout" type="button" onClick={signOut}>{translate("Đăng xuất")}</button>
       </div>
     </header>
-    <div className="admin-workspace"><Roster key={game} auth={auth} initialGame={game} onGameChange={changeGame} onState={onRosterState} onClose={dashboard} query={rosterQuery} onQueryChange={setRosterQuery} /></div>
+    <div className="admin-workspace"><Roster key={game} auth={auth} initialGame={game} onGameChange={changeGame} onState={onRosterState} query={rosterQuery} onQueryChange={setRosterQuery} /></div>
   </div>;
 }
 

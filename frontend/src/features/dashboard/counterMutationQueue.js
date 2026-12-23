@@ -59,10 +59,10 @@ function sanitizeQueueItem(item) {
   };
 }
 
-function emitQueueChanged(scope, queue) {
+function emitQueueChanged(scope) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent(QUEUE_CHANGED_EVENT, {
-    detail: { scopeKey: getCounterMutationScopeKey(scope), pending: queue.length },
+    detail: { scopeKey: getCounterMutationScopeKey(scope) },
   }));
 }
 
@@ -116,7 +116,7 @@ export function writeCounterMutationQueue(scope, queue) {
       }
     } catch { throw new Error(translate("Không thể lưu hàng đợi thay đổi trên thiết bị.")); }
   }
-  emitQueueChanged(scope, sanitized);
+  emitQueueChanged(scope);
   return sanitized;
 }
 
@@ -149,7 +149,7 @@ export function enqueueCounterMutations(scope, mutations) {
     }
   }
   catch { throw new Error(translate("Không thể lưu hàng đợi thay đổi trên thiết bị.")); }
-  emitQueueChanged(scope, additions);
+  emitQueueChanged(scope);
   return additions;
 }
 
@@ -162,9 +162,8 @@ export function removeCounterMutation(scope, clientMutationId) {
       // their acknowledgements independently without scanning or rewriting a
       // shared batch.
       localStorage.removeItem(pendingItemKey);
-      const queue = readCounterMutationQueue(scope);
-      emitQueueChanged(scope, queue);
-      return queue;
+      emitQueueChanged(scope);
+      return;
     }
     const marker = `${ackPrefix(scope)}${encodeURIComponent(clientMutationId)}`;
     localStorage.setItem(marker, "1");
@@ -202,9 +201,7 @@ export function removeCounterMutation(scope, clientMutationId) {
       }
     }
   } catch { throw new Error(translate("Không thể lưu trạng thái đồng bộ trên thiết bị.")); }
-  const queue = readCounterMutationQueue(scope);
-  emitQueueChanged(scope, queue);
-  return queue;
+  emitQueueChanged(scope);
 }
 
 
