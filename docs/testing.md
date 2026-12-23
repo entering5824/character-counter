@@ -27,7 +27,9 @@ Unit and integration runs produce unit.lcov and integration.lcov. GitHub Actions
 
 Set VITE_SENTRY_DSN to the browser project's public DSN before building and SENTRY_DSN to the API project's DSN when starting Node. Both are optional. Leave either empty to disable that client. Never put a Sentry auth token in a VITE_ variable. Rebuild after changing the browser DSN.
 
-React error boundaries, uncaught browser errors, rejected Error objects and Express errors with status 500 or higher use sanitized events. The runtime tag distinguishes web, obs and api. The filter discards raw messages, user data, request details, source lines and breadcrumbs. No replay or performance tracing is configured. Configure IP scrubbing on the receiving project as well. The browser sends directly to the DSN host. Minified stack positions are retained without source map uploads.
+React error boundaries, uncaught browser errors, rejected Error objects and Express errors with status 500 or higher use sanitized events. Filter by runtime (web, obs or api), area and source. API events can include method, http_status and an allowlisted error_code. Fixed diagnostic labels replace raw messages. RENDER_GIT_COMMIT sets the release at build time for Vite and at startup for Node. Builds without a valid commit are labeled local.
+
+The filter drops user data, raw URLs, request contents, source lines, local variables and breadcrumbs. No replay or performance tracing is configured. Configure IP scrubbing on the receiving project as well. The browser sends directly to the DSN host. Minified stack positions are retained without source map uploads.
 
 Run npm run test:telemetry to build a separate browser bundle under node_modules/.cache and intercept the SDK request locally. The integration suite uses a temporary loopback receiver for Node.
 

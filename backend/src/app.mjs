@@ -167,7 +167,7 @@ export function createApp({
   app.use((error, req, res, _next) => {
     const status = Number(error.status) || 500;
     if (status >= 500) {
-      reportServerError(error);
+      reportServerError(error, { path: req.route?.path, method: req.method, status });
       const code = error.code ?? error.codeName ?? "unknown";
       console.error(`[rebuild] ${req.method} ${req.path} failed (${error.name || "Error"}; code=${code})`);
       if (process.env.NODE_ENV !== "production" && error.stack) console.error(error.stack);

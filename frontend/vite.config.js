@@ -44,7 +44,10 @@ async function astryxStyles(mode) {
 }
 
 export default defineConfig(async ({ mode, command, isPreview }) => ({
-  define: { __SENTRY_DEBUG__: "false", __SENTRY_TRACING__: "false" },
+  define: {
+    __SENTRY_DEBUG__: "false", __SENTRY_TRACING__: "false",
+    "import.meta.env.VITE_RENDER_COMMIT": JSON.stringify(process.env.RENDER_GIT_COMMIT || ""),
+  },
   css: command === "build" && !isPreview
     ? { postcss: { plugins: [await astryxStyles(mode)] } } : undefined,
   root, resolve, envDir,
