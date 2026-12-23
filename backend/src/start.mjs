@@ -97,10 +97,6 @@ try {
   } });
   const host = integrated && !localOnly ? "0.0.0.0" : "127.0.0.1";
   server = app.listen(port, host, () => console.log(`[rebuild] listening on http://${host}:${port}`));
-  if (process.env.RENDER_SERVICE_ID === "srv-d6tqavngi27c73drt8tg" && process.env.RENDER_GIT_BRANCH === "main") {
-    const { reportServerError } = await import("./telemetry.mjs");
-    reportServerError(new RangeError("Render deployment verification"));
-  }
 } catch (error) {
   await client.close();
   throw error;
