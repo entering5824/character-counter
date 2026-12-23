@@ -1,0 +1,59 @@
+name: Operations watchdog
+on:
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Encrypted backup and restore drill"]
+    types: [completed]
+permissions:
+  actions: read
+  issues: write
+  contents: read
+concurrency: operations-watchdog
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          SITE: ${{ vars.OPS_SITE }}
+          IMAGE: ${{ vars.OPS_IMAGE }}
+        with:
+          script: |
+            const repo = context.repo
+            const faults = []
+            async function check(name, url, validate) {
+              for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                  if (new URL(url).protocol !== 'https:') break
+                  const response = await fetch(url, {signal: AbortSignal.timeout(45000), redirect: 'error'})
+                  if (response.ok && await validate(response)) return
+                } catch {}
+              }
+              faults.push(name)
+            }
+            const base = (process.env.SITE || '').replace(/\/$/, '')
+            await Promise.all([
+              check('web', base + '/', async r => (await r.text()).includes('id="root"')),
+              check('database', base + '/ready', async r => (await r.json()).ok === true),
+              check('OBS/API', base + '/status', async r => { const s = await r.json(); return s.api && s.obs }),
+              check('storage', process.env.IMAGE, async r => r.headers.get('content-type')?.startsWith('image/') && (await r.arrayBuffer()).byteLength > 0)
+            ])
+            try {
+              const runs = await github.rest.actions.listWorkflowRuns({...repo, workflow_id:'backup.yml', branch:'main', status:'completed', per_page:1})
+              const last = runs.data.workflow_runs[0]
+              if (last?.conclusion !== 'success' || Date.now() - Date.parse(last.created_at) > 27*3600000) faults.push('backup')
+            } catch { faults.push('backup status') }
+            const title = '[ops] Service or recovery check failed'
+            const issues = await github.paginate(github.rest.issues.listForRepo, {...repo, state:'open', creator:'github-actions[bot]', per_page:100})
+            const issue = issues.find(i => i.title === title && !i.pull_request && i.user.login === 'github-actions[bot]')
+            if (faults.length) {
+              const body = 'Check configuration and logs for ' + faults.join(', ') + '. See docs/operations.md.'
+              if (!issue) await github.rest.issues.create({...repo, title, body})
+              else if (issue.body !== body) await github.rest.issues.update({...repo, issue_number:issue.number, body})
+              core.setFailed(body)
+            } else if (issue) {
+              await github.rest.issues.update({...repo, issue_number:issue.number, state:'closed'})
+            }

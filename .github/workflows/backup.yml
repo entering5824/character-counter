@@ -51,8 +51,23 @@ jobs:
         with:
           name: backup-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/backup.tar.age
-          retention-days: 7
+          retention-days: 14
           compression-level: 0
           if-no-files-found: error
+      - uses: actions/download-artifact@v4
+        with:
+          name: backup-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/download
+      - name: Compare ciphertext and rehearse with a disposable key
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP"
+          cmp backup.tar.age download/backup.tar.age
+          age-keygen -o drill.key
+          mkdir drill
+          tar -C snapshot -cf - data storage | age -r "$(age-keygen -y drill.key)" | age -d -i drill.key | tar -C drill -xf -
+          diff -qr snapshot drill
+      - run: node scripts/backup/restore-storage-local.mjs "$RUNNER_TEMP/drill/storage" "$RUNNER_TEMP/restored"
       - name: Restore snapshot and verify documents, indexes and referenced images
-        run: npm run restore:drill -- "$RUNNER_TEMP/snapshot/data" 27017
+        run: npm run restore:drill -- "$RUNNER_TEMP/drill/data" 27017

@@ -1,3 +1,4 @@
+import { readSnapshot } from "./lib/snapshot.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -27,18 +28,25 @@ const fingerprints = docs => docs.map(doc => sha256(BSON.EJSON.stringify(doc, { 
 let created = false;
 try {
   assert.equal((await db.listCollections().toArray()).length, 0);
-  for (const { name, file, count, sha256: checksum, options, indexes } of manifest.collections) {
+  for (const entry of manifest.collections) {
+    const { name, file, count, options, indexes } = entry;
     assert.equal(file, name + ".ejson");
-    const bytes = await readFile(join(directory, file));
-    assert.equal(sha256(bytes), checksum);
-    const docs = BSON.EJSON.parse(bytes.toString(), { relaxed: false });
-    assert.equal(docs.length, count);
-    if (name === "scores" && !names.includes("pull_events")) {
-      assert.ok(!docs.some(score => score.history?.source === "pull_events"));
-    }
     const collection = await db.createCollection(name, options);
     created = true;
-    if (count) await collection.insertMany(docs);
+    const batch = [];
+    async function flush() {
+      await collection.insertMany(batch);
+      const restored = await collection.find({ _id: { $in: batch.map(doc => doc._id) } }).toArray();
+      assert.deepEqual(fingerprints(restored), fingerprints(batch));
+      batch.length = 0;
+    }
+    for await (const doc of readSnapshot(join(directory, file), entry)) {
+      if (name === "scores" && !names.includes("pull_events")) assert.notEqual(doc.history?.source, "pull_events");
+      batch.push(doc);
+      if (batch.length === 100) await flush();
+    }
+    if (batch.length) await flush();
+    assert.equal(Number(await collection.countDocuments()), count);
     for (const index of indexes) {
       if (index.name === "_id_") continue;
       const spec = { ...index };
@@ -47,8 +55,11 @@ try {
       await collection.createIndexes([spec]);
     }
     assert.deepEqual((await collection.indexes()).map(i => i.name).sort(), indexes.map(i => i.name).sort());
-    assert.deepEqual(fingerprints(await collection.find().toArray()), fingerprints(docs));
     console.log(name, count, "records verified");
+  }
+  if (process.argv[4] === "--keep-local") {
+    console.log("Verified local database", db.databaseName);
+    created = false;
   }
 } finally {
   try { if (created) await db.dropDatabase(); }

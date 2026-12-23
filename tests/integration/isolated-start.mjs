@@ -50,24 +50,44 @@ try {
   assert.deepEqual(await names(),["characters","mutation_receipts","pull_events","scores","security_state","users"]);
   run("rollback");
   assert.equal(await db.collection("app_meta").countDocuments(),1);
+  // Exercise snapshot export and restore against the disposable replica only.
+  await db.collection("pull_events").insertMany(Array.from({ length: 302 }, (_, sequence) => ({
+    userId: score.userId, game: "zzz", counterId: "drill", revision: 1, sequence, note: "x".repeat(1100)
+  })));
+  const snapshot = join(dir, "snapshot");
+  const isolated = { ...env, MONGODB_URI: uri, MONGODB_DB: dbName, SUPABASE_URL: "https://storage.invalid", SUPABASE_SECRET_KEY: "fixture" };
+  for (const [file, ...args] of [
+    ["scripts/ops/migrate-indexes.mjs", dbName],
+    ["scripts/backup/backup-data.mjs", snapshot],
+    ["scripts/backup/restore-drill.mjs", snapshot, String(port)],
+  ]) execFileSync(process.execPath, [resolve(file), ...args], { cwd: dir, env: isolated, windowsHide: true });
+  await db.collection("pull_events").deleteMany({ counterId: "drill" });
   // Exercise Render's compatibility entry point against this replica only.
   // LOCAL_PREVIEW restricts the listener to loopback, after real index creation above.
   const origin = "http://127.0.0.1:" + (port + 2);
   integrated = spawn(process.execPath, [resolve("server/index.mjs")], {
     cwd: dir, windowsHide: true, stdio: ["ignore", "pipe", "inherit"],
-    env: { ...env, LOCAL_PREVIEW: "1", REBUILD_PORT: String(port + 2) },
+    env: { ...env, LOCAL_PREVIEW: "1", RUNTIME_INDEX_MODE: "verify", REBUILD_PORT: String(port + 2) },
   });
   await Promise.race([once(integrated.stdout, "data"), once(integrated, "exit").then(() => { throw Error("Integrated startup failed"); })]);
-  for (const path of ["/ready", "/health", "/api/characters?game=gi"]) {
+  for (const path of ["/ready", "/status", "/health", "/api/characters?game=gi"]) {
     const response = await fetch(origin + path);
     assert.equal(response.status, 200, path);
     assert.match(response.headers.get("content-type"), /json/);
   }
   const shell = await readFile(resolve("dist/index.html"), "utf8");
-  for (const path of ["/", "/admin/gi/characters", "/obs/gi", "/login"]) {
+  for (const path of ["/", "/admin/gi/roster", "/obs/gi", "/login"]) {
     const response = await fetch(origin + path);
     assert.equal(response.status, 200, path);
-    assert.equal(await response.text(), shell);
+    const html = await response.text();
+    assert.ok(html.includes('<div id="root">'));
+    const script = shell.match(/<script[^>]*src="[^"]+"/)?.[0];
+    assert.ok(script && html.includes(script));
+    if (path === "/") assert.match(html, /<h1>.+?<\/h1>/);
+    else {
+      assert.equal(response.headers.get("x-robots-tag"), "noindex");
+      assert.equal(html, shell);
+    }
   }
   assert.equal((await fetch(origin + "/api/nonexistent")).status, 404);
   assert.equal((await fetch(origin + "/admin.html")).status, 404);
@@ -147,7 +167,7 @@ try {
   assert.deepEqual(main.acknowledgedMutationIds, ["old", "one", "undo"]);
   const obs = (await (await fetch(origin + "/api/state?owner=fixture&game=gi", { headers: { "x-view": "obs" } })).json()).main;
   assert.equal(obs.acknowledgedMutationIds, undefined);
-  assert.deepEqual(obs.scores, main.scores);
+  assert.deepEqual(obs.scores, { ...main.scores, standardHistory: [], limitedHistory: [] });
   const eventsUrl = origin + "/api/counters/events?game=gi&limit=2";
   assert.equal((await fetch(eventsUrl)).status, 401);
   const firstPage = await (await fetch(eventsUrl, { headers: adminHeaders })).json();

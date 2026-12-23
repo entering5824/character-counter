@@ -7,6 +7,12 @@ services:
     startCommand: npm start
     healthCheckPath: /ready
     envVars:
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SHUTDOWN_TIMEOUT_MS
+        value: "25000"
+      - key: RUNTIME_INDEX_MODE
+        value: verify
       - key: NODE_VERSION
         value: 22.20.0
       - key: MONGODB_URI

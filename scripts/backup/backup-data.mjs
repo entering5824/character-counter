@@ -3,7 +3,8 @@ import dns from 'node:dns';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { BSON, MongoClient } from 'mongodb';
+import { exportCursor, readSnapshot } from "./lib/snapshot.mjs";
+import { MongoClient } from 'mongodb';
 import { backupCollections, getConfig } from '../ops/config.mjs';
 import { requireCollections, requireAvailableObjects } from './lib/backup-validation.mjs';
 
@@ -25,16 +26,6 @@ try {
   if (!manifest) {
     const metadata = allMetadata.filter(({ name }) => backupNames.includes(name));
     requireCollections(metadata.map((item) => item.name), backupNames);
-    const documents = {};
-    const session = client.startSession();
-    try {
-      await session.withTransaction(async () => {
-        for (const { name } of metadata) documents[name] = await db.collection(name).find({}, { session }).toArray();
-      }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
-    } finally { await session.endSession(); }
-    if (!backupNames.includes("pull_events") && documents.scores.some(score => score.history?.source === "pull_events")) {
-      throw new Error("Cannot back up scores without their event log");
-    }
     manifest = { version: 1, database: db.databaseName, createdAt: new Date().toISOString(), consistentSnapshot: true, collections: [], objects: [], storageScope: 'All object paths referenced by this MongoDB snapshot; not a complete bucket listing.' };
     const paths = new Set();
     const publicPrefix = '/storage/v1/object/public/';
@@ -42,26 +33,33 @@ try {
       if (!value) return;
       try { const u = new URL(value); const object = u.pathname.split(publicPrefix)[1]; if (object) paths.add(decodeURIComponent(object.split('/').slice(1).join('/'))); } catch { /* Non-URL is not an object reference. */ }
     };
-    for (const { name, options } of metadata) {
-      const docs = documents[name];
-      const file = `${name}.ejson`;
-      const bytes = Buffer.from(BSON.EJSON.stringify(docs, { relaxed: false }));
-      await fs.writeFile(path.join(destination, file), bytes, { mode: 0o600 });
-      const indexes = await db.collection(name).listIndexes().toArray();
-      manifest.collections.push({ name, file, count: docs.length, sha256: hash(bytes), options, indexes });
-      for (const doc of docs) {
-        for (const p of [doc.imagePath, doc.signatureWeapon?.imagePath]) if (p) paths.add(p);
-        for (const u of [doc.image, doc.characterImageUrl, doc.equipment?.image, doc.equipment?.equipmentImageUrl]) addUrl(u);
-      }
-    }
+    for (const item of metadata) item.indexes = await db.collection(item.name).listIndexes().toArray();
+    const session = client.startSession();
+    try {
+      await session.withTransaction(async () => {
+        paths.clear();
+        manifest.collections = [];
+        for (const { name, options, indexes } of metadata) {
+          const file = name + ".ejson";
+          const cursor = db.collection(name).find({}, { session, batchSize: 250, promoteValues: false });
+          const result = await exportCursor(path.join(destination, file), cursor, doc => {
+            if (name === "scores" && !backupNames.includes("pull_events") && doc.history?.source === "pull_events") {
+              throw Error("Cannot back up scores without their event log");
+            }
+            for (const p of [doc.imagePath, doc.signatureWeapon?.imagePath]) if (p) paths.add(p);
+            for (const u of [doc.image, doc.characterImageUrl, doc.equipment?.image, doc.equipment?.equipmentImageUrl]) addUrl(u);
+          });
+          manifest.collections.push({ name, file, ...result, options, indexes });
+        }
+      }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" } });
+    } finally { await session.endSession(); }
     manifest.objects = [...paths].sort().map((storagePath) => ({ storagePath }));
     await saveManifest();
   }
   if (manifest.database !== db.databaseName || manifest.collections.some(({ name }) => !backupNames.includes(name)) || backupNames.some((name) => !manifest.collections.some((entry) => entry.name === name))) throw new Error('Backup manifest does not match the configured database');
   // Verify the complete MongoDB backup before downloading or changing anything.
   for (const entry of manifest.collections) {
-    const bytes = await fs.readFile(path.join(destination, entry.file));
-    if (hash(bytes) !== entry.sha256 || BSON.EJSON.parse(bytes.toString(), { relaxed: false }).length !== entry.count) throw new Error(`Backup verification failed: ${entry.name}`);
+    for await (const doc of readSnapshot(path.join(destination, entry.file), entry)) { if (!doc) throw Error("Invalid document"); }
   }
   console.log(JSON.stringify({ stage: 'mongo-verified', collections: manifest.collections.length, documents: manifest.collections.reduce((n, x) => n + x.count, 0), destination }));
   const { supabaseUrl, supabaseBucket, supabaseServiceRoleKey: key } = getConfig();

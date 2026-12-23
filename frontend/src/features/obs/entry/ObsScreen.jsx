@@ -1,3 +1,5 @@
+import { readSample } from "../core/sample.js";
+import SampleOverlay from "../layouts/SampleOverlay.jsx";
 import { useCallback, useLayoutEffect, useMemo } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { getDefaultEquipmentForCharacter } from "@/shared/lib/games/catalog.js";
@@ -54,8 +56,44 @@ function ObsStateWidget({gameId,state,message}) {
 export default function ObsScreen() {
   const { game } = useParams();
   const { search } = useLocation();
+  const counts = readSample(search);
+  if (counts) return <StaticSample game={game} counts={counts}/>;
   const owner = readObsScope(search)?.owner ?? "";
   return <ObsGame key={JSON.stringify([game, owner])} gameId={game} />;
+}
+
+function StaticSample({ game, counts }) {
+  useOverlayDocument(game, false, false);
+  return <SampleOverlay game={game} counts={counts}/>;
+}
+
+function useOverlayDocument(gameId, brightPreview, animateEffects) {
+  useLayoutEffect(() => {
+    const previousLanguage = document.documentElement.lang;
+    document.documentElement.lang = "en";
+    document.body.classList.add("obs-overlay");
+    document.documentElement.classList.add("obs-overlay-document");
+    const isObs = "obsstudio" in window || /\bOBS(?:-Studio)?\//i.test(navigator.userAgent);
+    if (!isObs && window.self === window.top) {
+      document.documentElement.classList.add("obs-browser-preview");
+      if (brightPreview && ["gi","hsr","zzz","ww"].includes(gameId)) {
+        document.documentElement.style.setProperty("--obs-preview-art", `url("/backgrounds/${gameId}.webp")`);
+      }
+    }
+    return () => {
+      document.documentElement.style.removeProperty("--obs-preview-art");
+      document.documentElement.lang = previousLanguage;
+      document.body.classList.remove("obs-overlay");
+      document.documentElement.classList.remove("obs-overlay-document", "obs-browser-preview");
+    };
+  }, [gameId, brightPreview]);
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.obsAnimate = animateEffects ? "1" : "0";
+    return () => {
+      delete document.documentElement.dataset.obsAnimate;
+    };
+  }, [animateEffects]);
 }
 
 function ObsGame({ gameId }) {
@@ -85,32 +123,7 @@ function ObsGame({ gameId }) {
     };
   }, [search]);
 
-  useLayoutEffect(() => {
-    const previousLanguage = document.documentElement.lang;
-    document.documentElement.lang = "en";
-    document.body.classList.add("obs-overlay");
-    document.documentElement.classList.add("obs-overlay-document");
-    const isObs = "obsstudio" in window || /\bOBS(?:-Studio)?\//i.test(navigator.userAgent);
-    if (!isObs && window.self === window.top) {
-      document.documentElement.classList.add("obs-browser-preview");
-      if (obsConfig.brightPreview && ["gi","hsr","zzz","ww"].includes(gameId)) {
-        document.documentElement.style.setProperty("--obs-preview-art", `url("/backgrounds/${gameId}.webp")`);
-      }
-    }
-    return () => {
-      document.documentElement.style.removeProperty("--obs-preview-art");
-      document.documentElement.lang = previousLanguage;
-      document.body.classList.remove("obs-overlay");
-      document.documentElement.classList.remove("obs-overlay-document", "obs-browser-preview");
-    };
-  }, [gameId, obsConfig.brightPreview]);
-
-  useLayoutEffect(() => {
-    document.documentElement.dataset.obsAnimate = obsConfig.animateEffects ? "1" : "0";
-    return () => {
-      delete document.documentElement.dataset.obsAnimate;
-    };
-  }, [obsConfig.animateEffects]);
+  useOverlayDocument(gameId, obsConfig.brightPreview, obsConfig.animateEffects);
 
   const resolveEquipment = useCallback((character) => {
     if (character.equipment?.slug) {

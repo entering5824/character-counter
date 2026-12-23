@@ -13,7 +13,7 @@ After merging to main, configure the GitHub environment `backup` with deployment
 
 Keep the age identity offline with a recovery copy. Never commit it or store it with the artifact. Allow database access only from an approved runner network. Run the workflow manually on main and verify both the artifact and the drill before relying on the schedule.
 
-At 19:17 UTC daily the workflow snapshots users, characters, scores and, after [event migration](pull-events.md), pull_events and mutation_receipts, including password hashes, indexes, collection options and referenced images. It also copies the full bucket. Only the encrypted tar archive is uploaded, with seven days of retention. Monitor artifact quota and failed runs. The drill checks the unencrypted snapshot on a fresh local MongoDB service. It does not test recovery of the offline identity.
+At 19:17 UTC daily the workflow snapshots users, characters, scores and, after [event migration](pull-events.md), pull_events and mutation_receipts, including password hashes, indexes, collection options and referenced images. It also copies the full bucket. Only the encrypted tar archive is uploaded, with fourteen days of retention. Monitor artifact quota and failed runs. The drill compares the downloaded ciphertext and tests a separate round trip with a disposable key. See [operations](operations.md). It does not test recovery of the offline identity.
 
 ## Recovery rehearsal
 

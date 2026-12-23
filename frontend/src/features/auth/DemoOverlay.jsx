@@ -1,3 +1,4 @@
+import { rosters } from "../obs/core/sample.js";
 import { useEffect, useState } from "react";
 import { fetchCharacterCatalog } from "../../shared/api/catalogApi.js";
 import CompactOverlay from "../obs/layouts/CompactOverlay.jsx";
@@ -21,29 +22,9 @@ function roster(game, catalog) {
   };
 }
 
-const rosters = {
-  ww: { pairs: [["shorekeeper", "stellar-symphony"], ["camellya", "red-spring"]],
-    standard: ["calcharo", "verina", "encore", "jianxin", "lingyang"] },
-  zzz: { pairs: [["miyabi", "hailstorm-shrine"], ["ellen", "deep-sea-visitor"]],
-    standard: ["von-lycaon", "grace", "koleda", "soldier-11", "rina"] },
-  hsr: { pairs: [["acheron", "along-the-passing-shore"], ["aventurine", "inherently-unjust-destiny"]],
-    standard: ["himeko", "welt", "bronya", "gepard", "clara"] },
-  gi: { pairs: [["furina", "splendor-of-tranquil-waters"], ["arlecchino", "crimson-moons-semblance"]],
-    standard: ["diluc", "jean", "mona", "keqing", "qiqi"] },
-};
-
-// Original illustrations for the public preview. No catalog or game artwork.
-const sample = {
-  standard: [],
-  limited: [0, 2].map(index => ({
-    slug: "sample-" + index, image: "/demo/" + index + ".webp", catalogOnly: true,
-    gear: { id: "gear-" + index, image: "/demo/" + (index + 1) + ".webp", catalogOnly: true },
-  })),
-};
-
-export default function DemoOverlay({ game, win, lose, paused, bundled = false }) {
+export default function DemoOverlay({ game, win, lose, paused }) {
   const [lineups, setLineups] = useState({});
-  const lineup = bundled ? sample : lineups[game];
+  const lineup = lineups[game];
   useEffect(() => {
     if (lineup) return;
     let active = true;
@@ -67,7 +48,7 @@ export default function DemoOverlay({ game, win, lose, paused, bundled = false }
   const rate = Math.round(100 * win / (win + lose));
   return <CompactOverlay key={game} game={game} limited={limited} standard={standard}
     resolveEquipment={item => item.gear} scores={scores} rate={rate} rateEffect={rate > 70}
-    options={{ columnar: bundled, limitedOnly: bundled, stats: true, engines: true, light: false }}
+    options={{ columnar: false, limitedOnly: false, stats: true, engines: true, light: false }}
     status="LIVE" connection={paused ? "paused" : "live"}
     description={`${game.toUpperCase()} · WIN ${win} · LOSS ${lose} · RATE ${rate}%`}/>;
 }
