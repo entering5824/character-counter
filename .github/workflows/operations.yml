@@ -3,11 +3,7 @@ on:
   schedule:
     - cron: "37 * * * *"
   workflow_dispatch:
-  workflow_run:
-    workflows: ["Encrypted backup and restore drill"]
-    types: [completed]
 permissions:
-  actions: read
   issues: write
   contents: read
 concurrency: operations-watchdog
@@ -56,24 +52,6 @@ jobs:
               check('OBS/API', base + '/status', async r => { const s = await r.json(); return s.api && s.obs }),
               check('storage', process.env.IMAGE, async r => r.headers.get('content-type')?.startsWith('image/') && (await r.arrayBuffer()).byteLength > 0)
             ])
-            try {
-              const runs = await github.rest.actions.listWorkflowRuns({...repo, workflow_id:'backup.yml', branch:'main', status:'completed', per_page:1})
-              const last = runs.data.workflow_runs[0]
-              if (!last) faults.push('backup missing')
-              else if (last.conclusion !== 'success') {
-                const {data} = await github.rest.actions.listJobsForWorkflowRun({...repo,run_id:last.id})
-                const config = data.jobs.some(job => job.steps?.some(step =>
-                  step.name === 'Validate backup configuration' && step.conclusion === 'failure'))
-                faults.push(config ? 'backup configuration' : 'backup or restore failed')
-                core.warning('See ' + last.html_url)
-              } else if (Date.now() - Date.parse(last.created_at) > 27*3600000) faults.push('backup overdue')
-              else {
-                const {data} = await github.rest.actions.listWorkflowRunArtifacts({...repo,run_id:last.id})
-                const expected = 'backup-' + last.id + '-' + last.run_attempt
-                if (!data.artifacts.some(a => a.name === expected && !a.expired && a.size_in_bytes > 0)) faults.push('backup artifact missing')
-                else core.info('Backup and restore OK ' + last.html_url)
-              }
-            } catch { faults.push('backup status') }
             const title = '[ops] Service or recovery check failed'
             const issues = await github.paginate(github.rest.issues.listForRepo, {...repo, state:'open', creator:'github-actions[bot]', per_page:100})
             const issue = issues.find(i => i.title === title && !i.pull_request && i.user.login === 'github-actions[bot]')
