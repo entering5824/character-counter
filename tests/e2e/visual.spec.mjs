@@ -1,3 +1,4 @@
+import { landingCatalog } from "./landingCatalog.mjs";
 import { test, expect } from "@playwright/test";
 import { buildObsPath } from "../../frontend/src/features/obs/core/obsUrl.js";
 
@@ -25,6 +26,8 @@ for (const width of [390, 1366]) {
   for (const view of ["landing", "dashboard"]) {
     test(view + " at " + width, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
+      if (view === "landing") await page.route("**/api/characters?*", route =>
+        route.fulfill({ json: landingCatalog(new URL(route.request().url()).searchParams.get("game")) }));
       if (view === "dashboard") await page.addInitScript(account => {
         localStorage.setItem("authUser", JSON.stringify({ ...account, token: "fixture" }));
         localStorage.setItem("selectedGame", "zzz");

@@ -36,7 +36,7 @@ function Preview({ game }) {
   return <div className="landing-preview-wrap">
     <div className="landing-preview-top"><span><i/>{t("Thử bộ đếm", "Try the counter")}</span><strong>{GAMES[game].label}</strong></div>
     <div className="landing-preview-stage">
-      <DemoOverlay bundled game={game} win={wins} lose={losses} counts={counts} paused={false}/>
+      <DemoOverlay game={game} win={wins} lose={losses} paused={false}/>
     </div>
     <div className="landing-summary" role="status" aria-live="polite">
       {wins} {t("thắng", "wins")} · {losses} {t("thua", "losses")} · {t("Tỷ lệ thắng", "Win rate")} <b>{rate}%</b>
@@ -123,7 +123,7 @@ export default function LandingPage({ suffix, children }) {
       <section className="landing-section">
         <Heading label={t("Mẫu overlay OBS","OBS overlay gallery")}>{t("Xem trước theo trò chơi","Preview each game")}</Heading>
         <div className="landing-reel">{GAME_IDS.map(id => <a key={id} href="#demo" onClick={() => setGame(id)}>
-          <DemoOverlay bundled game={id} win={12} lose={4} paused/>
+          <DemoOverlay game={id} win={12} lose={4} paused/>
           <strong>{GAMES[id].label}</strong><span>{t("Xem lớn và thử","Enlarge and try")} <ArrowRight size={15}/></span>
         </a>)}</div>
       </section>

@@ -1,3 +1,4 @@
+import { landingCatalog } from "./landingCatalog.mjs";
 import { test, expect } from "@playwright/test";
 
 for (const width of [390, 1366]) {
@@ -7,6 +8,7 @@ for (const width of [390, 1366]) {
     await page.route("**/*", route => {
       const url = new URL(route.request().url());
       if (url.origin !== baseURL) return route.abort();
+      if (url.pathname === "/api/characters") return route.fulfill({ json: landingCatalog(url.searchParams.get("game")) });
       if (url.pathname.startsWith("/api/")) return route.fulfill({ json: {} });
       return route.continue();
     });
@@ -31,7 +33,7 @@ for (const width of [390, 1366]) {
     for (const [i, id] of ["gi", "hsr", "zzz", "ww"].entries()) {
       await games.nth(i).click();
       await expect(preview.locator(".obs-widget")).toHaveAttribute("data-game", id);
-      await expect(preview.locator('image[href^="/obs-art/' + id + '/"]')).toHaveCount(4);
+      await expect(preview.locator('image[href^="/obs-art/' + id + '/"]')).toHaveCount(9);
       await expect(page.locator(".landing-settings dd").first()).toContainText("/obs/" + id + "?");
     }
     await page.locator("header a[href='#how-it-works']").click();
