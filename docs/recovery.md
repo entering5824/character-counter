@@ -7,7 +7,7 @@ After merging to main, configure the GitHub environment `backup` with deployment
 | Secret | Purpose |
 | --- | --- |
 | BACKUP_MONGODB_URI | Read-only MongoDB URI for GachaCounter with snapshot, listCollections and listIndexes access |
-| BACKUP_SUPABASE_URL | HTTPS project origin |
+| BACKUP_SUPABASE_URL | HTTPS project origin. The environment secret takes precedence over the repository variable. |
 | BACKUP_STORAGE_KEY | Server credential for listing and reading gachaCharacterCounter, restricted to read access where possible |
 | BACKUP_AGE_RECIPIENT | Public age recipient generated offline with age-keygen |
 

@@ -20,6 +20,22 @@ jobs:
         ports:
           - 127.0.0.1:27017:27017
     steps:
+      - name: Validate backup configuration
+        env:
+          HAS_DB: ${{ secrets.BACKUP_MONGODB_URI != '' }}
+          HAS_URL: ${{ secrets.BACKUP_SUPABASE_URL != '' || vars.BACKUP_SUPABASE_URL != '' }}
+          HAS_STORAGE: ${{ secrets.BACKUP_STORAGE_KEY != '' }}
+          HAS_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT != '' }}
+        run: |
+          missing=()
+          [[ "$HAS_DB" == true ]] || missing+=(BACKUP_MONGODB_URI)
+          [[ "$HAS_URL" == true ]] || missing+=(BACKUP_SUPABASE_URL)
+          [[ "$HAS_STORAGE" == true ]] || missing+=(BACKUP_STORAGE_KEY)
+          [[ "$HAS_RECIPIENT" == true ]] || missing+=(BACKUP_AGE_RECIPIENT)
+          if (( ${#missing[@]} )); then
+            echo "::error::Missing backup configuration: ${missing[*]}"
+            exit 1
+          fi
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -34,7 +50,7 @@ jobs:
         env:
           MONGODB_URI: ${{ secrets.BACKUP_MONGODB_URI }}
           MONGODB_DB: GachaCounter
-          SUPABASE_URL: ${{ secrets.BACKUP_SUPABASE_URL }}
+          SUPABASE_URL: ${{ secrets.BACKUP_SUPABASE_URL || vars.BACKUP_SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.BACKUP_STORAGE_KEY }}
           SUPABASE_BUCKET: gachaCharacterCounter
           RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}

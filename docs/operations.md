@@ -11,6 +11,8 @@
 
 ## Giám sát miễn phí
 
+Watchdog báo riêng lỗi cấu hình OPS_SITE hoặc OPS_IMAGE khi URL thiếu hay sai định dạng. Kiểm tra bị bỏ qua vì thiếu URL không được tính là dịch vụ ngừng hoạt động. Xem log từng phép thử trong Actions. Với backup, kiểm tra bước Validate backup configuration ở environment backup, lần chạy hoàn tất gần nhất trên main, tuổi snapshot và artifact đúng lần chạy. Chỉ đóng cảnh báo tự động khi tất cả kiểm tra đều đạt.
+
 Trong GitHub Settings → Actions → Variables đặt OPS_SITE bằng origin HTTPS chính thức không chuyển hướng và OPS_IMAGE bằng URL HTTPS công khai của một ảnh nhỏ trong bucket. Bật Issues và thông báo Actions. Chạy Operations watchdog thủ công. Nội dung issue có thể công khai, chỉ chứa nhóm lỗi. Workflow chạy mỗi giờ và sau backup. Theo dõi quota phút và dung lượng artifact. Trên repo riêng, giảm tần suất nếu cần. Lịch có thể bị chậm. Có thể dùng thêm dịch vụ giám sát độc lập miễn phí cho /ready khi livestream.
 
 - Web hoặc database lỗi hai lượt liên tiếp. Kiểm tra log startup, index, mạng Mongo và dist/index.html. Không restart hàng loạt nếu DB đang lỗi.

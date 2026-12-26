@@ -24,17 +24,32 @@ jobs:
           script: |
             const repo = context.repo
             const faults = []
+            const configured = (key, value) => {
+              try {
+                const url = new URL(value)
+                if (url.protocol === 'https:' && !url.username && !url.password && !url.hash &&
+                    (key !== 'OPS_SITE' || value === url.origin)) return true
+              } catch {}
+              faults.push('configuration (' + key + ')')
+              return false
+            }
             async function check(name, url, validate) {
+              if (!(name === 'storage' ? imageReady : siteReady)) return
               for (let attempt = 0; attempt < 2; attempt++) {
                 try {
-                  if (new URL(url).protocol !== 'https:') break
                   const response = await fetch(url, {signal: AbortSignal.timeout(45000), redirect: 'error'})
-                  if (response.ok && await validate(response)) return
-                } catch {}
+                  if (response.ok && await validate(response)) {
+                    core.info(name + ' OK ' + response.status)
+                    return
+                  }
+                  core.warning(name + ' HTTP ' + response.status + ' or unexpected response')
+                } catch { core.warning(name + ' request failed') }
               }
               faults.push(name)
             }
             const base = (process.env.SITE || '').replace(/\/$/, '')
+            const siteReady = configured('OPS_SITE', base)
+            const imageReady = configured('OPS_IMAGE', process.env.IMAGE)
             await Promise.all([
               check('web', base + '/', async r => (await r.text()).includes('id="root"')),
               check('database', base + '/ready', async r => (await r.json()).ok === true),
@@ -44,7 +59,20 @@ jobs:
             try {
               const runs = await github.rest.actions.listWorkflowRuns({...repo, workflow_id:'backup.yml', branch:'main', status:'completed', per_page:1})
               const last = runs.data.workflow_runs[0]
-              if (last?.conclusion !== 'success' || Date.now() - Date.parse(last.created_at) > 27*3600000) faults.push('backup')
+              if (!last) faults.push('backup missing')
+              else if (last.conclusion !== 'success') {
+                const {data} = await github.rest.actions.listJobsForWorkflowRun({...repo,run_id:last.id})
+                const config = data.jobs.some(job => job.steps?.some(step =>
+                  step.name === 'Validate backup configuration' && step.conclusion === 'failure'))
+                faults.push(config ? 'backup configuration' : 'backup or restore failed')
+                core.warning('See ' + last.html_url)
+              } else if (Date.now() - Date.parse(last.created_at) > 27*3600000) faults.push('backup overdue')
+              else {
+                const {data} = await github.rest.actions.listWorkflowRunArtifacts({...repo,run_id:last.id})
+                const expected = 'backup-' + last.id + '-' + last.run_attempt
+                if (!data.artifacts.some(a => a.name === expected && !a.expired && a.size_in_bytes > 0)) faults.push('backup artifact missing')
+                else core.info('Backup and restore OK ' + last.html_url)
+              }
             } catch { faults.push('backup status') }
             const title = '[ops] Service or recovery check failed'
             const issues = await github.paginate(github.rest.issues.listForRepo, {...repo, state:'open', creator:'github-actions[bot]', per_page:100})
