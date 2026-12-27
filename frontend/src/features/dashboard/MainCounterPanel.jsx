@@ -142,7 +142,7 @@ function MainCounterPanel({
         </div>
         <p className="cc-counter-help">{translate("X2 đếm số lần nổ đôi. Đặt tên để thêm bộ đếm riêng, ví dụ X3 cho nổ ba.")}</p>
         {onCustomChange && (editing || customCounters.length < MAX_CUSTOM_COUNTERS) && <form className="cc-custom-counter-form" onSubmit={submitCustom}>
-          <input aria-label={translate("Tên bộ đếm tùy chỉnh")} placeholder={editing ? translate("Đổi tên") : translate("Tên bộ đếm (VD: X3, EARLY)")} value={draft} maxLength={MAX_CUSTOM_LABEL_LENGTH} disabled={customDisabled} onChange={event=>setDraft(event.target.value)} autoComplete="off" />
+          <input aria-label={translate("Tên bộ đếm tùy chỉnh")} placeholder={editing ? translate("Đổi tên") : translate("Tên bộ đếm (VD: BONUS, EARLY)")} value={draft} maxLength={MAX_CUSTOM_LABEL_LENGTH} disabled={customDisabled} onChange={event=>setDraft(event.target.value)} autoComplete="off" />
           <button type="submit" disabled={!labelValid||customDisabled} title={editing?translate("Lưu"):translate("Thêm bộ đếm")} aria-label={editing?translate("Lưu"):translate("Thêm bộ đếm")}>{editing?<Check size={16}/>:"+"}</button>
           {editing&&<button type="button" onClick={()=>{setEditing(null);setDraft("");}} aria-label={translate("Hủy")}><X size={16}/></button>}
           {!editing && (!draft.trim() || labelValid) && <small className="cc-custom-counter-hint">{translate("Nhấn + hoặc Enter để thêm bộ đếm.")}</small>}

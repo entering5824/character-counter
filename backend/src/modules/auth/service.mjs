@@ -1,5 +1,6 @@
 import { loginSchema } from "./auth.schemas.mjs";
-import { isPasswordHashString, verifyPassword } from "./passwords.mjs";
+import { randomBytes } from "node:crypto";
+import { hashPasswordString, isPasswordHashString, verifyPassword } from "./passwords.mjs";
 
 function invalidCredentials() {
   return Object.assign(new Error("invalid credentials"), { status: 401 });
@@ -9,6 +10,31 @@ const dummyCredential = { algorithm: "scrypt-v1", salt: "AAAAAAAAAAAAAAAAAAAAAA"
 
 export function createAuthenticationService({ users, issueSession, serializeUser }) {
   return {
+    async updatePassword(action, actor, { username, password, newPassword }) {
+      const recovering = action === "recover";
+      const generating = action === "code";
+      if (!generating && (typeof newPassword !== "string" || newPassword.length < 8 ||
+          newPassword.length > 500 || newPassword === password)) {
+        throw Object.assign(new Error("invalid new password"), { status: 400 });
+      }
+      const user = recovering ? await users.findByUsername(username.trim()) : actor;
+      const hash = recovering ? user?.recoveryHash : user?.credential ?? user?.password;
+      const valid = await verifyPassword(password, hash || dummyCredential);
+      if (!valid || !hash || user.active === false) {
+        throw Object.assign(new Error("invalid credentials"), { status: 403 });
+      }
+      const code = generating ? randomBytes(24).toString("base64url") : null;
+      const updatedAt = new Date();
+      const changes = code
+        ? { $set: { recoveryHash: await hashPasswordString(code), updatedAt } }
+        : { $set: { password: await hashPasswordString(newPassword), updatedAt },
+            $unset: { credential: "", recoveryHash: "" }, $inc: { sessionVersion: 1 } };
+      if (!await users.updateSecret(user, changes)) {
+        if (recovering) throw Object.assign(new Error("invalid credentials"), { status: 403 });
+        throw invalidCredentials();
+      }
+      return { code };
+    },
     async login(input) {
       const parsed = loginSchema.safeParse(input);
       if (!parsed.success) throw Object.assign(new Error("invalid login input"), { status: 400 });

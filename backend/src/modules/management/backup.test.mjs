@@ -6,7 +6,7 @@ import { createApp } from "../../app.mjs";
 import { createSessionCodec } from "../auth/sessions.mjs";
 
 function fixture({ missing = false, failRead = false } = {}) {
-  const records = { users: [{ _id: new ObjectId("507f1f77bcf86cd799439011"), username: "alice", password: "legacy", createdAt: new Date("2025-01-02T00:00:00Z") }], characters: [{ slug: "hero" }], scores: [{ revision: 2 }], pull_events: [], mutation_receipts: [] };
+  const records = { users: [{ _id: new ObjectId("507f1f77bcf86cd799439011"), username: "alice", password: "legacy", recoveryHash: "hidden", createdAt: new Date("2025-01-02T00:00:00Z") }], characters: [{ slug: "hero" }], scores: [{ revision: 2 }], pull_events: [], mutation_receipts: [] };
   let closed = false, options;
   const db = { databaseName: "test", listCollections: () => ({ toArray: async () => Object.keys(records).filter((name) => !missing || name !== "scores").map((name) => ({ name })) }), collection: (name) => ({ find: (_query, opts) => ({ toArray: async () => { assert.ok(opts.session); if (failRead && name === "scores") throw new Error("read failed"); return records[name]; } }) }) };
   const client = { startSession: () => ({ withTransaction: async (fn, value) => { options = value; return fn(); }, endSession: async () => { closed = true; } }) };
@@ -16,6 +16,7 @@ function fixture({ missing = false, failRead = false } = {}) {
 test("backup exports canonical MongoDB types from one snapshot and records its limits", async () => {
   const data = fixture();
   const result = await data.service.exportRecords();
+  assert.equal(JSON.stringify(result.collections).includes("recoveryHash"), false);
   const restored = BSON.EJSON.deserialize(result.collections, { relaxed: false });
   assert.equal(restored.users[0]._id.toString(), "507f1f77bcf86cd799439011");
   assert.equal(restored.users[0].createdAt.toISOString(), "2025-01-02T00:00:00.000Z");
@@ -47,9 +48,10 @@ test("restore rotates each user's session epoch on every restore", async () => {
   const db = { databaseName: "test", collection: (name) => ({ countDocuments: async () => restored[name]?.length || 0, deleteMany: async () => {}, insertMany: async (docs) => { restored[name] = docs; } }) };
   const client = { startSession: () => ({ withTransaction: async (fn) => fn(), endSession: async () => {} }) };
   const service = createBackupService({ db, client });
-  const users = [{ _id: new ObjectId(), username: "alice", role: "admin", sessionVersion: 3, sessionEpoch: "old" }];
+  const users = [{ _id: new ObjectId(), username: "alice", role: "admin", sessionVersion: 3, sessionEpoch: "old", recoveryHash: "retired" }];
   const backup = { schemaVersion: 3, format: "mongodb-canonical-ejson", counts: { users: 1, characters: 0, scores: 0 }, collections: BSON.EJSON.serialize({ users, characters: [], scores: [] }, { relaxed: false }) };
   await service.restoreRecords(backup, "test");
+  assert.equal("recoveryHash" in restored.users[0], false);
   const first = restored.users[0].sessionEpoch;
   assert.notEqual(first, "old");
   await service.restoreRecords(backup, "test");

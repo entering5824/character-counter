@@ -30,17 +30,17 @@ function WwColumnDefsView({ id }) {
 }
 
 function Dial({ id, count, silver=false }) {
-  return <g className="compact-badge" transform={`translate(${silver?885:593} 298)`}>
+  return <g className="compact-badge" transform={`translate(${silver?885:593} 298)`}><g data-badge-size="">
     <path d="M43 0H178L135 116H0Z" stroke={silver?"#ced1d6":"#65686c"}
       strokeWidth="2" fill={`url(#${id}${silver?"silver":"gold"})`}/>
     <path d="M52 15H158L127 102H20Z" stroke="#fff" strokeOpacity=".65" strokeWidth="1.4" fill="none"/>
     <Label center counter x={89} y={89} size={88} max={100} fill="#191b1e">{count}</Label>
-  </g>;
+  </g></g>;
 }
 
 export const WwColumnPair = memo(WwColumnPairView);
 
-function WwColumnPairView({ id, item, gear, count, copies }) {
+function WwColumnPairView({weaponOnly=false, id, item, gear, count, copies }) {
   const frame=gear
     ? "M369 43L397 15H732L765 49H1040L1069 78V152L1058 163V269L1069 280V363L1040 392H528L517 381H397L369 353V282L381 270V141L369 129Z"
     : "M369 43L397 15H738L766 43L699 391H397L369 363V282L381 270V141L369 129Z";
@@ -64,7 +64,7 @@ function WwColumnPairView({ id, item, gear, count, copies }) {
       </ArtWindow>
       <Dial id={id} silver count={copies}/>
     </ResultArt>}
-    <ResultArt count={count} className="obs-limited">
+    {!weaponOnly&&<ResultArt count={count} className="obs-limited">
       <ArtWindow bounds={[389,35,365,339]} outline={portrait}>
         <Art game="ww" item={item} box={[item.slug==="shorekeeper"?339:389,-45,365,584]} fallbackBox={[389,35,365,339]}
           preserveAspectRatio="xMidYMin slice" fallbackFill="#cec9bd"/>
@@ -74,7 +74,7 @@ function WwColumnPairView({ id, item, gear, count, copies }) {
       <path d="M398 44H453L449 47H401V114H398ZM686 44H744L739 71V47H690ZM379 318H382V337H379Z" fill="#656a70"/>
       <path d="M410 389H452L460 378L469 398L479 369L489 391L495 382L502 389H557" stroke="#97f5e4" fill="none" strokeWidth="5"/>
       <Dial id={id} count={count}/>
-    </ResultArt>
+    </ResultArt>}
   </>;
 }
 

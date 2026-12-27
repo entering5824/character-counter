@@ -12,6 +12,13 @@ export function createUsersRepository(collection) {
       );
       return result.matchedCount === 1;
     },
+    async updateSecret(user, changes) {
+      const result = await collection.updateOne({
+        _id: user._id, active: { $ne: false }, sessionVersion: user.sessionVersion ?? null,
+        sessionEpoch: user.sessionEpoch ?? null, recoveryHash: user.recoveryHash ?? null,
+      }, changes);
+      return result.matchedCount === 1;
+    },
     async revokeSessions(username) {
       const result = await collection.updateOne(
         { username },

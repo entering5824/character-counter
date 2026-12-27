@@ -15,10 +15,10 @@ const body = svg.slice(openingTagEnd + 1);
 const originalCounter = body.match(/<text id="counter-value"[^>]*font-size="([^"]+)"[^>]*>([^<]*)<\/text>/);
 const counterOutline = body.match(/<g id="counter"[^>]*>\s*<path d="([^"]+)"/)[1];
 const counterMarkup = (x, y, strokeScale = 1) => `
-  <g id="counter" data-gi-character-badge="" transform="translate(${x} ${y}) scale(${GI_BADGE_SCALE})">
+  <g id="counter" data-gi-character-badge="" transform="translate(${x} ${y}) scale(${GI_BADGE_SCALE})"><g data-badge-size="">
     <path d="${counterOutline}" fill="#15243b" stroke="#d3b27b" stroke-width="${5 * strokeScale}" stroke-linejoin="round"/>
     <path d="${counterOutline}" transform="scale(.94)" fill="none" stroke="#e2c48d" stroke-width="${1.7 * strokeScale}" stroke-opacity=".5" stroke-linejoin="round"/>
-    ${originalCounter[0]}
+    ${originalCounter[0]}</g>
   </g>`;
 const liveLimitedFrame = body.replace(/<g id="counter"[\s\S]*?<\/text><\/g>\s*$/, counterMarkup(835, 1155));
 
@@ -68,7 +68,7 @@ const portraitBody = body.replace("<defs>", `<defs>${champagneGradient}`)
       return paint ? `${property}="${paint}"` : original;
     }));
 const portraitFrameWithBadge = portraitBody.replace(/<g id="counter" transform="[^"]+"/,
-  '<g id="counter" data-gi-character-badge="" transform="translate(850 1130) scale(1.65)"');
+  '<g id="counter" data-gi-character-badge="" transform="translate(850 1130) scale(1.65)"').replace(/(<g id="counter"[^>]*>)([\s\S]*?<\/text>)/,'$1<g data-badge-size="">$2</g>');
 const portraitFrameWithoutBadge = portraitBody.replace(/<g id="counter"[\s\S]*?<\/text><\/g>\s*$/, "");
 const counterTextWidth = 188;
 const artworkBox = [130, 125, 740, 1015];

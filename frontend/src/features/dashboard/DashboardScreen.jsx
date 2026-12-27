@@ -2,7 +2,7 @@ import { applyCustomMutation, customCounterId, customKey, customOperation, readC
 import { translate } from "../../shared/i18n/language.js";
 import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronDown, Grid2X2, RotateCcw } from "lucide-react";
+import { Grid2X2, RotateCcw } from "lucide-react";
 import { useSelectedCharacters, useScores } from "./useDashboardState.js";
 import { getDefaultEquipmentForCharacter } from "@/shared/lib/games/catalog.js";
 import { useCharacterCatalog } from "@/features/catalog/useCharacterCatalog.js";
@@ -20,7 +20,6 @@ import "./dashboard-reset.css";
 import ResetDialog from "@/shared/components/ResetDialog.jsx";
 import Toast from "@/shared/components/Toast.jsx";
 import StateMessage from "@/shared/components/StateMessage.jsx";
-import { buildObsPath } from "@/features/obs/core/obsUrl.js";
 import ObsChoice from "@/features/obs/entry/ObsChoice.jsx";
 import MainCounterPanel from "./MainCounterPanel.jsx";
 import { MemoLimitedCharacterCard, MemoStandardCharacterCard } from "./CharacterCounterCards.jsx";
@@ -63,8 +62,7 @@ export default function DashboardScreen() {
     undoCount,
     redoCount,
   } = useDashboardTimeline({ scope: storageScope, setScores });
-  const [animateObs, setAnimateObs] = useState(true);
-  const [brightPreview, setBrightPreview] = useState(false);
+  const [studio,setStudio]=useState(false);
   const [confirmReset, setConfirmReset] = useState(null);
   const [pendingReset, setPendingReset] = useState(null);
   const resetBusy = pendingReset?.gameId === gameId;
@@ -267,9 +265,9 @@ export default function DashboardScreen() {
   useEffect(() => {
     const shortcuts = preferences.keyboardShortcuts;
     const onKeyDown = (event) => {
-      if (event.repeat || event.isComposing || event.defaultPrevented || resetBusy || confirmReset?.gameId === gameId) return;
+      if (studio || event.repeat || event.isComposing || event.defaultPrevented || resetBusy || confirmReset?.gameId === gameId) return;
       const target = event.target;
-      if (target instanceof HTMLElement && (target.closest("input, textarea, select, [role='dialog'], [role='textbox']") || target.isContentEditable)) return;
+      if (target instanceof Element && (target.closest("input, textarea, select, [role='dialog'], [role='textbox']") || (target instanceof HTMLElement && target.isContentEditable))) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const key = event.key.toLowerCase();
       if (key === shortcuts.win) updateScore("win", 1);
@@ -279,7 +277,7 @@ export default function DashboardScreen() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [preferences.keyboardShortcuts, redoLastChange, undoLastChange, updateScore, resetBusy, confirmReset, gameId]);
+  }, [studio, preferences.keyboardShortcuts, redoLastChange, undoLastChange, updateScore, resetBusy, confirmReset, gameId]);
 
   const resetAllScope = resetScopes.find((scope) => scope.id === "all");
   const renderMainSection = () => (
@@ -410,9 +408,7 @@ export default function DashboardScreen() {
 
   return (
     <>
-      {user?.username && <ObsChoice key={user.username} gameId={gameId} gameLabel={gameConfig.label}
-        username={user.username} limited={limitedChars} standard={standardChars}
-        onCopied={() => notify(translate("Đã sao chép liên kết. Trong OBS, chọn Sources → + → Browser rồi dán vào ô URL."))} />}
+      {studio && user?.username && <ObsChoice key={gameId+user.username} gameId={gameId} username={user.username} syncing={!!(sync.failed||sync.pendingCount)} limited={limitedChars} standard={standardChars} scores={scores} all={availableCharacters.filter(c=>!defaultSelected.includes(characterKey(c)))} onClose={()=>setStudio(false)} />}
       <PageLayout
         isHome
       title="Character Counter"
@@ -420,16 +416,7 @@ export default function DashboardScreen() {
         actions={(
           <>
             <GameSwitcher dropdown />
-            <details className="cc-home-secondary-actions group relative">
-              <summary className="cc-button-minimal cursor-pointer list-none whitespace-nowrap px-3 py-1.5 text-xs font-semibold"><Grid2X2 aria-hidden="true" />{translate("Công cụ")} <ChevronDown size={16} aria-hidden="true"/></summary>
-              <div className="cc-panel cc-home-admin-menu absolute right-0 top-full mt-1 z-50 grid min-w-44 gap-1 p-2 shadow-[var(--cc-shadow-lg)]">
-                <label className="flex gap-2 p-2 text-sm"><input type="checkbox" checked={animateObs} onChange={e=>setAnimateObs(e.target.checked)}/>{translate("Hiệu ứng OBS")}</label>
-                <label className="flex gap-2 p-2 text-sm"><input type="checkbox" checked={brightPreview} onChange={e=>setBrightPreview(e.target.checked)}/>{translate("Xem thử trên nền sáng")}</label>
-                <Link to={buildObsPath(gameId, { owner: user?.username }, { animate: animateObs, brightPreview, layout: "compact" })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("OBS gọn · Trong suốt")}</Link>
-                <Link to={buildObsPath(gameId, { owner: user?.username }, { animate: animateObs, brightPreview, layout: "compact-limited" })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("OBS gọn · Chỉ Limited")}</Link>
-                <Link to={buildObsPath(gameId, { owner: user?.username }, { animate: animateObs, brightPreview, layout: "compact-columns" })} className="cc-home-admin-menu__link px-3 py-2 text-xs font-semibold">{translate("OBS gọn · 2 cột")}</Link>
-              </div>
-            </details>
+            <button type="button" className="cc-button-minimal flex items-center gap-2 px-3 py-2" onClick={()=>setStudio(true)}><Grid2X2 size={16}/> OBS Overlay</button>
           </>
         )}
       >

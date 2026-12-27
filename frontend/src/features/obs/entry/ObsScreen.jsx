@@ -1,42 +1,19 @@
+import {equipmentFor,withWwImages} from "../core/studioCatalog.js";
+import StudioOverlay from "../layouts/StudioOverlay.jsx";
+import {normalize,validStudioQuery,winPercent} from "../core/studio.js";
+import {label} from "../core/studioText.js";
 import { readSample } from "../core/sample.js";
 import SampleOverlay from "../layouts/SampleOverlay.jsx";
 import { useCallback, useLayoutEffect, useMemo } from "react";
 import { useLocation, useParams } from "react-router-dom";
-import { getDefaultEquipmentForCharacter } from "@/shared/lib/games/catalog.js";
 import { useCharacterCatalog } from "@/features/catalog/useCharacterCatalog.js";
 import { readObsScope, readObsLayout } from "../core/obsUrl.js";
 import { useObsRemoteState } from "../core/useObsRemoteState.js";
-import { characterKey, useObsCharacterGroups, useFreshness, useConnectionRecovery } from "../core/obsPresentation.js";
-import { getCharacterImagePath, getEquipmentImagePath } from "@/shared/lib/assets.js";
+import { useObsCharacterGroups, useFreshness, useConnectionRecovery } from "../core/obsPresentation.js";
 import CompactOverlay from "../layouts/CompactOverlay.jsx";
 import "../styles/ObsScreen.css";
 
 const EMPTY_ROSTER = Object.freeze([]);
-
-const wwWeapons = {
-  "moongazer-s-sigil": "moongazers-sigil",
-  "daybreaker-s-spine": "daybreakers-spine",
-  "firstlight-s-herald": "firstlights-herald",
-};
-
-function withWwImages(catalog) {
-  const root = catalog.availableCharacters
-    .flatMap(c => [c.image, c.equipment?.image])
-    .find(url => url?.includes("/assets/games/wuthering-waves/"))
-    ?.split("/assets/games/")[0];
-  if (!root) return catalog;
-  const availableCharacters = catalog.availableCharacters.map(c => {
-    const gear = c.equipment;
-    const slug = gear?.slug;
-    const portrait = c.slug && root + "/" + getCharacterImagePath("ww", c.slug);
-    const weapon = slug && root + "/" + getEquipmentImagePath("ww", wwWeapons[slug] ?? slug);
-    return {
-      ...c, image: c.image || c.characterImageUrl || portrait, alternate: portrait,
-      equipment: gear && { ...gear, image: gear.image || gear.equipmentImageUrl || weapon, alternate: weapon },
-    };
-  });
-  return { ...catalog, availableCharacters };
-}
 
 const OBS_SYSTEM_LABELS = Object.freeze({
   gi: "LEY LINE",
@@ -56,9 +33,14 @@ function ObsStateWidget({gameId,state,message}) {
 export default function ObsScreen() {
   const { game } = useParams();
   const { search } = useLocation();
-  const counts = readSample(search);
+  const query = new URLSearchParams(search);
+  const studio = query.get("v") === "2";
+  const counts = !studio && readSample(search);
   if (counts) return <StaticSample game={game} counts={counts}/>;
   const owner = readObsScope(search)?.owner ?? "";
+  if(studio && (!validStudioQuery(query)||search.length>2048 || !owner || owner.length>80 || query.getAll("owner").length!==1 || Array.from(owner).some(ch=>ch.charCodeAt(0)<32||ch.charCodeAt(0)===127))){
+    return <ObsStateWidget gameId={game} state="error" message={label(query.get("lang")||"en","error")}/>;
+  }
   return <ObsGame key={JSON.stringify([game, owner])} gameId={game} />;
 }
 
@@ -98,7 +80,7 @@ function useOverlayDocument(gameId, brightPreview, animateEffects) {
 
 function ObsGame({ gameId }) {
   const { search } = useLocation();
-  const { catalog, loading: catalogLoading, error: catalogError, refetch } = useCharacterCatalog(gameId);
+  const { catalog, loading: catalogLoading, error: catalogError, refetch } = useCharacterCatalog(gameId,{retry:true});
   const owner = readObsScope(search)?.owner;
   const obsScope = useMemo(() => owner ? { owner } : null, [owner]);
 
@@ -126,16 +108,7 @@ function ObsGame({ gameId }) {
   useOverlayDocument(gameId, obsConfig.brightPreview, obsConfig.animateEffects);
 
   const resolveEquipment = useCallback((character) => {
-    if (character.equipment?.slug) {
-      return {
-        id: character.equipment.slug,
-        slug: character.equipment.slug,
-        label: character.equipment.name || character.equipment.slug,
-        image: character.equipment.image || character.equipment.equipmentImageUrl,
-        alternate: character.equipment.alternate,
-      };
-    }
-    return getDefaultEquipmentForCharacter(gameId, characterKey(character));
+    return equipmentFor(gameId,character);
   // The catalog mapping is external; revision invalidates equipment lookup.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameId, equipmentRevision]);
@@ -143,7 +116,7 @@ function ObsGame({ gameId }) {
     const wins = Number(scores.win) || 0;
     const losses = Number(scores.lose) || 0;
     const total = wins + losses;
-    return total > 0 ? Math.round((wins / total) * 100) : null;
+    return total > 0 ? winPercent(wins,losses) : null;
   }, [scores.lose, scores.win]);
 
   const matchSignal = useMemo(() => {
@@ -182,6 +155,8 @@ function ObsGame({ gameId }) {
             ? "RETRY"
             : "SYNC";
 
+  const query=new URLSearchParams(search);
+  if(query.get("v")==="2")return <StudioSource {...{query,catalogLoading,lastSyncedAt,catalogError,connectionState,gameId,limitedChars,standardChars,scores,resolveEquipment,recovering}} catalogEmpty={!catalog.availableCharacters.length}/>;
   if (catalogLoading) return <ObsStateWidget gameId={gameId} state="loading" message={`Preparing overlay…`} />;
   if (catalogError) return <ObsStateWidget gameId={gameId} state="error" message={`Catalog temporarily unavailable`} />;
   if (catalog.availableCharacters.length === 0) return <ObsStateWidget gameId={gameId} state="empty" message={`No data for ${catalog.config.label}`} />;
@@ -193,4 +168,14 @@ function ObsGame({ gameId }) {
     scores={scores} resolveEquipment={resolveEquipment} options={obsConfig} rate={winRate} rateEffect={rateEffect}
     connection={connectionState} status={connectionLabel}
     description={`${gameId} · ${connectionLabel} · ${matchSignal.label} · ${nextOutcome ? nextOutcome.winRate+"% / "+nextOutcome.loseRate+"%" : "—"}`}/>;
+}
+
+function StudioSource({catalogEmpty,query,catalogLoading,lastSyncedAt,catalogError,connectionState,gameId,limitedChars,standardChars,scores,resolveEquipment,recovering}){
+  const config=normalize(Object.fromEntries(query));
+  if(catalogEmpty&&!catalogLoading&&!catalogError)return null;
+  const pending=catalogLoading||!lastSyncedAt;
+  const failed=catalogError||connectionState==="offline";
+  if((pending||catalogError)&&config.clean)return null;
+  if(pending||catalogError)return <ObsStateWidget gameId={gameId} state={failed?"error":"loading"} message={label(config.lang,failed?"error":"loading")}/>;
+  return <StudioOverlay game={gameId} limited={limitedChars} standard={standardChars} {...{scores,resolveEquipment,config}} connection={recovering?"recovering":connectionState}/>;
 }

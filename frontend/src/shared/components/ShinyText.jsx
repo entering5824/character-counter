@@ -1,8 +1,7 @@
-import { useState, useCallback, useEffect, useRef } from "react";
-import { motion as Motion, useMotionValue, useAnimationFrame, useTransform, useReducedMotion } from "motion/react";
+import { useEffect, useRef } from "react";
 import "./ShinyText.css";
 
-const AnimatedText = ({
+export default function ShinyText({
   text,
   disabled = false,
   speed = 4,
@@ -14,76 +13,40 @@ const AnimatedText = ({
   pauseOnHover = false,
   direction = "left",
   delay = 1,
-}) => {
-  const [isPaused, setIsPaused] = useState(false);
-  const progress = useMotionValue(0);
-  const elapsedRef = useRef(0);
-  const lastTimeRef = useRef(null);
-  const directionRef = useRef(direction === "left" ? 1 : -1);
-
-  const animationDuration = speed * 1000;
-  const delayDuration = delay * 1000;
-
-  useAnimationFrame((time) => {
-    if (disabled || isPaused) {
-      lastTimeRef.current = null;
-      return;
-    }
-
-    if (lastTimeRef.current === null) {
-      lastTimeRef.current = time;
-      return;
-    }
-
-    const deltaTime = time - lastTimeRef.current;
-    lastTimeRef.current = time;
-    elapsedRef.current += deltaTime;
-
-    if (yoyo) {
-      const cycleDuration = animationDuration + delayDuration;
-      const fullCycle = cycleDuration * 2;
-      const cycleTime = elapsedRef.current % fullCycle;
-
-      if (cycleTime < animationDuration) {
-        const p = (cycleTime / animationDuration) * 100;
-        progress.set(directionRef.current === 1 ? p : 100 - p);
-      } else if (cycleTime < cycleDuration) {
-        progress.set(directionRef.current === 1 ? 100 : 0);
-      } else if (cycleTime < cycleDuration + animationDuration) {
-        const reverseTime = cycleTime - cycleDuration;
-        const p = 100 - (reverseTime / animationDuration) * 100;
-        progress.set(directionRef.current === 1 ? p : 100 - p);
-      } else {
-        progress.set(directionRef.current === 1 ? 0 : 100);
-      }
-    } else {
-      const cycleDuration = animationDuration + delayDuration;
-      const cycleTime = elapsedRef.current % cycleDuration;
-
-      if (cycleTime < animationDuration) {
-        const p = (cycleTime / animationDuration) * 100;
-        progress.set(directionRef.current === 1 ? p : 100 - p);
-      } else {
-        progress.set(directionRef.current === 1 ? 100 : 0);
-      }
-    }
-  });
-
+}) {
+  const label = useRef(null);
+  const animation = useRef(null);
   useEffect(() => {
-    directionRef.current = direction === "left" ? 1 : -1;
-    elapsedRef.current = 0;
-    progress.set(0);
-  }, [direction, progress]);
-
-  const backgroundPosition = useTransform(progress, (p) => `${150 - p * 2}% center`);
-
-  const handleMouseEnter = useCallback(() => {
-    if (pauseOnHover) setIsPaused(true);
-  }, [pauseOnHover]);
-
-  const handleMouseLeave = useCallback(() => {
-    if (pauseOnHover) setIsPaused(false);
-  }, [pauseOnHover]);
+    const element = label.current;
+    if (disabled || !element?.animate || speed <= 0) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const duration = speed + Math.max(0, delay);
+    const [start, end] = direction === "left" ? ["150% center", "-50% center"] : ["-50% center", "150% center"];
+    const frames = [
+      { backgroundPosition: start, offset: 0 },
+      { backgroundPosition: end, offset: speed / duration },
+    ];
+    if (yoyo) frames.push(
+      { backgroundPosition: end, offset: 1 },
+      { backgroundPosition: start, offset: 1 + speed / duration },
+    );
+    frames.push({ backgroundPosition: yoyo ? start : end, offset: yoyo ? 2 : 1 });
+    if (yoyo) frames.forEach(frame => { frame.offset /= 2; });
+    function update() {
+      animation.current?.cancel();
+      animation.current = reduce.matches ? null : element.animate(frames, {
+        duration: duration * (yoyo ? 2000 : 1000), iterations: Infinity,
+      });
+    }
+    update();
+    reduce.addEventListener("change", update);
+    return () => {
+      reduce.removeEventListener("change", update);
+      animation.current?.cancel();
+      animation.current = null;
+    };
+  }, [disabled, speed, delay, direction, yoyo]);
+  if (disabled) return <span className={`shiny-text ${className}`} style={{ color }}>{text}</span>;
 
   const gradientStyle = {
     backgroundImage: `linear-gradient(${spread}deg, ${color} 0%, ${color} 35%, ${shineColor} 50%, ${color} 65%, ${color} 100%)`,
@@ -94,21 +57,14 @@ const AnimatedText = ({
   };
 
   return (
-    <Motion.span
+    <span
+      ref={label}
       className={`shiny-text ${className}`}
-      style={{ ...gradientStyle, backgroundPosition }}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      style={{ ...gradientStyle, color }}
+      onMouseEnter={() => { if (pauseOnHover) animation.current?.pause(); }}
+      onMouseLeave={() => { if (pauseOnHover) animation.current?.play(); }}
     >
       {text}
-    </Motion.span>
+    </span>
   );
-};
-
-export default function ShinyText(props) {
-  const reduce = useReducedMotion();
-  if (reduce || props.disabled) {
-    return <span className={`shiny-text ${props.className ?? ""}`} style={{color:props.color}}>{props.text}</span>;
-  }
-  return <AnimatedText {...props}/>;
 }

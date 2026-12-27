@@ -7,7 +7,7 @@ export default function ResultArt({ count, children, ...props }) {
     const increased = Number(count) > Number(previous.current);
     previous.current = count;
     const node = ref.current;
-    if (!increased || !node?.closest('[data-obs-animate="1"]') ||
+    if (!increased || node?.closest('[data-connection-state="recovering"]') || !node?.closest('[data-obs-animate="1"]') ||
         window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const animation = node.animate([
       { scale: "1", filter: "brightness(1)" },

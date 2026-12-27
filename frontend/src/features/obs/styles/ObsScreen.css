@@ -208,3 +208,8 @@ html.obs-overlay-document.obs-browser-preview[style*="--obs-preview-art"] {
   html[data-obs-animate="1"] .obs-widget [data-result-empty] image {transition:filter .5s, opacity .5s}
 }
 html[data-obs-animate="0"] .obs-page .obs-widget * {animation:none!important;transition:none!important}
+
+.studio-source [data-badge-size]{transform-box:fill-box;transform-origin:center;scale:var(--badge)}
+.studio-source[data-obs-animate="0"] *{animation:none!important;transition:none!important}
+
+.studio-source[data-hide-badge="1"] [data-result-empty="true"] :is([data-badge-size],[data-gi-character-badge]){visibility:hidden}

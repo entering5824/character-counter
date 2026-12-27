@@ -66,8 +66,8 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  const login = useCallback(async (username, password, remember = false) => {
-    const res = await loginApi({ username, password });
+  const login = useCallback(async (username, password, remember = false, turnstileToken = undefined) => {
+    const res = await loginApi({ username, password, turnstileToken });
     const nextUser = res?.user ? { ...res.user, token: res.token } : null;
     if (!nextUser?.token) throw new Error("login failed");
     saveLogin(nextUser, remember);

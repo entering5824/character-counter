@@ -1,3 +1,4 @@
+import {sourceReads} from "./sourceReads.js";
 import { subscribeObsChanges } from "./obsStream.js";
 import { useEffect, useEffectEvent, useState } from "react";
 import { getDefaultScores, setCharacterEquipmentMapping } from "@/shared/lib/games/catalog.js";
@@ -30,6 +31,7 @@ export function useObsRemoteState(gameId, catalog, scope, refetch) {
 
   useEffect(() => {
     let active = true;
+    const reads=sourceReads(gameId,scope?.owner);
     let timer;
     let controller;
     let cancelRequest;
@@ -85,7 +87,7 @@ export function useObsRemoteState(gameId, catalog, scope, refetch) {
           }),
           Promise.resolve().then(() => {
             if (!active) throw new Error("OBS request cancelled");
-            return fetchState(gameId, "obs", scope, { signal });
+            return reads.read(signal,()=>fetchState(gameId, "obs", scope, { signal }));
           }),
         ]);
         if (!active) return;
@@ -121,7 +123,7 @@ export function useObsRemoteState(gameId, catalog, scope, refetch) {
         setLastSyncDurationMs(Math.max(0, Math.round(performance.now() - requestStartedAt)));
         setConnectionState("live");
         // Reconcile even if a live stream silently misses an invalidation.
-        scheduleNextPoll(streaming ? 60_000 : OBS_CONFIG.pollIntervalMs);
+        scheduleNextPoll(streaming ? 10_000 : OBS_CONFIG.pollIntervalMs);
       } catch {
         if (!active) return;
         failureCount += 1;
@@ -153,6 +155,7 @@ export function useObsRemoteState(gameId, catalog, scope, refetch) {
     return () => {
       active = false;
       unsubscribe();
+      reads.close();
       cancelRequest?.();
       controller?.abort();
       window.clearTimeout(requestTimeout);

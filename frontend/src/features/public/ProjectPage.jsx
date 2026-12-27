@@ -1,3 +1,4 @@
+import PasswordForm from "../auth/PasswordForm.jsx";
 import { useState } from "react";
 import { ArrowLeft, Download, Trash2, Mail } from "lucide-react";
 import { useAuth } from "@/features/auth/authContext.js";
@@ -54,6 +55,7 @@ function AccountTools({ user }) {
     }
   }
   return <>
+    <section><h2>{t("Mật khẩu và khôi phục")}</h2><PasswordForm user={user}/></section>
     <section><h2>{t("Dữ liệu cá nhân")}</h2><p>{t("Hồ sơ, điểm và lịch sử lượt quay.")}</p>
       <button className="project-action" type="button" onClick={download} disabled={busy}><Download size={16}/>{t("Tải dữ liệu JSON")}</button>
     </section>

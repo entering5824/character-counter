@@ -16,8 +16,8 @@ export function clientBucket(address) {
 
 const digest = (value) => createHash("sha256").update(value).digest("hex");
 
-// Fixed windows bound writes and cardinality: callers must charge the global
-// bucket before creating any attacker-controlled per-IP/account/token keys.
+// Login checks the IP first so blocked retries cannot consume global capacity.
+// Keep account and token keys behind the global limit.
 export function createSecurityStore(collection, { now = Date.now } = {}) {
   return {
     async charge(scope, subject, limit, windowMs) {
@@ -33,7 +33,13 @@ export function createSecurityStore(collection, { now = Date.now } = {}) {
         doc = await collection.findOneAndUpdate({ _id: id }, { $inc: { count: 1 } }, { ...options, upsert: false });
         if (!doc) throw new Error("security rate bucket unavailable");
       }
-      return { allowed: doc.count <= limit, count: doc.count, retryAfter: Math.max(1, Math.ceil((end - time) / 1000)) };
+      return {
+        allowed: doc.count <= limit, count: doc.count, retryAfter: Math.max(1, Math.ceil((end - time) / 1000)),
+        // Release the original window even if verification crossed a boundary.
+        release: () => collection.updateOne(
+          { _id: id, count: { $gt: 0 } }, { $inc: { count: -1 } }, { maxTimeMS: 2000 },
+        ),
+      };
     },
     async claimToken(token) {
       const time = now();

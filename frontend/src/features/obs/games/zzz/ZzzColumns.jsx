@@ -30,7 +30,7 @@ function TrimView({ id, outline, offset = 0 }) {
 }
 
 function Ticket({ id, count, x }) {
-  return <g className="zzz-ticket" transform={`translate(${x + 24} 329) rotate(-5) scale(.82)`}>
+  return <g className="zzz-ticket" transform={`translate(${x + 24} 329) rotate(-5) scale(.82)`}><g data-badge-size="">
     <path d="M0 32L30 0H164L145 78L129 94H-10Z" fill="#111" transform="translate(4 5)"/>
     <path d="M0 32L30 0H164L145 78L129 94H-10Z" fill="#eee7da"/>
     <path data-awakened-dial="" d="M5 34L32 5H158L141 76L127 89H-5Z" fill={`url(#${id}-orange)`}/>
@@ -38,7 +38,7 @@ function Ticket({ id, count, x }) {
     <Label center counter x={76} y={78} size={94} transform={String(count).length === 1 ? "translate(-13.68 0) scale(1.18 1)" : undefined} max={122} paintOrder="stroke" stroke="#100f0e"
       strokeWidth={8} strokeLinejoin="round" fill="#fff6e6">{`×${count}`}</Label>
     {Number(count) === 0 && <path d="M91 61L115 29" stroke="#fff6e6" strokeWidth="9" style={{vectorEffect:"none"}}/>}
-  </g>;
+  </g></g>;
 }
 
 function Card({ id, index, item, count, equipment = false }) {
@@ -65,9 +65,9 @@ function Card({ id, index, item, count, equipment = false }) {
 
 export const ZzzColumnPair = memo(ZzzColumnPairView);
 
-function ZzzColumnPairView({id,index,item,gear,count,copies}) {
+function ZzzColumnPairView({weaponOnly=false,id,index,item,gear,count,copies}) {
   return <>
-    <Card {...{id,index,item,count}}/>
+    {!weaponOnly&&<Card {...{id,index,item,count}}/>}
     {gear && <Card {...{id,index}} item={gear} equipment count={copies}/>}
   </>;
 }

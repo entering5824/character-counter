@@ -95,7 +95,7 @@ export function createAccountsRepository(db) {
 
   return {
     async insert(user) { return (await collection.insertOne(user)).insertedId; },
-    list: () => collection.find({}, { projection: { password: 0, credential: 0 } }).sort({ username: 1 }).toArray(),
+    list: () => collection.find({}, { projection: { password: 0, credential: 0, recoveryHash: 0 } }).sort({ username: 1 }).toArray(),
     async findInactive({ actor, cutoff, limit }) {
       return findWithoutScores(await inactiveFilter({ actor, cutoff }), limit);
     },
@@ -108,7 +108,7 @@ export function createAccountsRepository(db) {
       const result = await collection.deleteMany({ ...filter, _id: { $in: eligible.map((user) => user._id) } });
       return result.deletedCount;
     },
-    update: (username, patch) => collection.findOneAndUpdate({ username }, { $set: { ...patch, updatedAt: new Date() }, $inc: { sessionVersion: 1 } }, { returnDocument: "after", includeResultMetadata: false, projection: { password: 0, credential: 0 } }),
-    resetPassword: (username, hashedPassword) => collection.findOneAndUpdate({ username }, { $set: { password: hashedPassword, updatedAt: new Date() }, $unset: { credential: "" }, $inc: { sessionVersion: 1 } }, { returnDocument: "after", includeResultMetadata: false, projection: { password: 0, credential: 0 } }),
+    update: (username, patch) => collection.findOneAndUpdate({ username }, { $set: { ...patch, updatedAt: new Date() }, $inc: { sessionVersion: 1 } }, { returnDocument: "after", includeResultMetadata: false, projection: { password: 0, credential: 0, recoveryHash: 0 } }),
+    resetPassword: (username, hashedPassword) => collection.findOneAndUpdate({ username }, { $set: { password: hashedPassword, updatedAt: new Date() }, $unset: { recoveryHash: "", credential: "" }, $inc: { sessionVersion: 1 } }, { returnDocument: "after", includeResultMetadata: false, projection: { password: 0, credential: 0, recoveryHash: 0 } }),
   };
 }

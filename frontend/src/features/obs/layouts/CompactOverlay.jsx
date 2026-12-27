@@ -67,12 +67,12 @@ function balancedRows(entries,cols) {
   return result;
 }
 function rowWidth(row,gap){return row.reduce((n,e)=>n+e.width,0)+Math.max(0,row.length-1)*gap;}
-function GiV3Pair({item,gear,count,copies}) {
+function GiV3Pair({weaponOnly=false,item,gear,count,copies}) {
   const g=GI_V3;
   return <>
-    <ResultArt count={count} className="obs-limited">
+    {!weaponOnly&&<ResultArt count={count} className="obs-limited">
       <HydroCharacterCard width={g.portraitWidth} height={g.portraitHeight} {...{item,count}} widePortrait/>
-    </ResultArt>
+    </ResultArt>}
     {gear&&<ResultArt count={copies} data-equipment={gear.id}>
       <g transform={`translate(${g.gearX} ${g.gearY}) scale(${g.gearScale})`}>
         <HydroCharacterCard tier="weapon" width={100} height={110} item={gear}/>
@@ -159,7 +159,7 @@ function ColumnStatFrame({game,id,h,split=undefined,rateY=undefined,t,width=GI_V
 
 const STRIP_HEIGHT=88;
 
-function StatStrip({game,id,t,fields,width,y,index}) {
+function StatStrip({game,id,t,fields,width,y,index,font=1}) {
   const gi=game==="gi";
   const inset=gi?38:game==="hsr"?42:22;
   const pitch=(width-2*inset)/fields.length;
@@ -167,7 +167,7 @@ function StatStrip({game,id,t,fields,width,y,index}) {
   return <g className="obs-summary obs-stat-strip" transform={`translate(${PADDING} ${y})`}>
     {gi ? <ColumnStatFrame {...{game,id,t,width}} h={STRIP_HEIGHT}/>
         : <StripFrame {...{game,id,width,index}} height={STRIP_HEIGHT}/>}
-    {fields.map(({key,label,value},i)=>{
+    {fields.map(({key,label,value,hidden},i)=>{
       const status=key==="status";
       const color=gi ? key==="rate"
         ? {neutral:"#e3dcc9",low:t.loss,mid:url(id,"stat-gold"),high:"#a8edb8"}[giRateTone(value)]
@@ -177,13 +177,13 @@ function StatStrip({game,id,t,fields,width,y,index}) {
       const span=Math.min(160,pitch-16);
       const rate=key==="rate";
       const center=inset+(i+.5)*pitch;
-      return <g key={key} transform={`translate(${center} ${mid})`}>
+      return <g key={key} visibility={hidden?"hidden":undefined} transform={`translate(${center} ${mid})`}>
         {i>0&&<StripDivider game={game} x={-pitch/2} y={0}/>}
         {key==="blas"&&<title>Bắt Lấy Ánh Sáng</title>}
-        <Label centerInk x={0} y={status?0:-18} size={game==="zzz"?24:20} max={span}
+        <Label centerInk x={0} y={status?0:-18} size={(game==="zzz"?24:20)*font} max={span}
           style={{fill:ink}} data-obs-role="stat-label" data-obs-stat={key}>{label}</Label>
         {rate && <LuckMark game={game} x={-span*.37} y={14} size={Math.min(26,span*.26)}/>}
-        {!status&&<Label centerInk counter fitFont x={rate?span*.12:0} y={14} size={rate?35:32} max={rate?span*.69:span}
+        {!status&&<Label centerInk counter fitFont x={rate?span*.12:0} y={14} size={(rate?35:32)*font} max={rate?span*.69:span}
           data-stat={key} style={{fill:color}}>{value}</Label>}
       </g>;
     })}
@@ -408,3 +408,6 @@ function CompactOverlay({game,limited,standard,scores,resolveEquipment,options,r
 }
 
 export default memo(CompactOverlay);
+
+export { StatStrip };
+export function OverlayThemes(){return THEMES;}

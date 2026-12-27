@@ -223,21 +223,62 @@ try {
     });
   }, user);
   await page.goto(origin);
-  const compactPath = buildObsPath("ww", scope, { layout: "compact" });
-  const chooser = page.getByRole("dialog", { name: "Chọn overlay OBS" });
-  await chooser.getByRole("button", { name: /Gọn · Trong suốt/ }).click();
-  assert.equal(await page.evaluate(() => /** @type {Window & {copiedUrl?: string}} */ (window).copiedUrl), origin + compactPath);
-  await page.locator(".cc-home-secondary-actions > summary").click();
-  const links = page.locator(".cc-home-admin-menu a");
-  const menuPaths = (animate, brightPreview) => ["compact", "compact-limited", "compact-columns"]
-    .map(layout => buildObsPath("ww", scope, { layout, animate, brightPreview }));
-  const readLinks = () => links.evaluateAll(nodes => nodes.map(node => node.getAttribute("href")));
-  assert.deepEqual(await readLinks(), menuPaths(true, false));
-  await page.getByRole("checkbox", { name: "Hiệu ứng OBS" }).uncheck();
-  await page.getByRole("checkbox", { name: "Xem thử trên nền sáng" }).check();
-  assert.deepEqual(await readLinks(), menuPaths(false, true));
-  await page.goto(origin + "/?lang=en");
-  assert.equal(await page.locator(".cc-home-admin-menu a").first().getAttribute("href"), menuPaths(true, false)[0]);
+  await page.getByRole("button",{name:"OBS Overlay"}).click();
+  const chooser=page.getByRole("dialog",{name:/OBS Studio/});
+  await chooser.locator(".studio-stage svg.obs-widget").waitFor();
+  for (const width of [390,1280]){
+    await page.setViewportSize({width,height:850});
+    assert.ok(await chooser.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+    await page.waitForTimeout(200);
+    if(process.env.STUDIO_QA)await page.screenshot({path:process.env.STUDIO_QA+"-"+width+".png"});
+    const sizes=await chooser.evaluate(el=>Array.from(el.querySelectorAll(".studio-columns,.studio-stage,.studio-primary")).map(e=>[e.clientWidth,e.clientHeight,e.scrollWidth,e.scrollHeight]));
+    console.log("Studio",width,sizes);
+    assert.ok(sizes[0][2]<=sizes[0][0]+2);
+    assert.ok(sizes[1][1]>100);
+    assert.ok(sizes[2][1]>20);
+  }
+  const sizeSlider=chooser.locator('input[type=range]').first();
+  await chooser.locator(".studio-header button").first().focus();
+  for(let step=0;step<8;step++){
+    if(await sizeSlider.evaluate(el=>el===document.activeElement))break;
+    await page.keyboard.press("Tab");
+  }
+  assert.ok(await sizeSlider.evaluate(el=>el===document.activeElement));
+  await chooser.locator(".studio-primary").click();
+  const url=await chooser.locator("input[readonly]").inputValue();
+  assert.equal(await page.evaluate(()=>Reflect.get(window,"copiedUrl")),url);
+  assert.equal(new URL(url).searchParams.get("owner"),scope.owner);
+  assert.ok(!url.includes("mock"));
+  await chooser.locator(".studio-sim summary").click();
+  await chooser.getByRole("button",{name:"X2"}).click();
+  assert.equal(await chooser.locator("input[readonly]").inputValue(),url);
+  await chooser.locator(".studio-tools button").nth(1).click();
+  const menu=chooser.locator(".studio-list button");
+  await menu.last().click();
+  const content=chooser.locator(".studio-settings details").first();
+  await content.locator("summary").click();
+  const toggles=content.locator("input[type=checkbox]");
+  await toggles.nth(0).uncheck();
+  await toggles.nth(1).uncheck();
+  assert.ok(await chooser.locator(".studio-primary").isDisabled());
+  await toggles.nth(1).check();
+  await toggles.nth(0).check();
+  await menu.first().click();
+  await toggles.first().uncheck();
+  assert.equal(await chooser.locator(".studio-stage [data-stat=win]").count(),0);
+  await toggles.first().check();
+  await chooser.locator(".studio-header button").first().click();
+  await menu.last().click();
+  await sizeSlider.press("Home");
+  assert.equal(new URL(await chooser.locator("input[readonly]").inputValue()).searchParams.get("scale"),"40");
+  await chooser.locator(".studio-header button").nth(1).click();
+  await chooser.locator(".studio-header button").first().click();
+  assert.equal(await menu.last().getAttribute("aria-pressed"),"true");
+  await chooser.locator(".studio-header button").nth(1).click();
+  assert.equal(await chooser.locator(".studio-list button").count(),6);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button",{name:"OBS Overlay"}).click();
+  assert.equal(await chooser.locator(".studio-list button").count(),6);
   let attempts = 0;
   await page.route("**/api/auth/session", route => ++attempts <= 2
     ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: { user } }));

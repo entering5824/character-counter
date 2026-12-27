@@ -8,6 +8,7 @@ import { registerCountersRoutes } from "./http/counters-routes.mjs";
 import { createAuthenticationService } from "./modules/auth/service.mjs";
 import { createSessionCodec, serializeUser } from "./modules/auth/sessions.mjs";
 import { createRegistrationGuard } from "./modules/auth/registration-guard.mjs";
+import { passwordGuard } from "./modules/auth/password-guard.mjs";
 import { createLoginGuard } from "./modules/auth/login-guard.mjs";
 
 // Dependencies are supplied explicitly so the rebuilt HTTP application can be
@@ -42,7 +43,7 @@ export function createApp({
   const sessions = createSessionCodec({ secret: sessionSecret, ttlSeconds: sessionTtlSeconds });
   const auth = createAuthenticationService({ users, issueSession: sessions.issue, serializeUser });
   const registrationGuard = createRegistrationGuard({ ...registration, store: securityStore || registration.store });
-  const loginGuard = securityStore ? createLoginGuard({ store: securityStore }) : (_req, res) => res.status(503).json({ error: "login temporarily unavailable" });
+  const loginGuard = securityStore ? createLoginGuard({ ...registration, store: securityStore }) : (_req, res) => res.status(503).json({ error: "login temporarily unavailable" });
   app.disable("x-powered-by");
   app.use((_req, res, next) => { res.set("X-Content-Type-Options", "nosniff"); res.set("Referrer-Policy", "strict-origin-when-cross-origin"); next(); });
   if (trustProxy) app.set("trust proxy", trustProxy);
@@ -72,7 +73,7 @@ export function createApp({
   const restoreJson = express.json({ limit: "50mb" });
   app.use("/api", (req, res, next) => {
     const route = req.path.toLowerCase().replace(/\/$/, "");
-    if (req.method === "POST" && ["/auth/login", "/auth/register"].includes(route)) return authJson(req, res, next);
+    if (req.method === "POST" && (["/auth/login", "/auth/register"].includes(route) || route.startsWith("/auth/password/"))) return authJson(req, res, next);
     if (req.method === "POST" && ["/admin/ops/backup/restore", "/admin/ops/backup/preview-restore"].includes(route)) {
       return requireUser(req, res, (error) => {
         if (error) return next(error);
@@ -114,8 +115,28 @@ export function createApp({
     try { if (readiness) await readiness(); res.json({ ok: true }); }
     catch { res.status(503).json({ ok: false }); }
   });
+  const authenticatedGuard = passwordGuard(securityStore, false);
+  for (const action of ["change", "code", "recover"]) {
+    const middleware = action === "recover" ? [] : [requireUser, (req, _res, next) => {
+      req.body = { ...req.body, username: req.user.username };
+      next();
+    }];
+    app.post("/api/auth/password/" + action, ...middleware, action === "recover" ? passwordGuard(securityStore, true) : authenticatedGuard, async (req, res, next) => {
+      try {
+        res.set("Cache-Control", "no-store").json(await auth.updatePassword(action, req.user, req.body));
+      } catch (error) { next(error); }
+    });
+  }
   app.post("/api/auth/login", loginGuard, async (req, res, next) => {
-    try { res.json(await auth.login(req.body || {})); } catch (error) { next(error); }
+    let result;
+    try {
+      result = await auth.login(req.body || {});
+    } catch (error) {
+      if (error.status !== 401) await req.releaseLoginAttempt?.();
+      return next(error);
+    }
+    await req.releaseLoginAttempt?.();
+    res.json(result);
   });
   app.post("/api/auth/register", (req, res, next) => accounts ? registrationGuard(req, res, next) : res.status(503).json({ error: "registration unavailable" }), async (req, res, next) => {
     if (!accounts) return res.status(503).json({ error: "registration unavailable" });

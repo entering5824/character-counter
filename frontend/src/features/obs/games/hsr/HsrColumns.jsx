@@ -72,11 +72,11 @@ function HsrColumnDefsView({id}) {
 }
 
 function Count({id,x,y,value,equipment=false}) {
-  return <g transform={`translate(${x} ${y})`}>
+  return <g className="compact-badge" transform={`translate(${x} ${y})`}><g data-badge-size="">
     <use href={"#"+id+"-badge"}/>
     <Label counter center x={70} y={75} size={74} max={114} fitFont
       fill={paint(id,equipment?"silver":"ivory")}>{value}</Label>
-  </g>;
+  </g></g>;
 }
 
 function LightCone({id,gear,copies}) {
@@ -101,7 +101,7 @@ function LightCone({id,gear,copies}) {
 
 export const HsrColumnPair = memo(HsrColumnPairView);
 
-function HsrColumnPairView({id,item,gear,count,copies}) {
+function HsrColumnPairView({weaponOnly=false,id,item,gear,count,copies}) {
   // Catalog portraits are cutouts. Keep opaque bundled art inside the inner dial.
   const catalog = Boolean(item.image);
   const portrait = catalog ? [24,26,358,358] : [69,71,268,268];
@@ -117,14 +117,14 @@ function HsrColumnPairView({id,item,gear,count,copies}) {
         <path d="M377 52L354 39L360 52L354 65Z" fill="#fff0ba" stroke="none"/>
       </g>
     </>}
-    <use href={"#"+id+"-dial"} x="203" y="205"/>
-    <ResultArt count={count} className="obs-limited">
+    {!weaponOnly&&<use href={"#"+id+"-dial"} x="203" y="205"/>}
+    {!weaponOnly&&<ResultArt count={count} className="obs-limited">
       <ArtWindow bounds={portrait} radius={portrait[2]/2}>
         <Art game="hsr" item={item} catalogOnly={catalog}
           box={[69,71,268,292]} fallbackBox={portrait} fit="xMidYMin slice"/>
       </ArtWindow>
       <Count id={id} x={259} y={293} value={count}/>
-    </ResultArt>
+    </ResultArt>}
     {gear && <LightCone {...{id,gear,copies}}/>}
   </g>;
 }

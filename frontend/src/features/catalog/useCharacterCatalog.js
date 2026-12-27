@@ -39,9 +39,17 @@ export function useCharacterCatalog(requestedGameId, options = {}) {
 
   const invalidatePending = useCallback(() => { sequence.current += 1; }, []);
   useEffect(() => {
-    load().catch(() => {});
-    return invalidatePending;
-  }, [load, invalidatePending]);
+    let timer, stopped=false;
+    const attempt = (delay) => load().catch(() => {
+      if (!stopped && options.retry) timer = window.setTimeout(() => attempt(Math.min(15000, delay*2)), delay);
+    });
+    void attempt(1500);
+    return () => {
+      stopped=true;
+      window.clearTimeout(timer);
+      invalidatePending();
+    };
+  }, [load, invalidatePending, options.retry]);
 
   const visibleState = useMemo(() => state.gameId === gameId ? state : {
     gameId, catalog: createGameCatalog(gameId), loading: true, error: null,

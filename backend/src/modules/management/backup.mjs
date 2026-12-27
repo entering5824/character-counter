@@ -65,6 +65,7 @@ export function createBackupService({ db, client = undefined, now = () => new Da
         const records = await session.withTransaction(async () => {
           const result = {};
           for (const name of storageNames) result[name] = await db.collection(name).find({}, { session }).toArray();
+          result.users = result.users.map(({ recoveryHash: _recoveryHash, ...account }) => account);
           return result;
         }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" } });
         const backup = {
@@ -98,7 +99,7 @@ export function createBackupService({ db, client = undefined, now = () => new Da
       if (confirmation !== db.databaseName) throw Object.assign(new Error("database confirmation does not match"), { status: 400 });
       const collections = parseBackup(backup);
       const names = storageNames;
-      collections.users = collections.users.map((user) => ({ ...user, sessionEpoch: randomUUID() }));
+      collections.users = collections.users.map(({ recoveryHash: _recoveryHash, ...user }) => ({ ...user, sessionEpoch: randomUUID() }));
       const session = client.startSession();
       try {
         await session.withTransaction(async () => {

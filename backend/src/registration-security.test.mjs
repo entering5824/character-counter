@@ -32,9 +32,9 @@ test("registration fails closed if Turnstile is not configured", async () => {
   finally { await new Promise((resolve) => server.close(resolve)); }
 });
 
-test("login applies shared account throttling and fails closed on store errors", async () => {
+test("login applies account/IP throttling and fails closed on store errors", async () => {
   const counts = new Map(); let unavailable = false;
-  const store = { async charge(scope, subject, limit) { if (unavailable) throw Error("offline"); const key = `${scope}:${subject}`; const count = (counts.get(key) || 0) + 1; counts.set(key, count); return { allowed: count <= (scope === "login-account" ? 2 : limit), retryAfter: 30 }; } };
+  const store = { async charge(scope, subject, limit) { if (unavailable) throw Error("offline"); const key = `${scope}:${subject}`; const count = (counts.get(key) || 0) + 1; counts.set(key, count); return { allowed: count <= (scope === "login-account-ip" ? 2 : limit), retryAfter: 30 }; } };
   const app = createApp({ users: { async findByUsername() { return null; } }, securityStore: store, sessionSecret: "test-session-secret-for-rebuild-only-12345" });
   const server = await new Promise((resolve) => { const s = app.listen(0, "127.0.0.1", () => resolve(s)); });
   const post = (username) => fetch(`http://127.0.0.1:${server.address().port}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username, password: "wrongpass" }) });

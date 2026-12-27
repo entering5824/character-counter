@@ -1,3 +1,4 @@
+import { createSecurityStore } from "./modules/auth/security-store.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createApp } from "./app.mjs";
@@ -120,4 +121,126 @@ test("stored permissions restrict active admins and never promote a user by name
   assert.equal(restricted.privateControl, false);
   assert.equal(serializeUser({ username: "hxrmtgenter", role: "user" }).privateControl, false);
   assert.equal(serializeUser({ role: "admin", active: false }).privateControl, false);
+});
+
+test("shared Wi-Fi allows repeated successes while retaining earlier failures", async () => {
+  const counts = new Map();
+  const securityStore = createSecurityStore({
+    async findOneAndUpdate({ _id }, update) {
+      const count = (counts.get(_id) || 0) + update.$inc.count;
+      counts.set(_id, count);
+      return { count };
+    },
+    async updateOne({ _id }, update) {
+      counts.set(_id, counts.get(_id) + update.$inc.count);
+    },
+  }, { now: () => 1000 });
+  const app = createApp({ users: fixture().users, sessionSecret: secret, securityStore });
+  const server = await new Promise(resolve => { const s = app.listen(0, "127.0.0.1", () => resolve(s)); });
+  const post = password => fetch(`http://127.0.0.1:${server.address().port}/api/auth/login`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "alice", password }),
+  });
+  try {
+    for (let i = 0; i < 4; i++) assert.equal((await post("wrongpass")).status, 401);
+    for (let i = 0; i < 7; i++) assert.equal((await post("fixture-passphrase")).status, 200);
+    assert.equal((await post("wrongpass")).status, 401);
+    assert.equal((await post("wrongpass")).status, 429);
+  } finally { await new Promise(resolve => server.close(resolve)); }
+});
+
+test("login isolates one IP and accepts verified login after distributed attempts", async () => {
+  const counts = new Map();
+  const tokens = new Set();
+  const securityStore = {
+    async charge(scope, subject, limit) {
+      const key = scope + ":" + subject;
+      const count = (counts.get(key) || 0) + 1;
+      counts.set(key, count);
+      return { allowed: count <= limit, retryAfter: 30, release: () => counts.set(key, counts.get(key) - 1) };
+    },
+    async claimToken(token) {
+      if (tokens.has(token)) return false;
+      tokens.add(token);
+      return true;
+    },
+  };
+  const registration = {
+    secret: "test", hostnames: ["example.test"], log() {},
+    async verifyFetch(_, options) {
+      const token = JSON.parse(options.body).response;
+      return { ok: true, json: async () => ({ success: true, action: token === "register" ? "register" : "login", hostname: token === "foreign" ? "other.test" : "example.test" }) };
+    },
+  };
+  const app = createApp({ users: fixture().users, sessionSecret: secret, securityStore, registration, trustProxy: 1 });
+  const server = await new Promise(resolve => { const s = app.listen(0, "127.0.0.1", () => resolve(s)); });
+  const post = (ip, password = "wrongpass", turnstileToken) => fetch(`http://127.0.0.1:${server.address().port}/api/auth/login`, {
+    method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "192.0.2." + ip },
+    body: JSON.stringify({ username: "alice", password, turnstileToken }),
+  });
+  try {
+    for (let i = 0; i < 1200; i++) {
+      const response = await post(1);
+      assert.equal(response.status, i < 5 ? 401 : 429);
+      await response.arrayBuffer();
+    }
+    assert.equal(counts.get("login-global:global"), 40);
+    assert.equal(counts.get("login-account:alice"), 5);
+    const correct = "fixture-passphrase";
+    assert.equal((await post(2, correct)).status, 200);
+    for (let i = 0; i < 14; i++) assert.equal((await post(3 + i)).status, 401);
+    assert.equal(counts.get("login-global:global"), 55);
+    const challenge = await post(2, correct);
+    assert.equal(challenge.status, 403);
+    assert.equal((await challenge.json()).code, "TURNSTILE_REQUIRED");
+    assert.equal((await post(2, correct, "register")).status, 403);
+    assert.equal((await post(2, correct, "foreign")).status, 403);
+    for (let i = 0; i < 7; i++) {
+      assert.equal((await post(2, correct, "valid" + i)).status, 200);
+    }
+    assert.equal((await post(17, correct, "valid0")).status, 403);
+    counts.set("login-global:global", 1200);
+    assert.equal((await post(18, correct)).status, 429);
+  } finally { await new Promise(resolve => server.close(resolve)); }
+});
+
+test("password changes revoke sessions and recovery codes work only once", async () => {
+  const { users, current } = fixture();
+  const user = current();
+  const { createUsersRepository } = await import("./modules/auth/users-repository.mjs");
+  users.updateSecret = createUsersRepository({ async updateOne(filter, changes) {
+    assert.ok(Object.hasOwn(filter, "recoveryHash"));
+    if (filter.sessionVersion !== user.sessionVersion || filter.recoveryHash !== (user.recoveryHash ?? null)) return { matchedCount: 0 };
+    Object.assign(user, changes.$set);
+    for (const key of Object.keys(changes.$unset || {})) delete user[key];
+    user.sessionVersion += changes.$inc?.sessionVersion || 0;
+    return { matchedCount: 1 };
+  } }).updateSecret;
+  await withServer(users, async base => {
+    const issue = () => createSessionCodec({ secret, ttlSeconds: 28800 }).issue(user);
+    const token = issue();
+    const post = (action, password, newPassword, bearer = token, username = "alice") => fetch(base + "/api/auth/password/" + action, {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + bearer },
+      body: JSON.stringify({ username, password, newPassword }),
+    });
+    assert.equal((await post("code", "wrong")).status, 403);
+    assert.equal((await post("code", "fixture-passphrase", null, "")).status, 401);
+    assert.equal((await post("code", "fixture-passphrase")).status, 200);
+    assert.ok(user.recoveryHash);
+    assert.equal((await post("change", "wrong", "changed-pass")).status, 403);
+    assert.equal((await post("change", "fixture-passphrase", "changed-pass")).status, 200);
+    assert.equal("recoveryHash" in user, false);
+    assert.equal((await post("code", "changed-pass")).status, 401);
+    const { code } = await (await post("code", "changed-pass", null, issue())).json();
+    assert.ok(code);
+    assert.notEqual(user.recoveryHash, code);
+    const missing = await post("recover", code, "recovered-pass", "", "missing");
+    const wrong = await post("recover", "wrong", "recovered-pass", "");
+    assert.equal(missing.status, 403);
+    assert.equal(wrong.status, 403);
+    assert.deepEqual(await missing.json(), await wrong.json());
+    const results = await Promise.all([post("recover", code, "recovered-pass", ""), post("recover", code, "other-pass", "")]);
+    assert.deepEqual(results.map(response => response.status).sort(), [200, 403]);
+    assert.equal((await post("recover", code, "another-pass", "")).status, 403);
+  });
 });

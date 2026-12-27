@@ -1,5 +1,5 @@
 export class ApiError extends Error {
-  constructor(message, status) { super(message); this.status = status; }
+  constructor(message, status, code = undefined) { super(message); this.status = status; this.code = code; }
 }
 
 /** @param {string} path @param {{token?: string, game?: string, method?: string, body?: unknown, signal?: AbortSignal}} [options] */
@@ -11,13 +11,13 @@ export async function request(path, { token, game, method = "GET", body, signal 
   });
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
-    throw new ApiError(payload.error || `HTTP ${response.status}`, response.status);
+    throw new ApiError(payload.error || `HTTP ${response.status}`, response.status, payload.code);
   }
   return response.status === 204 ? null : response.json();
 }
 
 export const api = {
-  login: (username, password) => request("/api/auth/login", { method: "POST", body: { username, password } }),
+  login: (username, password, turnstileToken = undefined) => request("/api/auth/login", { method: "POST", body: { username, password, turnstileToken } }),
   session: (token) => request("/api/auth/session", { token }),
   logout: (token) => request("/api/auth/logout", { token, method: "POST" }),
   state: (token, game, signal) => request("/api/state", { token, game, signal }),

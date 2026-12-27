@@ -1,13 +1,14 @@
 import AuthStage from "./AuthStage.jsx";
 import { translate } from "../../shared/i18n/language.js";
 import LanguageSwitch from "../../shared/i18n/LanguageSwitch.jsx";
-import { useEffect, useRef, useState } from "react";
+import { useTurnstile } from "../../shared/useTurnstile.js";
+import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/authContext.js";
 import { register } from "@/shared/api/authApi.js";
 import { Button, Input, PasswordInput } from "@/shared/components/UiPrimitives.jsx";
 
-const turnstileWindow = /** @type {Window & { turnstile?: any }} */ (window);
+
 
 export default function RegisterPage() {
   const { isAuthenticated } = useAuth();
@@ -39,24 +40,7 @@ export default function RegisterPage() {
       },
     };
   }
-  const [token, setToken] = useState("");
-  const widget = useRef(null);
-  const container = useRef(null);
-  const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
-
-  useEffect(() => {
-    if (!siteKey || !container.current) return;
-    let cancelled = false;
-    const render = () => {
-      if (!cancelled && container.current && turnstileWindow.turnstile && widget.current === null) widget.current = turnstileWindow.turnstile.render(container.current, { sitekey: siteKey, action: "register", callback: value => { setToken(value); setError(""); }, "expired-callback": () => setToken(""), "error-callback": () => setToken("") });
-    };
-    let script = /** @type {HTMLScriptElement | null} */ (document.querySelector('script[data-turnstile]'));
-    if (!script) { script = document.createElement("script"); script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; script.async = true; script.dataset.turnstile = "true"; document.head.appendChild(script); }
-    script.addEventListener("load", render);
-    render();
-    return () => { cancelled = true; script.removeEventListener("load", render); if (widget.current !== null && turnstileWindow.turnstile) turnstileWindow.turnstile.remove(widget.current); widget.current = null; };
-  }, [siteKey]);
-
+  const { token, container, siteKey, reset } = useTurnstile("register", true, setError);
   if (isAuthenticated) return <Navigate to="/" replace />;
 
   async function submit(event) {
@@ -75,8 +59,7 @@ export default function RegisterPage() {
       await register({ username: name, password, turnstileToken: token });
       navigate(`/login?created=1&username=${encodeURIComponent(name)}`, { replace: true });
     } catch (failure) {
-      setToken("");
-      if (widget.current !== null && turnstileWindow.turnstile) turnstileWindow.turnstile.reset(widget.current);
+      reset();
       setError(failure.status === 409 ? translate("Tên đăng nhập đã được sử dụng hoặc không khả dụng.") : failure.status === 429 ? translate("Bạn đã thử quá nhiều lần. Vui lòng thử lại sau.") : translate("Không thể tạo tài khoản. Vui lòng thử lại."));
     } finally { setLoading(false); }
   }
