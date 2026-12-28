@@ -6,7 +6,7 @@ export class ApiError extends Error {
 export async function request(path, { token, game, method = "GET", body, signal } = {}) {
   const response = await fetch(path, {
     method, signal,
-    headers: { ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(game ? { "X-Game": game } : {}) },
+    headers: { ...(path === "/api/auth/login" && { "X-Session-Mode": "remember" }), ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(game ? { "X-Game": game } : {}) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   if (!response.ok) {

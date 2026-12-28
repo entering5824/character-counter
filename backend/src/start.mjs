@@ -26,6 +26,7 @@ import { createBackupService } from "./modules/management/backup.mjs";
 import { createPublicRepository, createPublicService } from "./modules/public/public.mjs";
 import { ensureIndex, ensureRuntimeIndexes } from "./db/indexes.mjs";
 import { createSecurityStore } from "./modules/auth/security-store.mjs";
+import { registrationSpikeThreshold } from "./runtime-settings.mjs";
 
 // Explicit settings prevent accidentally connecting the incomplete rebuild to
 // the database configured for the running application.
@@ -41,6 +42,7 @@ if (!uri || !database || !secret || !Number.isInteger(port) || port < 1 || port 
 const drainMs = Number(process.env.SHUTDOWN_TIMEOUT_MS || 25000);
 if (!Number.isInteger(drainMs) || drainMs < 1000 || drainMs > 120000) throw new Error("Invalid SHUTDOWN_TIMEOUT_MS");
 if (!["ensure", "verify"].includes(process.env.RUNTIME_INDEX_MODE || "ensure")) throw new Error("Invalid RUNTIME_INDEX_MODE");
+const threshold = registrationSpikeThreshold(process.env.REGISTRATION_SPIKE_THRESHOLD);
 const target = targetConfig();
 const client = new MongoClient(uri, { serverSelectionTimeoutMS: 8000 });
 await client.connect();
@@ -86,11 +88,9 @@ try {
   const securityCollection = db.collection("security_state", { writeConcern: { w: "majority", wtimeoutMS: 2000 } });
   await ensureIndex(securityCollection, { expiresAt: 1 }, { expireAfterSeconds: 0 });
   const securityStore = createSecurityStore(securityCollection);
-  const threshold = Number(process.env.REGISTRATION_SPIKE_THRESHOLD || 50);
-  if (!Number.isInteger(threshold) || threshold < 1 || threshold > 200) throw new Error("Invalid REGISTRATION_SPIKE_THRESHOLD");
   const registration = { enabled: process.env.REGISTRATION_ENABLED === "1", spikeThreshold: threshold, secret: process.env.TURNSTILE_SECRET_KEY || "", hostnames: (process.env.TURNSTILE_HOSTNAMES || "").split(",").map((value) => value.trim()).filter(Boolean) };
   obsStream = createObsStream(db);
-  const app = createApp({ personalData: createPersonalData(db, client), obsStream, users: createUsersRepository(db.collection("users")), readModel, counters, adminCatalog, catalogImport, catalogBulk, roster, assets, management, accounts, backup, operations: createOperations(db, destination, live, target.bucket), publicService, sessionSecret: secret, sessionTtlSeconds: Number(process.env.SESSION_TTL_SECONDS || 28800), bodyLimit: process.env.REQUEST_BODY_LIMIT || "2mb", staticRoot, complete: integrated, trustProxy, registration, securityStore, readiness: async () => {
+  const app = createApp({ measurements: process.env.PUBLIC_MEASUREMENTS === "1", personalData: createPersonalData(db, client), obsStream, users: createUsersRepository(db.collection("users")), readModel, counters, adminCatalog, catalogImport, catalogBulk, roster, assets, management, accounts, backup, operations: createOperations(db, destination, live, target.bucket), publicService, sessionSecret: secret, sessionTtlSeconds: Number(process.env.SESSION_TTL_SECONDS || 28800), bodyLimit: process.env.REQUEST_BODY_LIMIT || "2mb", staticRoot, complete: integrated, trustProxy, registration, securityStore, readiness: async () => {
     if (closing) throw new Error("Draining");
     if (staticRoot && !localOnly) await access(path.join(staticRoot, "index.html"));
     await db.collection("characters").findOne({}, { projection: { _id: 1 }, timeoutMS: 3000 });

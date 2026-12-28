@@ -1,4 +1,6 @@
+import { registrationClosed } from "../../shared/api/authApi.js";
 import PasswordForm from "./PasswordForm.jsx";
+import VerificationNotice from "./VerificationNotice.jsx";
 import { useTurnstile } from "../../shared/useTurnstile.js";
 import AuthStage from "./AuthStage.jsx";
 import { translate } from "../../shared/i18n/language.js";
@@ -16,11 +18,11 @@ export default function LoginScreen() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const [username, setUsername] = useState(() => searchParams.get("username") || "");
+  const [username, setUsername] = useState(() => typeof location.state?.registeredName === "string" ? location.state.registeredName : "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
   const [challenged, setChallenged] = useState(false);
-  const { token, container, reset } = useTurnstile("login", challenged, setError);
+  const { token, container, siteKey, reset, failed, retry } = useTurnstile("login", challenged, setError);
   const [remember, setRemember] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
   const checkCapsLock = event => setCapsLock(event.getModifierState("CapsLock"));
@@ -31,12 +33,13 @@ export default function LoginScreen() {
 
   const [success, setSuccess] = useState(false);
   const next = location.state?.from?.pathname || "/";
+  const welcome = !!username.trim() && location.state?.registeredName === username.trim();
   useEffect(() => {
     if (!success) return;
     const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 480;
-    const timer = setTimeout(() => navigate(next, { replace: true }), delay);
+    const timer = setTimeout(() => navigate(next, { replace: true, state: welcome ? { welcome: true } : null }), delay);
     return () => clearTimeout(timer);
-  }, [success, navigate, next]);
+  }, [success, navigate, next, welcome]);
 
   if (isAuthenticated && !loading) return <Navigate to="/" replace />;
 
@@ -46,7 +49,7 @@ export default function LoginScreen() {
 
   const onSubmit = async (event) => {
     event.preventDefault();
-    if (loading) return;
+    if (loading || (challenged && !token)) return;
     const normalizedUsername = username.trim();
 
     if (!normalizedUsername || !password) {
@@ -93,7 +96,8 @@ export default function LoginScreen() {
                 aria-describedby={[error?.field === "password" && LOGIN_ERROR_ID, capsLock && "login-caps"].filter(Boolean).join(" ") || undefined}
                 label={translate("Mật khẩu")} value={password} onChange={(event) => { setPassword(event.target.value); clearError(); }} placeholder={translate("Nhập mật khẩu")} hideRequiredIndicator required autoComplete="current-password" visible={showPassword} onToggleVisibility={() => setShowPassword((value) => !value)} />
               {challenged && <div ref={container} />}
-              {error && error.field !== "username" && <div id={LOGIN_ERROR_ID} role="alert">{error.message}</div>}
+              {challenged && (failed || !siteKey) && <VerificationNotice retry={siteKey ? retry : undefined} />}
+              {error && error.field !== "username" && !(challenged && (failed || !siteKey)) && <div id={LOGIN_ERROR_ID} role="alert">{error.message}</div>}
               {capsLock && <div id="login-caps" role="status">{translate("Caps Lock đang bật.")}</div>}
               <label className="cc-login-remember">
                 <input id="login-remember" type="checkbox" checked={remember} disabled={loading} onChange={event => setRemember(event.target.checked)} />
@@ -108,7 +112,7 @@ export default function LoginScreen() {
 
             <button type="button" className="cc-auth-link text-left text-sm font-semibold underline" onClick={() => setForgotOpen(true)}>{translate("Quên mật khẩu?")}</button>
 
-            <div className="cc-auth-switch">{translate("Chưa có tài khoản?")} <Link className="cc-auth-link font-semibold underline" to="/register">{translate("Tạo tài khoản")}</Link></div>
+            {!registrationClosed() && <div className="cc-auth-switch">{translate("Chưa có tài khoản?")} <Link className="cc-auth-link font-semibold underline" to="/register">{translate("Tạo tài khoản")}</Link></div>}
           </form>
       </AuthStage>
       <Dialog open={forgotOpen} onClose={() => setForgotOpen(false)} title={translate("Quên mật khẩu?")} description={translate("Nhập mã dùng một lần đã lưu từ trang Tài khoản.")} initialFocusRef={closeRef} panelClassName="w-full max-w-md rounded-2xl border border-slate-700/70 bg-[var(--cc-bg-elevated)] p-6 shadow-[var(--cc-shadow-lg)]">

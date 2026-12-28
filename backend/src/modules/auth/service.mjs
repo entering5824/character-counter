@@ -35,7 +35,7 @@ export function createAuthenticationService({ users, issueSession, serializeUser
       }
       return { code };
     },
-    async login(input) {
+    async login(input, selector = undefined) {
       const parsed = loginSchema.safeParse(input);
       if (!parsed.success) throw Object.assign(new Error("invalid login input"), { status: 400 });
       const { username, password } = parsed.data;
@@ -44,7 +44,7 @@ export function createAuthenticationService({ users, issueSession, serializeUser
       const valid = await verifyPassword(password, credential || dummyCredential);
       if (!valid || !credential || user.active === false) throw invalidCredentials();
       if (users.recordActivity && !await users.recordActivity(user, true)) throw invalidCredentials();
-      return { user: serializeUser(user), token: await issueSession(user) };
+      return { user: serializeUser(user), token: await issueSession(user, selector) };
     },
 
   };

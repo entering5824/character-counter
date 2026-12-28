@@ -1,5 +1,6 @@
 import { rosters } from "../obs/core/sample.js";
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { publicClient } from "../public/publicQueries.js";
 import { fetchCharacterCatalog } from "../../shared/api/catalogApi.js";
 import CompactOverlay from "../obs/layouts/CompactOverlay.jsx";
 import "../obs/styles/ObsScreen.css";
@@ -22,24 +23,18 @@ function roster(game, catalog) {
   };
 }
 
-export default function DemoOverlay({ game, win, lose, paused }) {
-  const [lineups, setLineups] = useState({});
-  const lineup = lineups[game];
-  useEffect(() => {
-    if (lineup) return;
-    let active = true;
-    fetchCharacterCatalog(game).then(payload => roster(game, payload))
-      .catch(() => roster(game, {}))
-      .then(result => {
-        if (active) setLineups(current => ({ ...current, [game]: result }));
-      });
-    return () => { active = false; };
-  }, [game, lineup]);
-  if (!lineup) return <div className="cc-auth-skeleton" aria-busy="true"/>;
-  const { limited, standard } = lineup;
+export default function DemoOverlay({ game, win, lose, paused, characterCounts = undefined }) {
+  const { data, isPending } = useQuery({
+    queryKey: ["public", "demo-lineup", game],
+    queryFn: async () => roster(game, await fetchCharacterCatalog(game)),
+    staleTime: 60_000,
+    retry: false,
+  }, publicClient);
+  if (isPending) return <div className="cc-auth-skeleton" aria-busy="true"/>;
+  const { limited, standard } = data ?? roster(game, {});
   const scores = { win, lose };
   limited.forEach(({ slug, gear }, index) => {
-    scores[slug] = Math.floor((win + 1 - index) / 2);
+    scores[slug] = characterCounts?.[index] ?? Math.floor((win + 1 - index) / 2);
     scores["eq:" + gear.id] = 2 - index;
   });
   standard.forEach(({ slug }, index) => {

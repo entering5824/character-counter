@@ -1,4 +1,4 @@
-import { publicCopy, paths } from "../../../shared/publicPages.js";
+import { publicCopy, paths, resources } from "../../../shared/publicPages.js";
 import { translate, language } from "../shared/i18n/language.js";
 import LanguageSwitch from "../shared/i18n/LanguageSwitch.jsx";
 import { lazy, Suspense, useEffect } from "react";
@@ -157,6 +157,7 @@ export default function AppRoutes() {
         <Route path="/register" element={<LazyPage auth label={translate("Đang tải đăng ký…")}><RegisterPage /></LazyPage>} />
         {["privacy", "terms", "takedown"].map(page =>
           <Route key={page} path={"/" + page} element={<LazyPage label={translate("Đang tải…")}><ProjectPage page={page}/></LazyPage>}/>)}
+        {resources.map(path => <Route key={path} path={path} element={<RebuiltPublicApp />} />)}
         <Route path="/showcase" element={<RebuiltPublicApp />} />
         <Route path="/u/:owner" element={<LegacyPublicProfileRedirect />} />
         <Route path="/u/:owner/:game" element={<RebuiltPublicApp />} />

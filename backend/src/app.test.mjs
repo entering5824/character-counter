@@ -19,8 +19,8 @@ function fixture() {
   return { users, current: () => user };
 }
 
-async function withServer(users, callback) {
-  const app = createApp({ users, sessionSecret: secret, securityStore: { async charge() { return { allowed: true }; } } });
+async function withServer(users, callback, trustProxy = false) {
+  const app = createApp({ users, trustProxy, sessionSecret: secret, securityStore: { async charge() { return { allowed: true }; } } });
   const server = await new Promise((resolve) => { const instance = app.listen(0, "127.0.0.1", () => resolve(instance)); });
   try { await callback(`http://127.0.0.1:${server.address().port}`); }
   finally { await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())); }
@@ -243,4 +243,58 @@ test("password changes revoke sessions and recovery codes work only once", async
     assert.deepEqual(results.map(response => response.status).sort(), [200, 403]);
     assert.equal((await post("recover", code, "another-pass", "")).status, 403);
   });
+});
+
+test("browser sessions require their matching HttpOnly cookie and selector", async () => {
+  await withServer(fixture().users, async base => {
+    const login = async mode => {
+      const response = await fetch(base + "/api/auth/login", {
+        method: "POST", headers: { "content-type": "application/json", "X-Session-Mode": mode },
+        body: JSON.stringify({ username: "alice", password: "fixture-passphrase" }),
+      });
+      assert.equal(response.status, 200);
+      const { token } = await response.json();
+      assert.match(token, /^cc_[a-f0-9]{32}$/);
+      const header = response.headers.get("set-cookie");
+      assert.match(header, /HttpOnly/);
+      assert.match(header, /SameSite=Strict/);
+      assert.equal(header.includes("Max-Age=28800"), mode === "remember");
+      return { authorization: "Bearer " + token, cookie: header.split(";")[0] };
+    };
+    const first = await login("browser");
+    const second = await login("remember");
+    assert.notEqual(first.authorization, second.authorization);
+    const session = async headers => (await fetch(base + "/api/auth/session", { headers })).status;
+    assert.equal(await session({ cookie: first.cookie }), 401);
+    assert.equal(await session({ authorization: first.authorization }), 401);
+    assert.equal(await session({ ...first, cookie: second.cookie }), 401);
+    const cookieValue = first.cookie.split("=")[1];
+    assert.equal(await session({ authorization: "Bearer " + cookieValue }), 401);
+    assert.equal(await session({ ...second, cookie: second.cookie.split("=")[0] + "=" + cookieValue }), 401);
+    assert.equal(await session({ ...first, "Sec-Fetch-Site": "cross-site" }), 401);
+    assert.equal(await session({ ...first, cookie: second.cookie + "; " + first.cookie }), 200);
+    assert.equal(await session(second), 200);
+    const logout = await fetch(base + "/api/auth/logout", { method: "POST", headers: first });
+    assert.equal(logout.status, 204);
+    assert.match(logout.headers.get("set-cookie"), /Expires=Thu, 01 Jan 1970/);
+    assert.equal(await session(first), 401);
+    assert.equal(await session(second), 401);
+  });
+});
+
+test("HTTPS browser credentials are host-only and secure behind a trusted proxy", async () => {
+  await withServer(fixture().users, async base => {
+    const response = await fetch(base + "/api/auth/login", {
+      method: "POST", headers: { "content-type": "application/json", "X-Session-Mode": "browser",
+        "X-Forwarded-Proto": "https" },
+      body: JSON.stringify({ username: "alice", password: "fixture-passphrase" }),
+    });
+    assert.equal(response.status, 200);
+    const cookie = response.headers.get("set-cookie");
+    assert.match(cookie, /^__Host-cc_[a-f0-9]{32}=/);
+    assert.match(cookie, /; Secure/);
+    assert.match(cookie, /; Path=\//);
+    assert.doesNotMatch(cookie, /; Domain=/i);
+    assert.equal(response.headers.get("strict-transport-security"), "max-age=86400");
+  }, true);
 });

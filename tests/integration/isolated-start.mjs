@@ -76,17 +76,20 @@ try {
     assert.match(response.headers.get("content-type"), /json/);
   }
   const shell = await readFile(resolve("dist/index.html"), "utf8");
-  for (const path of ["/", "/admin/gi/roster", "/obs/gi", "/login"]) {
+  const closedMarker = '<meta name="cc-registration" content="closed">';
+  assert.ok(!shell.includes(closedMarker));
+  for (const path of ["/", "/admin/gi/roster", "/obs/gi", "/login", "/register"]) {
     const response = await fetch(origin + path);
     assert.equal(response.status, 200, path);
     const html = await response.text();
+    assert.ok(html.includes(closedMarker + "</head>"), path);
     assert.ok(html.includes('<div id="root">'));
     const script = shell.match(/<script[^>]*src="[^"]+"/)?.[0];
     assert.ok(script && html.includes(script));
     if (path === "/") assert.match(html, /<h1>.+?<\/h1>/);
     else {
       assert.equal(response.headers.get("x-robots-tag"), "noindex");
-      assert.equal(html, shell);
+      assert.equal(html.replace(closedMarker, ""), shell, path);
     }
   }
   assert.equal((await fetch(origin + "/api/nonexistent")).status, 404);

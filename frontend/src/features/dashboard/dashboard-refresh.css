@@ -667,3 +667,20 @@
 .cc-home-shell .cc-home-dashboard-grid .cc-home-counter {align-self:stretch}
 .cc-home-shell .cc-home-dashboard-grid .cc-home-counter .cc-main-control-panel {min-height:100%}
 }
+
+.cc-first-counter {
+  margin-bottom: 16px;
+  padding: 18px;
+  border: 1px solid #ffffff38;
+  border-radius: 14px;
+  background: #1d2030;
+  color: #f7f8ff;
+}
+.cc-first-counter h2 { font-size: 18px; font-weight: 750; }
+.cc-first-counter p { margin: 6px 0 14px; color: #d8ddeb; }
+.cc-first-counter > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.cc-first-counter button { min-height: 44px; padding: 8px 14px; border-radius: 10px; }
+.cc-shortcut-option { display: flex; gap: 10px; align-items: center; min-height: 36px; color: #d8ddeb; cursor: pointer; font-size: 14px; }
+.cc-shortcut-option input { width: 18px; height: 18px; accent-color: var(--cc-game-accent, #ffda5c); }
+.cc-shortcut-guide { display: flex; flex-wrap: wrap; gap: 6px 12px; color: #d8ddeb; font-size: 13px; }
+.cc-shortcut-guide kbd { font-weight: 700; color: #fff; }

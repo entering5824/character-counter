@@ -10,6 +10,7 @@ export const DEFAULT_DASHBOARD_PREFERENCES = Object.freeze({
   standardCollapseHintSeen: false,
   hiddenCounters: [],
   counterFeedbackSound: false,
+  shortcutsEnabled: true,
   keyboardShortcuts: {
     win: "w",
     lose: "l",
@@ -68,6 +69,7 @@ export function normalizeDashboardPreferences(input = {}) {
     hiddenCounters: uniqueStrings(source.hiddenCounters, COUNTER_IDS.length + 1, 24)
       .filter((item) => COUNTER_IDS.includes(item)),
     counterFeedbackSound: source.counterFeedbackSound === true,
+    shortcutsEnabled: source.shortcutsEnabled !== false,
     keyboardShortcuts: normalizeKeyboardShortcuts(source.keyboardShortcuts),
   };
 }

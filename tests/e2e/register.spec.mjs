@@ -25,6 +25,8 @@ for (const width of [390, 1366]) {
     await expect(username).toBeFocused();
     await username.fill("ab");
     await expect(username).toHaveAttribute("aria-invalid", "true");
+    await expect(username).toHaveAttribute("aria-describedby", /username-help/);
+    await expect(username).toHaveAttribute("aria-describedby", /register-username-error/);
     await username.fill("demo");
     await password.fill("12345678");
     await confirmation.fill("1234567");

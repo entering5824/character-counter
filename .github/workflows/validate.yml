@@ -15,7 +15,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 22.20.0
           cache: npm
       - name: Check pull request title
         if: github.event_name == 'pull_request'
@@ -34,7 +34,9 @@ jobs:
       - run: npm run build && npm run build:rebuild-web
       - run: npm run test:e2e
       - run: npm run test:browser
+      - run: node tests/e2e/obs-studio.mjs
       - run: npm run test:smoke
+      - run: node tests/e2e/verification.mjs
       - run: npm run test:telemetry
       - uses: actions/upload-artifact@v4
         if: always()
@@ -51,6 +53,25 @@ jobs:
           STORYBOOK_DISABLE_TELEMETRY: '1'
       - run: npm run test:matrix
       - run: npm audit --audit-level=high
+  mongo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.20.0
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Run the disposable replica set and recovery drill
+        run: |
+          container=$(docker create mongo:8.0-noble)
+          trap 'docker rm "$container"' EXIT
+          docker cp "$container:/usr/bin/mongod" "$RUNNER_TEMP/mongod"
+          npm run test:mongo -- "$RUNNER_TEMP/mongod"
   visual:
     runs-on: windows-latest
     timeout-minutes: 15
@@ -60,7 +81,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 22.20.0
           cache: npm
       - run: npm ci
       - run: npx playwright install chromium --only-shell

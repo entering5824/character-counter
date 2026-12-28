@@ -14,7 +14,8 @@ export default function PasswordForm({ user = null, initialName = "" }) {
     event.preventDefault();
     const form = event.currentTarget;
     const fields = new FormData(form);
-    const password = String(fields.get("password"));
+    const entered = String(fields.get("password"));
+    const password = recovering ? entered.trim() : entered;
     const newPassword = fields.get("newPassword");
     if (!generate && newPassword !== fields.get("confirm")) return setMessage(t("Mật khẩu nhập lại không khớp."));
     if (!generate && newPassword === password) return setMessage(t("Hãy chọn mật khẩu mới khác thông tin vừa nhập."));
@@ -24,7 +25,7 @@ export default function PasswordForm({ user = null, initialName = "" }) {
       const result = await apiRequest("/api/auth/password/" + action, {
         method: "POST", anonymous: recovering,
         headers: user ? { Authorization: "Bearer " + user.token } : {},
-        body: JSON.stringify({ username: fields.get("username"), password: recovering ? password.trim() : password, newPassword }),
+        body: JSON.stringify({ username: fields.get("username"), password, newPassword }),
       });
       form.reset();
       if (generate) return setCode(result.code);

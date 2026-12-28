@@ -14,7 +14,7 @@ for (const width of [390, 1366]) {
     await page.goto("/account");
     await expect(page).toHaveURL(/\/login/);
     await expect(page.getByLabel("Tên đăng nhập")).toBeVisible();
-    await page.getByRole("combobox", { name: "Language" }).selectOption("en");
+    await page.getByRole("combobox", { name: /Language|Chọn ngôn ngữ/ }).selectOption("en");
     await page.getByRole("link", { name: "Create account" }).click();
     await page.reload();
     await expect(page).toHaveURL(/\/register/);

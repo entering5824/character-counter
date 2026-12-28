@@ -7,6 +7,7 @@ import { Box, Users, LogOut, Search, Sparkles, RefreshCw } from "lucide-react";
 const TOKEN_KEY = "rebuild:auth-token";
 const SUMMARY = [["win", "Win", "Thắng nhân vật giới hạn"], ["lose", "Loss", "Lệch nhân vật"], ["noDoi", "Nổ đôi", "Hai nhân vật trong một lượt"], ["noBa", "Nổ ba", "Ba nhân vật trong một lượt"]];
 
+import VerificationNotice from "../auth/VerificationNotice.jsx";
 import { useTurnstile } from "../../shared/useTurnstile.js";
 function Login({ onLogin }) {
   const [username, setUsername] = useState("");
@@ -14,9 +15,11 @@ function Login({ onLogin }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [challenged, setChallenged] = useState(false);
-  const { token, container, reset } = useTurnstile("login", challenged, setError);
+  const { token, container, reset, retry, failed, siteKey } = useTurnstile("login", challenged, setError);
   async function submit(event) {
-    event.preventDefault(); setBusy(true); setError("");
+    event.preventDefault();
+    if (busy || (challenged && !token)) return;
+    setBusy(true); setError("");
     try { const result = await api.login(username.trim(), password, token || undefined); localStorage.setItem(TOKEN_KEY, result.token); onLogin(result.token, result.user); }
     catch (failure) {
       if (challenged) reset();
@@ -24,7 +27,11 @@ function Login({ onLogin }) {
       setError(failure.code === "TURNSTILE_REQUIRED" ? "Vui lòng hoàn tất xác minh bảo mật." : failure instanceof ApiError && failure.status === 401 ? "Sai tài khoản hoặc mật khẩu." : "Không thể đăng nhập. Hãy kiểm tra kết nối và thử lại."); }
     finally { setBusy(false); }
   }
-  return <div className="login-page"><form className="login-panel" onSubmit={submit}><Brand /><h1>Đăng nhập</h1><p>Đăng nhập để tiếp tục theo dõi lượt quay của bạn.</p><label>Tên tài khoản<input autoComplete="username" required value={username} onChange={(event) => setUsername(event.target.value)} /></label><label>Mật khẩu<input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></label>{challenged && <div ref={container} />}{error && <p role="alert" className="error">{error}</p>}<button className="primary" disabled={busy || (challenged && !token)}>{busy ? "Đang đăng nhập…" : "Đăng nhập"}</button></form></div>;
+  return <div className="login-page"><form className="login-panel" onSubmit={submit}><Brand /><h1>Đăng nhập</h1><p>Đăng nhập để tiếp tục theo dõi lượt quay của bạn.</p><label>Tên tài khoản<input autoComplete="username" required value={username} onChange={(event) => setUsername(event.target.value)} /></label><label>Mật khẩu<input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></label>{challenged && <div ref={container} />}
+    {challenged && (failed || !siteKey)
+      ? <VerificationNotice retry={siteKey ? retry : undefined} />
+      : error && <p role="alert" className="error">{error}</p>}
+    <button className="primary" disabled={busy || (challenged && !token)}>{busy ? "Đang đăng nhập…" : "Đăng nhập"}</button></form></div>;
 }
 
 function Brand() { return <div className="brand"><Sparkles size={29} aria-hidden="true" /><span>Character<br /><strong>Counter</strong></span></div>; }

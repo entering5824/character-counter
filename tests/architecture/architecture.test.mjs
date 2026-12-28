@@ -118,7 +118,12 @@ test('npm manifest and lock root agree; npm script paths exist', () => {
 
 test('deployment entry points, CLI aliases and overlay assets stay available', () => {
   const render = read(at('render.yaml'));
-  assert.match(render, /buildCommand: npm ci && npm run build/);
+  assert.match(render, /buildCommand: npm ci && node scripts\/ops\/check-deployment\.mjs && npm run build/);
+  const version = read(at('.nvmrc')).trim();
+  assert.equal(render.match(/key: NODE_VERSION\s+value: (\S+)/)?.[1], version);
+  const workflow = read(at('.github/workflows/validate.yml'));
+  const versions = [...workflow.matchAll(/node-version: (\S+)/g)].map(match => match[1]);
+  assert.ok(versions.length >= 3 && versions.every(value => value === version));
   assert.match(render, /startCommand: npm start/);
   assert.match(render, /healthCheckPath: \/ready/);
   assert.equal(pkg.scripts.start, 'node backend/src/bootstrap.mjs');

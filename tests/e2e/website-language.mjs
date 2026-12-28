@@ -48,7 +48,7 @@ try {
     }
     await page.goto(origin + "/login");
     await check("/login", "Đăng nhập", "vi");
-    await page.getByRole("combobox", { name: "Language" }).selectOption("en");
+    await page.getByRole("combobox", { name: /Language|Chọn ngôn ngữ/ }).selectOption("en");
     await check("/login", "Sign in");
     await page.reload();
     await check("/login", "Sign in");
@@ -66,7 +66,7 @@ try {
     await check("/admin/zzz/roster", "Dashboard and OBS roster");
     await page.getByRole("button", { name: "Clean up inactive accounts (90 days)", exact: true }).waitFor();
     await page.getByRole("button", { name: "← Dashboard", exact: true }).waitFor();
-    await page.getByRole("combobox", { name: "Language" }).selectOption("vi");
+    await page.getByRole("combobox", { name: /Language|Chọn ngôn ngữ/ }).selectOption("vi");
     await check("/admin/zzz/roster", "Đội hình bảng đếm và OBS", "vi");
     assert.deepEqual(errors, []);
     await page.close();

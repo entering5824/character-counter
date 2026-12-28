@@ -72,6 +72,7 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.13.1",
+    "web-vitals": "6.2.3",
     "zod": "^4.4.3"
   },
   "devDependencies": {
@@ -85,6 +86,7 @@
     "@types/react-dom": "^19.2.3",
     "@typescript/typescript6": "^6.0.2",
     "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "4.10.3",
     "concurrently": "^10.1.0",
     "dependency-cruiser": "^18.9.1",
     "eslint": "^10.17.0",

@@ -47,6 +47,8 @@ function MainCounterPanel({
   onUndo,
   onRedo,
   keyboardShortcuts = /** @type {Record<string, string>} */ ({}),
+  shortcutsEnabled = true,
+  onShortcutsChange = undefined,
   undoDisabled = false,
   redoDisabled = false,
   hiddenCounters = [],
@@ -85,14 +87,14 @@ function MainCounterPanel({
   const secondaryTiles = scoreTiles.filter((item) => item.priority === "secondary");
 
   return (
-    <section className="cc-home-counter" aria-label={translate("Đếm chính")}>
+    <section id="main-counter" tabIndex={-1} className="cc-home-counter" aria-label={translate("Đếm chính")}>
       <div className="cc-main-control-panel">
         <div className="cc-main-summary-bar">
           <div className="cc-main-summary-heading">
             <span className="cc-main-summary-label"><Trophy aria-hidden="true" />{translate("Tổng kết quả")}</span>
-            <div className="cc-main-summary-tools" aria-label={translate("Lịch sử thay đổi")}>
-              <button type="button" className="cc-main-icon-action" disabled={undoDisabled} onClick={onUndo} aria-label={translate("Hoàn tác (Phím {})", shortcuts.undo.toUpperCase())} title={translate("Hoàn tác ({})", shortcuts.undo.toUpperCase())}><UndoIcon /><span className="cc-main-key-hint">Z</span></button>
-              <button type="button" className="cc-main-icon-action" disabled={redoDisabled} onClick={onRedo} aria-label={translate("Làm lại (Phím {})", shortcuts.redo.toUpperCase())} title={translate("Làm lại ({})", shortcuts.redo.toUpperCase())}><RedoIcon /><span className="cc-main-key-hint">Y</span></button>
+            <div className="cc-main-summary-tools" role="group" aria-label={translate("Lịch sử thay đổi")}>
+              <button type="button" className="cc-main-icon-action" disabled={undoDisabled} onClick={onUndo} aria-label={shortcutsEnabled ? translate("Hoàn tác (Phím {})", shortcuts.undo.toUpperCase()) : translate("Hoàn tác")} title={translate("Hoàn tác")}><UndoIcon />{shortcutsEnabled && <span className="cc-main-key-hint">{shortcuts.undo.toUpperCase()}</span>}</button>
+              <button type="button" className="cc-main-icon-action" disabled={redoDisabled} onClick={onRedo} aria-label={shortcutsEnabled ? translate("Làm lại (Phím {})", shortcuts.redo.toUpperCase()) : translate("Làm lại")} title={translate("Làm lại")}><RedoIcon />{shortcutsEnabled && <span className="cc-main-key-hint">{shortcuts.redo.toUpperCase()}</span>}</button>
             </div>
           </div>
 
@@ -111,7 +113,7 @@ function MainCounterPanel({
             >
               <div className="cc-main-counter-card__meta">
                 <span className="cc-main-counter-card__label"><CounterIcon kind={item.key} />{item.label}</span>
-                {item.shortcut ? (
+                {shortcutsEnabled && item.shortcut ? (
                   <span className="cc-main-counter-card__shortcut" title={translate("Phím tắt: {}", item.shortcut)}>
                     {item.shortcut}
                   </span>
@@ -149,6 +151,15 @@ function MainCounterPanel({
           {draft.trim()&&!labelValid&&<small role="status">{translate("Tên trùng hoặc không hợp lệ (A–Z, 0–9, tối đa 10 ký tự).")}</small>}
         </form>}
 
+        {onShortcutsChange && <label className="cc-shortcut-option">
+          <input type="checkbox" checked={shortcutsEnabled} onChange={event => onShortcutsChange(event.target.checked)} />
+          {translate("Phím tắt cho trò chơi này")}
+        </label>}
+        {onShortcutsChange && shortcutsEnabled && <small className="cc-shortcut-guide">
+          {[[translate("Thắng"), shortcuts.win], [translate("Thua"), shortcuts.lose],
+            [translate("Hoàn tác"), shortcuts.undo], [translate("Làm lại"), shortcuts.redo]]
+            .map(([label, key]) => <span key={label}><kbd>{key.toUpperCase()}</kbd> {label}</span>)}
+        </small>}
         <div className="cc-main-action-row">
           <button type="button" className="cc-main-reset-trigger" disabled={resetDisabled}
             aria-haspopup="dialog" onClick={onReset}>

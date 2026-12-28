@@ -1,6 +1,6 @@
 import { applyCustomMutation, customCounterId, customKey, customOperation, readCustomCounters, replaceCustomScores } from "../../../../shared/counters/customCounters.js";
 import { translate } from "../../shared/i18n/language.js";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Grid2X2, RotateCcw } from "lucide-react";
 import { useSelectedCharacters, useScores } from "./useDashboardState.js";
@@ -41,6 +41,12 @@ export default function DashboardScreen() {
   const { user, hasPrivateCapability, isAuthenticated } = useAuth();
   const canManageRoster = hasPrivateCapability(PRIVATE_CAPABILITIES.CATALOG);
   const { gameId, gameConfig } = useGame();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const dismissWelcome = () => {
+    navigate(location.pathname + location.search, { replace: true, state: null });
+    document.getElementById("main-counter")?.focus();
+  };
   const { catalog, loading: catalogLoading, error: catalogError, refetch: refetchCatalog } = useCharacterCatalog(gameId);
   const availableCharacters = catalog.availableCharacters;
   const hasCachedCatalog = availableCharacters.length > 0;
@@ -263,6 +269,7 @@ export default function DashboardScreen() {
   }, [scores]);
 
   useEffect(() => {
+    if (!preferences.shortcutsEnabled) return;
     const shortcuts = preferences.keyboardShortcuts;
     const onKeyDown = (event) => {
       if (studio || event.repeat || event.isComposing || event.defaultPrevented || resetBusy || confirmReset?.gameId === gameId) return;
@@ -277,7 +284,7 @@ export default function DashboardScreen() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [studio, preferences.keyboardShortcuts, redoLastChange, undoLastChange, updateScore, resetBusy, confirmReset, gameId]);
+  }, [studio, preferences.shortcutsEnabled, preferences.keyboardShortcuts, redoLastChange, undoLastChange, updateScore, resetBusy, confirmReset, gameId]);
 
   const resetAllScope = resetScopes.find((scope) => scope.id === "all");
   const renderMainSection = () => (
@@ -298,6 +305,8 @@ export default function DashboardScreen() {
       onUndo={undoLastChange}
       onRedo={redoLastChange}
       keyboardShortcuts={preferences.keyboardShortcuts}
+      shortcutsEnabled={preferences.shortcutsEnabled}
+      onShortcutsChange={enabled => updatePreferences({ shortcutsEnabled: enabled })}
       undoDisabled={undoCount === 0}
       redoDisabled={redoCount === 0}
       hiddenCounters={preferences.hiddenCounters}
@@ -427,6 +436,14 @@ export default function DashboardScreen() {
         {catalogError ? <StateMessage type="error" title={hasCachedCatalog ? translate("Chưa cập nhật được danh mục nhân vật") : translate("Không tải được danh mục nhân vật")} description={hasCachedCatalog ? translate("Đang hiển thị danh mục đã tải gần nhất.") : translate("Dữ liệu danh mục đang tạm thời không sẵn sàng. Hãy thử tải lại.")} action={<button type="button" className="cc-button-accent rounded-full px-5 py-2 text-sm font-bold" onClick={() => refetchCatalog().catch(() => {})}>{translate("Thử lại")}</button>} /> : null}
         {hasCachedCatalog || (!catalogLoading && !catalogError) ? (
           <>
+            {location.state?.welcome && <section className="cc-first-counter" aria-labelledby="welcome-heading">
+              <h2 id="welcome-heading">{translate("Bắt đầu với {}", gameConfig.label)}</h2>
+              <p>{translate("Dùng nút + ở ô Thắng hoặc Thua để ghi kết quả 50/50. Nếu bấm nhầm, chọn Hoàn tác.")}</p>
+              <div>
+                <button type="button" className="cc-button-accent" onClick={dismissWelcome}>{translate("Tự ghi kết quả")}</button>
+                <button type="button" className="cc-button-minimal" onClick={() => setStudio(true)}>{translate("Thiết lập OBS")}</button>
+              </div>
+            </section>}
             <div className={`cc-home-dashboard-grid${standardCollapsed ? " is-standard-collapsed" : ""}`} inert={resetBusy} aria-busy={resetBusy}>
               {renderMainSection()}
               {renderLimitedSection()}

@@ -87,7 +87,7 @@ export function Art({ game, item, equipment = false, catalogOnly = false, box, f
   }
   if (!url) return <Label x={x+width/2} y={y+height*.58} size={Math.min(height,width)*.38}
     fill={fallbackFill} center>{name.slice(0,2).toUpperCase()}</Label>;
-  return <image key={url} href={url} x={x} y={y} width={width} height={height} aria-label={name}
+  return <image key={url} href={url} x={x} y={y} width={width} height={height} role="img" aria-label={name}
     preserveAspectRatio={url === themed ? "none" : fit}
     onError={() => setFailed(list => [...list,url])} {...attrs}/>;
 }

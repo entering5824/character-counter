@@ -59,9 +59,10 @@ for (const width of [390, 1366]) {
     await page.getByRole("button", { name: "Xóa tài khoản" }).click();
     await page.getByRole("button", { name: "Xóa vĩnh viễn" }).click();
     expect(requests).toBe(0);
-    await page.locator('[name="password"]').fill("test-only");
-    await page.locator('[name="confirm"]').fill("DELETE");
-    await page.getByRole("checkbox").check();
+    const deletion = page.getByRole('form', { name: 'Xóa tài khoản' });
+    await deletion.locator('[name="password"]').fill("test-only");
+    await deletion.locator('[name="confirm"]').fill("DELETE");
+    await deletion.getByRole("checkbox").check();
     await page.getByRole("button", { name: "Xóa vĩnh viễn" }).click();
     await expect(page).toHaveURL(/\/login$/);
     expect(requests).toBe(1);

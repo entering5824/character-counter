@@ -22,5 +22,5 @@ export function Input({ label, id = undefined, error = undefined, className = ""
 }
 
 export function PasswordInput({ label = translate("Mật khẩu"), visible, onToggleVisibility, ...props }) {
-  return <div className="cc-ui-password"><Input label={label} type={visible ? "text" : "password"} {...props} /><button type="button" className="cc-ui-password__toggle" onClick={onToggleVisibility} aria-label={visible ? translate("Ẩn mật khẩu") : translate("Hiện mật khẩu")}>{visible ? translate("Ẩn") : translate("Hiện")}</button></div>;
+  return <div className="cc-ui-password"><Input label={label} type={visible ? "text" : "password"} {...props} /><button type="button" className="cc-ui-password__toggle" onClick={onToggleVisibility} aria-label={label === translate("Mật khẩu") ? (visible ? translate("Ẩn mật khẩu") : translate("Hiện mật khẩu")) : (visible ? translate("Ẩn") : translate("Hiện")) + " " + label}>{visible ? translate("Ẩn") : translate("Hiện")}</button></div>;
 }

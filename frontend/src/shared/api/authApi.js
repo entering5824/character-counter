@@ -1,7 +1,14 @@
 import { apiRequest } from "./client.js";
 
-export function login(payload) {
-  return apiRequest("/api/auth/login", { method: "POST", body: JSON.stringify(payload) });
+export function registrationClosed() {
+  return typeof document !== "undefined" && !!document.querySelector('meta[name="cc-registration"][content="closed"]');
+}
+
+export function login(payload, remember = false) {
+  return apiRequest("/api/auth/login", {
+    method: "POST", headers: { "X-Session-Mode": remember ? "remember" : "browser" },
+    body: JSON.stringify(payload),
+  });
 }
 
 export function register(payload) {

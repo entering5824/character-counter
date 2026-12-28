@@ -1,3 +1,5 @@
+import { registerMeasurements } from "./http/measurements.mjs";
+import { sendSession, browserSelector, verifySession, clearBrowserSession } from "./http/browser-session.mjs";
 import { reportServerError } from "./telemetry.mjs";
 import { registerPublicPages } from "./http/public-pages.mjs";
 import express from "express";
@@ -34,6 +36,7 @@ export function createApp({
   bodyLimit = "2mb",
   staticRoot = "",
   complete = false,
+  measurements = false,
   readiness = undefined,
   trustProxy = /** @type {boolean | number | string} */ (false),
   registration = /** @type {any} */ ({}),
@@ -45,13 +48,31 @@ export function createApp({
   const registrationGuard = createRegistrationGuard({ ...registration, store: securityStore || registration.store });
   const loginGuard = securityStore ? createLoginGuard({ ...registration, store: securityStore }) : (_req, res) => res.status(503).json({ error: "login temporarily unavailable" });
   app.disable("x-powered-by");
-  app.use((_req, res, next) => { res.set("X-Content-Type-Options", "nosniff"); res.set("Referrer-Policy", "strict-origin-when-cross-origin"); next(); });
+  app.use((req, res, next) => {
+    res.set({
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    });
+    if (req.secure) res.set("Strict-Transport-Security", "max-age=86400");
+    const overlay = /^\/(?:en\/)?obs(?:\/|$)/.test(req.path);
+    const policy = [
+      "script-src 'self' https://challenges.cloudflare.com",
+      "frame-src 'self' https://challenges.cloudflare.com",
+      "object-src 'none'", "base-uri 'self'", "form-action 'self'",
+    ];
+    if (!overlay) {
+      res.set("X-Frame-Options", "SAMEORIGIN");
+      policy.push("frame-ancestors 'self'");
+    }
+    res.set("Content-Security-Policy", policy.join("; "));
+    next();
+  });
   if (trustProxy) app.set("trust proxy", trustProxy);
   app.use("/api", (_req, res, next) => { res.set("cache-control", "no-store"); next(); });
 
   async function resolveUser(req) {
-    const match = String(req.headers.authorization || "").trim().match(/^Bearer\s+(.+)$/i);
-    const session = sessions.verify(match?.[1]);
+    const session = verifySession(req, sessions);
     if (!session) return null;
     const user = await users.findByUsername(session.sub);
     if (!user || user.active === false || Number(user.sessionVersion || 0) !== session.sv || (user.sessionEpoch || "") !== (session.se || "")) return null;
@@ -68,11 +89,13 @@ export function createApp({
   }
 
 
+  const measurementJson = express.json({ limit: "128b" });
   const normalJson = express.json({ limit: bodyLimit });
   const authJson = express.json({ limit: "16kb" });
   const restoreJson = express.json({ limit: "50mb" });
   app.use("/api", (req, res, next) => {
     const route = req.path.toLowerCase().replace(/\/$/, "");
+    if (route === "/measurements") return measurementJson(req, res, next);
     if (req.method === "POST" && (["/auth/login", "/auth/register"].includes(route) || route.startsWith("/auth/password/"))) return authJson(req, res, next);
     if (req.method === "POST" && ["/admin/ops/backup/restore", "/admin/ops/backup/preview-restore"].includes(route)) {
       return requireUser(req, res, (error) => {
@@ -88,6 +111,7 @@ export function createApp({
     serializeUser(req.user).privateCapabilities[name]
       ? next()
       : res.status(403).json({ error: "permission denied" });
+  if (measurements) registerMeasurements(app, requireUser, requireCapability);
   const requireSettings = requireCapability("settings");
   if (catalogBulk) app.patch("/api/settings/characters/reorder", requireUser, requireSettings, async (req, res, next) => {
     try { res.json(await catalogBulk.reorder(req.body || {})); } catch (error) { next(error); }
@@ -123,20 +147,23 @@ export function createApp({
     }];
     app.post("/api/auth/password/" + action, ...middleware, action === "recover" ? passwordGuard(securityStore, true) : authenticatedGuard, async (req, res, next) => {
       try {
-        res.set("Cache-Control", "no-store").json(await auth.updatePassword(action, req.user, req.body));
+        const result = await auth.updatePassword(action, req.user, req.body);
+        if (action === "change") clearBrowserSession(req, res);
+        res.set("Cache-Control", "no-store").json(result);
       } catch (error) { next(error); }
     });
   }
   app.post("/api/auth/login", loginGuard, async (req, res, next) => {
+    const selector = browserSelector(req);
     let result;
     try {
-      result = await auth.login(req.body || {});
+      result = await auth.login(req.body || {}, selector);
     } catch (error) {
       if (error.status !== 401) await req.releaseLoginAttempt?.();
       return next(error);
     }
     await req.releaseLoginAttempt?.();
-    res.json(result);
+    sendSession(req, res, result, sessionTtlSeconds, selector);
   });
   app.post("/api/auth/register", (req, res, next) => accounts ? registrationGuard(req, res, next) : res.status(503).json({ error: "registration unavailable" }), async (req, res, next) => {
     if (!accounts) return res.status(503).json({ error: "registration unavailable" });
@@ -161,13 +188,14 @@ export function createApp({
     }, async (req, res, next) => {
       try {
         await personalData.remove(req.user, req.body);
+        clearBrowserSession(req, res);
         res.status(204).end();
       } catch (error) { next(error); }
     });
   }
   app.get("/api/auth/session", requireUser, (req, res) => res.json({ user: serializeUser(req.user) }));
   app.post("/api/auth/logout", requireUser, async (req, res, next) => {
-    try { await users.revokeSessions(req.user.username); res.status(204).end(); } catch (error) { next(error); }
+    try { await users.revokeSessions(req.user.username); clearBrowserSession(req, res); res.status(204).end(); } catch (error) { next(error); }
   });
 
   registerCatalogRoutes(app, { adminCatalog, catalogImport, catalogBulk, requireUser, requireSettings, requireCapability });
@@ -177,7 +205,9 @@ export function createApp({
   registerCountersRoutes(app, { readModel, counters, roster, users, resolveUser, requireUser });
 
   if (staticRoot) {
-    registerPublicPages(app, staticRoot);
+    const registrationClosed = complete && !(accounts && registration.enabled && registration.secret &&
+      registration.hostnames?.length && (securityStore || registration.store));
+    registerPublicPages(app, staticRoot, { measurements, publicService, registrationClosed });
     app.use(express.static(staticRoot, { index: false, setHeaders(response, filePath) {
       if (/\.html?$/i.test(filePath)) response.set("cache-control", "no-cache");
       else if (/[/\\]assets[/\\].+-[A-Za-z0-9_-]{8,}\.[a-z0-9]+$/i.test(filePath)) response.set("cache-control", "public, max-age=31536000, immutable");
