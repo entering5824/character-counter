@@ -39,6 +39,7 @@ export function createApp({
   measurements = false,
   readiness = undefined,
   trustProxy = /** @type {boolean | number | string} */ (false),
+  tlsEdgeHost = "",
   registration = /** @type {any} */ ({}),
   securityStore = undefined,
 }) {
@@ -54,7 +55,10 @@ export function createApp({
       "Referrer-Policy": "strict-origin-when-cross-origin",
       "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     });
-    if (req.secure) res.set("Strict-Transport-Security", "max-age=86400");
+    // Render terminates TLS upstream. Keep the edge exception specific to HSTS.
+    if (req.secure || (tlsEdgeHost && req.get("host")?.toLowerCase() === tlsEdgeHost)) {
+      res.set("Strict-Transport-Security", "max-age=86400");
+    }
     const overlay = /^\/(?:en\/)?obs(?:\/|$)/.test(req.path);
     const policy = [
       "script-src 'self' https://challenges.cloudflare.com",

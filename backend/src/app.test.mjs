@@ -1,5 +1,6 @@
 import { createSecurityStore } from "./modules/auth/security-store.mjs";
 import test from "node:test";
+import { get } from "node:http";
 import assert from "node:assert/strict";
 import { createApp } from "./app.mjs";
 import { createSessionCodec, serializeUser } from "./modules/auth/sessions.mjs";
@@ -280,6 +281,23 @@ test("browser sessions require their matching HttpOnly cookie and selector", asy
     assert.equal(await session(first), 401);
     assert.equal(await session(second), 401);
   });
+});
+
+test("HSTS covers the Render TLS host without trusting forwarded headers on localhost", async t => {
+  const app = createApp({ users: fixture().users, sessionSecret: secret, tlsEdgeHost: "sample.onrender.com" });
+  const server = app.listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await new Promise(resolve => server.once("listening", resolve));
+  const url = "http://127.0.0.1:" + server.address().port + "/health";
+  const hsts = host => new Promise((resolve, reject) => {
+    get(url, { headers: { host, "x-forwarded-proto": "https" } }, res => {
+      res.resume();
+      resolve(res.headers["strict-transport-security"]);
+    }).on("error", reject);
+  });
+  assert.equal(await hsts("sample.onrender.com"), "max-age=86400");
+  assert.equal(await hsts("localhost"), undefined);
+  assert.equal(await hsts("other.onrender.com"), undefined);
 });
 
 test("HTTPS browser credentials are host-only and secure behind a trusted proxy", async () => {
