@@ -18,7 +18,7 @@ test("Studio validates URL fields and never forwards credentials",()=>{
  assert.equal(url.searchParams.get("owner"),"a&b");
  assert.equal(url.searchParams.has("token"),false);
 });
-test("420 canonical source URLs round-trip in all locales",()=>{
+test("364 canonical source URLs round-trip in all locales",()=>{
  for(const game of ["gi","hsr","zzz","ww"])for(const lang of locales){
   for(const entry of [...presets,...modules]){
    const config=normalize({layout:entry,module:entry,lang,zero:1,luck:0,opacity:13});
@@ -84,4 +84,15 @@ test("Studio size 100 uses the previous maximum without resizing existing source
   for(let n=studioScaleMin;n<=100;n++) assert.equal(displayScale(sourceScale(n)),n);
   const url=new URL(studioPath("zzz","alice",{scale:sourceScale(100)}),"https://example.org");
   assert.equal(url.searchParams.get("scale"),"150");
+});
+
+test("only the seven approved presets appear and legacy URLs retain a paired roster",()=>{
+  assert.deepEqual(presets,["compact","compact-limited","compact-columns","horizontal","vertical","focus","minimal"]);
+  assert.deepEqual(presets.map(key=>label("en",key)),["Full","Limited Only","Two Columns","Horizontal Strip","Sidebar","Character Focus","Minimal HUD"]);
+  assert.equal(modules.length,6);
+  for(const layout of ["grid","centered","split"]){
+    assert.ok(validStudioQuery(new URLSearchParams({layout,names:"1",weaponNames:"1"})));
+    assert.equal(normalize({layout}).layout,"compact");
+    assert.doesNotMatch(studioPath("gi","sample",{layout,names:1,weaponNames:1}),/names/i);
+  }
 });

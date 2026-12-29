@@ -41,7 +41,7 @@ function Ticket({ id, count, x }) {
   </g></g>;
 }
 
-function Card({ id, index, item, count, equipment = false }) {
+function Card({ id, index, item, count, equipment = false, tightGear = false }) {
   const row = rows[index % 2];
   const outline = equipment ? engine : row.agent;
   const box = equipment ? [818, 93, 252, 266] : [418, 35, 355, 338];
@@ -54,7 +54,7 @@ function Card({ id, index, item, count, equipment = false }) {
     <ArtWindow bounds={box} outline={outline}>
       <path d={outline} fill={`url(#${id}-well)`}/>
       <path d={outline} fill={`url(#${id}-dots)`}/>
-      <Art game="zzz" equipment={equipment} item={item} box={equipment ? box : [342,-14,506,483]} fallbackBox={box} catalogOnly={Boolean(!equipment && item.image && !item.alternate)}
+      <Art game="zzz" equipment={equipment} item={item} box={equipment ? (tightGear ? [830,122,196,208] : box) : [342,-14,506,483]} fallbackBox={box} catalogOnly={Boolean(!equipment && item.image && !item.alternate)}
         fit={equipment ? "xMidYMid meet" : "xMidYMin slice"}/>
     </ArtWindow>
     <Trim {...{id, offset}} outline={equipment ? row.engineStickers : row.stickers}/>
@@ -65,10 +65,10 @@ function Card({ id, index, item, count, equipment = false }) {
 
 export const ZzzColumnPair = memo(ZzzColumnPairView);
 
-function ZzzColumnPairView({weaponOnly=false,id,index,item,gear,count,copies}) {
+function ZzzColumnPairView({tightGear=false,weaponOnly=false,id,index,item,gear,count,copies}) {
   return <>
     {!weaponOnly&&<Card {...{id,index,item,count}}/>}
-    {gear && <Card {...{id,index}} item={gear} equipment count={copies}/>}
+    {gear && <Card {...{id,index,tightGear}} item={gear} equipment count={copies}/>}
   </>;
 }
 

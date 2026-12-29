@@ -1,7 +1,8 @@
+import {GI_PAIR_INSET} from "./giCompactLayout.js";
 import {memo,useId,useLayoutEffect,useRef} from "react";
 import {OverlayThemes,StatStrip} from "./CompactOverlay.jsx";
 import {characterKey} from "../core/obsPresentation.js";
-import {winPercent,outcome,dimensions} from "../core/studio.js";
+import {winPercent,outcome,dimensions,hasStandard} from "../core/studio.js";
 import {label} from "../core/studioText.js";
 import {giLuckTier} from "../games/gi/giLuck.js";
 import AwakenedMaterials from "../shared/AwakenedMaterials.jsx";
@@ -15,15 +16,6 @@ export function CounterFields(game,scores){
 }
 
 // Compose intrinsic boxes. All descendants retain their game's native aspect ratio.
-function displayName(item,lang){
-  const localized=item.names?.[lang]||item.translations?.[lang]?.name;
-  return typeof localized==="string"&&localized.trim()?localized:item.label||item.name||item.slug||item.id||"";
-}
-function shortName(name,width,size){
-  const chars=Array.from(name);
-  const limit=Math.max(3,Math.floor(width/size));
-  return chars.length>limit?chars.slice(0,Math.ceil((limit-1)/2)).join("")+"…"+chars.slice(-Math.floor((limit-1)/2)).join(""):name;
-}
 function stack(items,horizontal,gap){
   const children=items.filter(Boolean);
   if(!children.length)return null;
@@ -39,11 +31,11 @@ function stack(items,horizontal,gap){
   return {key:children[0].key,w:horizontal?cursor-gap:breadth,h:horizontal?breadth:cursor-gap,node:nodes};
 }
 
-function PortraitView({weaponOnly,theme,id,item,gear,index,count,copies}){
+function PortraitView({tightGear,weaponOnly,theme,id,item,gear,index,count,copies}){
   const Pair=theme.Pair;
-  return <Pair {...{weaponOnly,id,item,gear,index,count,copies}}/>;
+  return <Pair {...{tightGear,weaponOnly,id,item,gear,index,count,copies}}/>;
 }
-const Portrait=memo(PortraitView,(a,b)=>a.weaponOnly===b.weaponOnly&&a.theme===b.theme&&a.id===b.id&&a.item===b.item&&a.index===b.index&&a.count===b.count&&a.copies===b.copies&&a.gear?.id===b.gear?.id&&a.gear?.image===b.gear?.image);
+const Portrait=memo(PortraitView,(a,b)=>a.tightGear===b.tightGear&&a.weaponOnly===b.weaponOnly&&a.theme===b.theme&&a.id===b.id&&a.item===b.item&&a.index===b.index&&a.count===b.count&&a.copies===b.copies&&a.gear?.id===b.gear?.id&&a.gear?.image===b.gear?.image);
 
 function EventLayer({scores,game,active,animate,live,edge}){
   const ref=useRef(null);
@@ -68,59 +60,82 @@ function EventLayer({scores,game,active,animate,live,edge}){
 }
 
 
-function pad(box,w,h,key){
-  return {w,h,key,node:box?<g transform={`translate(${(w-box.w)/2} ${(h-box.h)/2})`}>{box.node}</g>:null};
+// Balance the number of portraits before centering each complete row.
+function roster(items, columns, gap, lineGap=gap){
+  if(!items.length)return null;
+  const lines=[];
+  for(let at=0;at<items.length;){
+    const left=items.length-at;
+    const n=Math.ceil(left/Math.ceil(left/columns));
+    lines.push(stack(items.slice(at,at+n),true,gap));
+    at+=n;
+  }
+  return stack(lines,false,lineGap);
 }
+
+function compose(mode,pairs,standard,stats){
+  const across=(...boxes)=>stack(boxes,true,14);
+  const down=(...boxes)=>stack(boxes,false,12);
+  switch(mode){
+    case "compact":{
+      const heroes=roster(pairs,4,10);
+      const bench=roster(standard,8,6);
+      return down(heroes,bench,stats(6,Math.max(heroes?.w||0,bench?.w||0)));
+    }
+    case "compact-limited":{
+      const heroes=roster(pairs,3,12);
+      return down(stats(3,Math.min(heroes?.w||0,330)),heroes);
+    }
+    case "horizontal":
+      return across(roster(pairs,5,10),roster(standard,Math.min(6,Math.ceil(standard.length/2)),5),stats(3,0));
+    case "vertical":{
+      const heroes=roster(pairs,2,10);
+      const bench=roster(standard,pairs.length>1?5:4,5);
+      return down(heroes,bench,stats(3,Math.max(heroes?.w||0,bench?.w||0)));
+    }
+    case "focus":{
+      const heroes=roster(pairs,2,14);
+      return down(heroes,stats(6,heroes?.w||0));
+    }
+    case "minimal":
+      return across(roster(pairs,3,8),stats(3,0));
+    default:return null;
+  }
+}
+
 export function OverlayPlan({game,limited,standard,scores,resolveEquipment,config:c,connection="live"},id){
   const t=OverlayThemes()[game],Paint=t.Paint;
   const mode=c.module||c.layout,gap=c.gap;
-  const density=c.density==="mini"?.65:c.density==="tight"?.79:1;
-  const row=(...a)=>stack(a,true,gap),col=(...a)=>stack(a,false,gap);
-  const wrap=(items,n=c.columns)=>{
-    if(!items.length)return null;
-    const w=Math.max(...items.map(x=>x.w)),h=Math.max(...items.map(x=>x.h));
-    const count=Math.max(items.length,c.slots);
-    const cols=c.auto?Math.min(count,Math.max(1,Math.floor((1100+gap)/(w+gap)))):Math.min(count,n);
-    const lines=[];
-    for(let i=0;i<count;i+=cols){
-      const cells=Array.from({length:cols},(_,j)=>pad(items[i+j],w,h,items[i+j]?.key||"pad"+(i+j)));
-      lines.push(row(...cells));
-    }
-    return col(...lines);
-  };
+  const columns=mode==="compact-columns";
+  const legacyScale=c.density==="mini"?.65:c.density==="tight"?.79:1;
+  const density=columns||c.module?legacyScale:({focus:1.08,minimal:.45,horizontal:.64,vertical:limited.length>1?.58:.76})[mode]||.8;
   const rate=scoreRate(scores);
   const active=Boolean(c.luck&&rate>70);
-  const show=k=>c.module?mode===k:c[k];
+  const show=k=>c.module?mode===k:c[k]||(k==="limited"&&c.weapons);
   const match=k=>!c.item||k===c.item;
   const seen=new Set();
-  const pairGear=shouldPair(c,mode);
+  const pairGear=!c.module&&c.weapons;
   const art=(item,index,kind)=>{
     const key=characterKey(item),weapon=kind==="weapons";
     const gear=weapon||(pairGear&&kind==="limited")?resolveEquipment(item):null;
     const {count,copies}=cardScores(scores,key,gear);
     if(weapon&&(!gear?.id||seen.has(gear.id))||!match(weapon?gear.id:key))return null;
     if(weapon)seen.add(gear.id);
-    const hidden=c.zero&&!(weapon?copies:count||copies);
+    const hidden=hideCard(c.zero,weapon,count,copies);
     if(hidden&&!c.reserve)return null;
-    const start=weapon?({gi:150,hsr:141,ww:330,zzz:375}[game]):0;
-    const width=(gear?t.pair:t.solo)-start;
-    const factor=t.scale*c.art/100*density*(kind==="standard"?.72:1);
-    const w=width*factor+10,h=t.height*factor+10;
-    const names=cardNames(c,item,gear,weapon);
-    const size=17*c.font/100;
-    return {key:kind+(weapon?gear.id:key),w,h:h+names.length*(size+6),node:<g visibility={hidden?"hidden":undefined} data-card-key={kind+key} className={weapon?"studio-weapon":kind==="standard"?"obs-standard":"compact-pair"}>
-      <svg x="5" y="5" width={w-10} height={h-10} overflow={weapon?"hidden":"visible"} viewBox={[t.x+start,0,width,t.height].join(" ")}>
-        <Portrait weaponOnly={weapon} theme={t} {...{item,gear,id,index,count,copies}}/>
+    const {tightGear,w,h,inset,start,width,factor}=portraitSize({weapon,game,columns,gear,t,c,density,kind});
+    return {key:kind+(weapon?gear.id:key),w,h,node:<g visibility={hidden?"hidden":undefined} data-card-key={kind+key} className={weapon?"studio-weapon":kind==="standard"?"obs-standard":"compact-pair"}>
+      <svg x={inset} y={inset} width={width*factor} height={t.height*factor} overflow={weapon?"hidden":"visible"} viewBox={[t.x+start,0,width,t.height].join(" ")}>
+        <Portrait weaponOnly={weapon} theme={t} {...{tightGear,item,gear,id,index,count,copies}}/>
       </svg>
-      {names.map((name,i)=><text key={i} x={w/2} y={h+size+i*(size+6)} textAnchor="middle" fontSize={size} fill={t.light} stroke="#111" strokeWidth="4" paintOrder="stroke"><title>{name}</title>{shortName(name,w,size)}</text>)}
     </g>};
   };
   const cards=(list,kind)=>show(kind)?list.map((item,i)=>art(item,i,kind)).filter(Boolean):[];
-  const a=cards(limited,"limited"),b=["compact-limited","compact-columns"].includes(mode)?[]:cards(standard,"standard");
-  const weapons=mode==="split"||!show("limited")?cards(limited,"weapons"):[];
-  const stats=show("summary")?["win","lose","rate"].filter((_,i)=>c.statsMask&(1<<i)).map(key=>({key,label:label(c.lang,key).toUpperCase(),value:key==="rate"?rate==null?"—":rate+"%":scores[key]||0})):[];
-  const pulls=show("custom")?CounterFields(game,scores).filter(f=>c.module?match(f.key)&&(!c.zero||f.value||c.reserve):c.pulls!=="off"&&(c.pulls==="all"||f.value||c.fixed)):[];
-  const details=[...stats,...pulls.map(f=>({...f,hidden:!!(c.zero&&!f.value)}))];
+  const a=cards(limited,"limited"),b=hasStandard(mode)||mode==="standard"?cards(standard,"standard"):[];
+  const weapons=mode==="weapons"?cards(limited,"weapons"):[];
+  const summary=show("summary")?["win","lose","rate"].filter((_,i)=>c.statsMask&(1<<i)).map(key=>({key,label:label(c.lang,key).toUpperCase(),value:key==="rate"?rate==null?"—":rate+"%":scores[key]||0})):[];
+  const pulls=show("custom")?CounterFields(game,scores).filter(f=>c.module?match(f.key)&&(!c.zero||f.value||c.reserve):c.pulls!=="off"&&(c.pulls==="all"||f.value||c.fixed||(!columns&&f.key==="noDoi"))):[];
+  const details=[...summary,...pulls.map(f=>({...f,hidden:!!(c.zero&&!f.value)}))];
   function strip(fields){
     if(!fields.length)return null;
     const width=96+fields.length*(density===1?152:density<.7?99:110);
@@ -128,49 +143,31 @@ export function OverlayPlan({game,limited,standard,scores,resolveEquipment,confi
     const key="stats-"+fields[0].key;
     return {key,w:width,h:88*stretch,node:<g transform={`translate(-14 0) scale(1 ${stretch})`}><StatStrip {...{game,t,id,width,fields}} font={c.font/100} y={0} index={details.indexOf(fields[0])}/></g>};
   }
-  const batch=density<1&&mode!=="minimal"?6:4;
-  const strips=()=>col(...Array.from({length:Math.ceil(details.length/batch)},(_,i)=>strip(details.slice(i*batch,i*batch+batch))));
-  const middle=Math.ceil(a.length/2);
-  const list=[...a,...weapons,...b];
-  const band=(items,vertical)=>{
-    const pack=vertical?col:row;
-    if(!c.auto)return pack(...items);
-    const limit=vertical?1000:1780;
-    const groups=[];
-    let size=0,line=[];
-    for(const item of items.filter(Boolean)){
-      const extent=vertical?item.h:item.w;
-      if(line.length&&size+extent>limit){
-        groups.push(pack(...line));
-        size=0;
-        line=[];
-      }
-      line.push(item);
-      size+=extent+gap;
-    }
-    if(line.length)groups.push(pack(...line));
-    return vertical?row(...groups):col(...groups);
-  };
-  const centered=()=>{
-    const l=wrap(a.slice(0,middle)),r=wrap(a.slice(middle)),s=strips();
-    if(!s||!l)return col(row(l,s,r),wrap([...weapons,...b]));
-    const w=Math.max(l.w,r?.w||0),h=Math.max(l.h,r?.h||0);
-    return col(row(pad(l,w,h,"left"),s,pad(r,w,h,"right")),wrap([...weapons,...b]));
-  };
-  const plans={
-    compact:()=>col(wrap(a),wrap(weapons),wrap(b),strips()),
-    "compact-limited":()=>col(strips(),wrap([...a,...weapons])),
-    "compact-columns":()=>row(col(...details.map(f=>strip([f]))),col(...a,...weapons)),
-    vertical:()=>band([...details.map(f=>strip([f])),...list],true),
-    horizontal:()=>band([...list,strip(details)],false),
-    grid:()=>wrap([...list,...details.map(f=>strip([f]))]),
-    centered,
-    minimal:()=>row(c.fixed?strips():strip(details),a[0]||weapons[0]||b[0]),
-    split:()=>row(wrap(a),col(strips(),wrap(weapons)),wrap(b)),
-    effects:()=>({w:480,h:180,node:<EventLayer {...{game,scores,active}} animate={c.animate} live={connection==="live"} edge={t.edge}/>}),
-  };
-  const parts=c.module?[...list,...details.map(f=>strip([f]))]:[];
-  const box=plans[mode]?.()??(c.module?(c.flow==="row"?strip(details)||row(...parts):c.flow==="column"?col(...parts):mode==="summary"&&c.columns>=details.length?strip(details):wrap(parts)):null);
+  function stats(maxColumns,target){
+    if(!details.length)return null;
+    const rows=Math.ceil(details.length/maxColumns);
+    const n=Math.ceil(details.length/rows);
+    const scale=mode==="minimal"?.51:mode==="horizontal"?.59:mode==="vertical"?.56:.68;
+    const w=Math.max((78+n*112)*scale,Math.min(target,(90+n*164)*scale));
+    const h=88*rows*scale;
+    return {key:"summary",w,h,node:<g transform={`scale(${scale}) translate(${rows===1?-14:0} 0)`}>
+      <StatStrip stableRate {...{game,t,id,rows}} width={w/scale} fields={details} font={c.font/100} y={0} index={0}/>
+    </g>};
+  }
+  function modulePlan(){
+    if(mode==="effects")return {w:480,h:180,node:<EventLayer {...{game,scores,active}} animate={c.animate} live={connection==="live"} edge={t.edge}/>};
+    const items=[...a,...weapons,...b];
+    const flow=c.flow==="column"?1:c.flow==="row"?Infinity:c.columns;
+    if(details.length)return stats(Number.isFinite(flow)?flow:details.length,0);
+    if(!items.length)return null;
+    const width=Math.max(...items.map(x=>x.w));
+    const count=c.auto&&c.flow==="grid"?Math.max(1,Math.floor((1100+gap)/(width+gap))):flow;
+    return roster(items,count===Infinity?items.length:count,gap);
+  }
+  // The approved two-column preset retains its original stacked stat panels.
+  const box=c.module?modulePlan():columns
+    ?stack([stack(details.map(f=>strip([f])),false,gap),stack(a,false,gap)],true,gap)
+    :compose(mode,a,b,stats);
   if(!box)return null;
   return {...box,active,node:<>{active&&<AwakenedMaterials game={game}/>}<Paint id={id}/>{box.node}</>};
 }
@@ -203,13 +200,19 @@ export default function StudioOverlay(props){
 }
 
 
-function cardNames(c,item,gear,weapon){
-    const names=[];
-    if(c.names)names.push(displayName(weapon?gear:item,c.lang));
-    if(c.weaponNames&&gear&&!weapon)names.push(displayName(gear,c.lang));
-    return names;
+function portraitSize({weapon,game,columns,gear,t,c,density,kind}){
+    // The GI portrait includes a transparent arch gutter. Keep the full
+    // native box for Columns and trim only unused units elsewhere.
+    const tightGear=!columns&&!c.module;
+    const cropGi=tightGear&&game==="gi";
+    const start=weapon?({gi:150,hsr:141,ww:330,zzz:375}[game]):cropGi?12:0;
+    const width=(gear?t.pair:t.solo)-start-(cropGi?(gear?GI_PAIR_INSET:12):0);
+    const factor=t.scale*c.art/100*density*(kind==="standard"?(c.module ? .72 : .55):1);
+    const inset=columns||c.module?5:0;
+    const w=width*factor+2*inset,h=t.height*factor+2*inset;
+    return {tightGear,w,h,inset,start,width,factor};
 }
 
+function hideCard(zero,weapon,count,copies){return zero&&!(weapon?copies:count||copies)}
 function cardScores(scores,key,gear){return {count:scores[key]||0,copies:gear?scores["eq:"+gear.id]||0:0}}
 function scoreRate({win=0,lose=0}){return winPercent(win,lose)}
-function shouldPair(c,mode){return !c.module&&c.weapons&&mode!=="split"}

@@ -42,7 +42,7 @@
     "test:e2e": "node tests/e2e/application.mjs && node tests/e2e/preview-lifecycle.mjs",
     "test:browser": "node tests/e2e/website-language.mjs && node tests/e2e/obs-universal.mjs && node tests/e2e/dashboard-reset.mjs --production",
     "test:smoke": "playwright test --config tests/e2e/playwright.config.mjs",
-    "test:regression": "npm run test:smoke -- visual.spec.mjs --workers=2",
+    "test:regression": "npm run test:smoke -- visual.spec.mjs studio-visual.spec.mjs --workers=2",
     "test:telemetry": "node tests/e2e/telemetry.mjs",
     "test:visual": "node tests/visual/obs-visual.mjs --production",
     "test:fidelity": "node tests/visual/obs-fidelity.mjs",

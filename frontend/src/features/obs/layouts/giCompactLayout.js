@@ -7,6 +7,7 @@ const geometry = {
   pairWidth: 256, gearBadgeX: 218, gearBadgeY: 123,
   rowTop: -2, rowBottom: 175, pitch: 178,
 };
+export const GI_PAIR_INSET = 39;
 export const GI_V3 = Object.freeze(geometry);
 
 export function giRateFraction(value) {

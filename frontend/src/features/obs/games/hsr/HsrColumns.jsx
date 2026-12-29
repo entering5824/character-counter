@@ -101,7 +101,7 @@ function LightCone({id,gear,copies}) {
 
 export const HsrColumnPair = memo(HsrColumnPairView);
 
-function HsrColumnPairView({weaponOnly=false,id,item,gear,count,copies}) {
+function HsrColumnPairView({tightGear=false,weaponOnly=false,id,item,gear,count,copies}) {
   // Catalog portraits are cutouts. Keep opaque bundled art inside the inner dial.
   const catalog = Boolean(item.image);
   const portrait = catalog ? [24,26,358,358] : [69,71,268,268];
@@ -125,6 +125,6 @@ function HsrColumnPairView({weaponOnly=false,id,item,gear,count,copies}) {
       </ArtWindow>
       <Count id={id} x={259} y={293} value={count}/>
     </ResultArt>}
-    {gear && <LightCone {...{id,gear,copies}}/>}
+    {gear && <g transform={tightGear?"translate(-23 0)":undefined}><LightCone {...{id,gear,copies}}/></g>}
   </g>;
 }

@@ -1,28 +1,36 @@
-# Vận hành Character Counter
+# Operation & Maintenance — Vận hành và bảo trì
 
-## Trước khi phát hành
+[Mục lục](../README.md)
 
-- Giữ Render Free. Tránh deploy trong buổi stream. Trước buổi phát 5 phút mở dashboard, tải ảnh và thử thay đổi bộ đếm thử nghiệm. Giữ nguồn OBS đang chạy khi mạng lỗi. Không refresh nguồn vì trạng thái gần nhất nằm trong RAM. Khi SSE hoạt động, overlay đọc lại dữ liệu mỗi 60 giây.
-- Chạy CI trên đúng SHA. Ghi lại SHA tốt, cấu hình cũ và mã bản backup đã kiểm tra. Tránh xuất secret vào log.
-- Chuẩn bị index trước khi chuyển Render sang `RUNTIME_INDEX_MODE=verify`. Từ checkout sạch với biến môi trường của đúng đích chạy `node scripts/ops/migrate-indexes.mjs GachaCounter_staging` trước, sau đó mới dùng tên DB production trong cửa sổ bảo trì. Lệnh tạo index còn thiếu, kể cả TTL. Kiểm tra dữ liệu hết hạn trước khi chạy. Nếu gặp index xung đột hoặc khóa trùng, dừng và xử lý riêng. Không tự xóa index.
-- Render Blueprint giả định một proxy tin cậy sát app. Kiểm tra log ingress và đối chiếu hai mạng độc lập trên staging. Với TRUST_PROXY=1, địa chỉ cuối của X-Forwarded-For phải là IP thật do proxy gắn vào. Nếu chưa xác nhận, giữ TRUST_PROXY=0 và kiểm tra đường đi trước khi mở đăng ký. Không dùng số hop nếu có đường truy cập ngắn hơn. Xem [Render](https://render.com/articles/how-render-handles-ddos-attacks).
-- Đối chiếu .env.example và render.yaml với dashboard. SESSION_SECRET phải ổn định qua deploy. Chỉ đặt ASSET_CUTOVER bằng tên bucket sau khi xác minh ảnh. Giữ REGISTRATION_ENABLED=0 đến khi cấu hình Turnstile hoàn tất. SHUTDOWN_TIMEOUT_MS phải ngắn hơn thời gian nền tảng cho phép.
-- Sau deploy kiểm tra /health, /ready, /status, /api/characters?game=gi, đăng nhập và OBS. Xác nhận cả nguồn cũ sau reconnect và nguồn mới.
+## Theo dõi
+[Operations watchdog](../.github/workflows/operations.yml) chạy vào phút 37 mỗi giờ theo lịch UTC hoặc kích hoạt thủ công. Đặt GitHub Actions Variables OPS_SITE là origin HTTPS và OPS_IMAGE là URL HTTPS của ảnh công khai nhỏ. Bật Issues và kiểm tra một lần chạy thủ công. Khi thiếu biến, xử lý cấu hình trước khi kết luận dịch vụ gián đoạn.
 
-## Giám sát miễn phí
+|Triệu chứng|Kiểm tra|Điều kiện kết thúc|
+|---|---|---|
+|health không phản hồi|Xem log khởi động, PORT, tiến trình và lần deploy cuối|health trả 200|
+|health tốt nhưng ready lỗi|Kiểm tra kết nối, DNS MongoDB, quyền đọc characters và dist/index.html|ready trả 200 và lấy được danh mục|
+|Khởi động báo thiếu index|So sánh index với [ERD](database.md), kiểm tra đúng DB trước khi chạy ensure|Khởi động lại được ở verify|
+|OBS đứng số|So game, owner, counterId với Dashboard. Kiểm tra obs_disconnected, obs_recovered và kết nối SSE|Nguồn cũ và nguồn mới cùng bắt kịp điểm|
+|Ảnh hỏng|Kiểm tra URL công khai, bucket và ASSET_CUTOVER|Tải được ảnh mẫu và ảnh của game lỗi|
 
-Watchdog báo riêng lỗi cấu hình OPS_SITE hoặc OPS_IMAGE khi URL thiếu hay sai định dạng. Kiểm tra bị bỏ qua vì thiếu URL không được tính là dịch vụ ngừng hoạt động. Xem log từng phép thử trong Actions. Chỉ đóng cảnh báo tự động khi tất cả kiểm tra đều đạt.
+## Đo lường tùy chọn
+PUBLIC_MEASUREMENTS=1 có hiệu lực sau khởi động lại. POST /api/measurements hợp lệ trả 204. [Danh sách nhãn](../shared/measurements.js) giới hạn dữ liệu. Trình duyệt bỏ qua khi bật DNT hoặc GPC. Quyền analytics đọc GET /api/admin/analytics/measurements. Khi tắt trả 404. Mỗi tiến trình đếm riêng từ since và mất số liệu sau restart. Không cộng dồn các snapshot cùng kỳ.
 
-Trong GitHub Settings → Actions → Variables đặt OPS_SITE bằng origin HTTPS chính thức không chuyển hướng và OPS_IMAGE bằng URL HTTPS công khai của một ảnh nhỏ trong bucket. Bật Issues và thông báo Actions. Chạy Operations watchdog thủ công. Nội dung issue có thể công khai, chỉ chứa nhóm lỗi. Workflow chạy mỗi giờ. Theo dõi quota phút Actions. Trên repo riêng, giảm tần suất nếu cần. Lịch có thể bị chậm. Có thể dùng thêm dịch vụ giám sát độc lập miễn phí cho /ready khi livestream.
+## Sao lưu và diễn tập
+GitHub Actions không tạo backup định kỳ. Trước migration, người phụ trách cần xác minh bản sao MongoDB và kho ảnh cùng thời điểm, lưu khóa tách biệt và ghi thời điểm thử phục hồi gần nhất. Kiểm tra đích và tham số trong [scripts/backup](../scripts/backup) trước khi dùng backup:data và backup:storage.
 
-- Web hoặc database lỗi hai lượt liên tiếp. Kiểm tra log startup, index, mạng Mongo và dist/index.html. Không restart hàng loạt nếu DB đang lỗi.
-- /status trả 503 khi có ít nhất 5 phản hồi API 5xx trong một cửa sổ 60 giây (ghi nhận 65 phút, theo process), hoặc stream hỏng chưa có kết nối thành công tiếp theo. Xem obs_disconnected, obs_recovered và shutdown_timeout. Mở một overlay thử để kiểm tra phục hồi. Trạng thái OBS khi chưa có subscriber không chứng minh stream hoạt động.
-- Storage lỗi. Mở ảnh mẫu, kiểm tra bucket, quota và quyền đọc. Không đổi khóa khi chưa xác định nguyên nhân.
+Với archive age tương thích đã có, dùng Linux cách ly, thư mục PRIVATE rỗng chứa bản sao backup.tar.age, đường dẫn IDENTITY trỏ tới khóa riêng và MongoDB tạm trên loopback cổng 27017. Chạy từ checkout đã npm ci. Chỉ giải nén archive tin cậy sau khi kiểm tra danh sách đường dẫn.
 
-## Rollback và khôi phục
+~~~sh
+umask 077
+age -d -i "$IDENTITY" -o "$PRIVATE/backup.tar" "$PRIVATE/backup.tar.age"
+tar -tf "$PRIVATE/backup.tar"
+~~~
+~~~sh
+tar -xf "$PRIVATE/backup.tar" -C "$PRIVATE"
+npm run verify:storage-backup -- "$PRIVATE/storage"
+npm run restore:drill -- "$PRIVATE/data" 27017
+node scripts/backup/restore-storage-local.mjs "$PRIVATE/storage" "$PRIVATE/recovered"
+~~~
 
-1. Dừng deploy tự động, ghi nhận thời điểm và tạm ngừng ghi nếu nghi dữ liệu sai. Chụp bản sao hiện trạng riêng. Nếu chỉ có lỗi ứng dụng, chọn lại bản deploy tốt và cấu hình tương thích trên Render. Không quay ngược dữ liệu theo code.
-2. GitHub Actions không tạo backup tự động. Nếu có bản sao thủ công phù hợp, chọn bản tốt trước sự cố. Theo [recovery](recovery.md) để giải mã ngoại tuyến và chạy drill. Hằng tuần lưu thêm bản .age trên ổ độc lập, so khớp SHA-256, giữ theo hạn 14 ngày. Hằng tháng thử khóa thật và ghi lại thời gian phục hồi cùng số bản ghi, số ảnh và mốc dữ liệu mới nhất.
-3. Trên MongoDB tạm cách ly chạy `npm run restore:drill -- "$PRIVATE/data" 27017 --keep-local`. Lệnh giữ DB tên ngẫu nhiên sau khi xác minh. Chạy `node scripts/backup/restore-storage-local.mjs "$PRIVATE/storage" "$PRIVATE/recovered"` tới thư mục chưa tồn tại. Dùng Linux với filesystem phân biệt chữ hoa thường. Kiểm tra metadata và MIME trong manifest.
-4. Dùng mongodump từ DB vừa giữ, mongorestore vào DB trống riêng với namespace đích mới. Tải cây ảnh lên bucket trống trong dự án phục hồi, giữ đường dẫn, MIME và cache. So sánh SHA-256 với manifest sau khi tải lại. Kiểm tra URL tuyệt đối trỏ về dự án cũ. Cấu hình quyền bucket riêng. Không đưa dữ liệu thật vào staging dùng chung.
-5. Đối chiếu thay đổi sau snapshot, đặc biệt yêu cầu xóa tài khoản. Xoay SESSION_SECRET khi khôi phục dữ liệu người dùng. Chạy migration và smoke test trên môi trường cách ly. Chỉ chuyển kết nối sau khi xác nhận lượng dữ liệu mất có thể chấp nhận. Giữ đích cũ ở chế độ không ghi để quay lại nếu cần. Xóa bản rõ tạm sau diễn tập theo quy trình bảo mật.
+Thư mục recovered phải chưa tồn tại. So sánh báo cáo số bản ghi, metadata, MIME và ảnh mẫu. Ghi thời lượng khôi phục và khoảng dữ liệu thiếu. Khi có sự cố thật, giữ nguyên bản lỗi để đối chiếu, phục hồi vào đích mới, chạy smoke rồi mới đổi kết nối. Theo dõi /ready và OBS sau chuyển đổi.

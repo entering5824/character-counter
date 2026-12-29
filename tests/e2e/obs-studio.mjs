@@ -60,21 +60,19 @@ try{
     assert.equal(await page.locator(".studio-source "+selector).count(),1);
     if(module==="weapons")assert.equal(await page.locator(".obs-limited").count(),0);
   }
-  await page.goto(origin+studioPath(game,"qa",{layout:"centered",names:1,weaponNames:1,lang:"ja"}));
-  await page.locator(".obs-summary").first().waitFor();
-  const offset=await page.locator(".obs-widget").evaluate(el=>{
-    const center=element=>{const box=element.getBoundingClientRect();return box.x+box.width/2;};
-    return Math.abs(center(el)-center(el.querySelector(".obs-summary").parentElement.parentElement));
-  });
-  assert.ok(offset<5,game+" offset "+offset);
-  assert.equal(await page.locator(".compact-pair").first().locator(":scope > text").count(),2);
-  assert.equal(await page.locator(".compact-pair").first().locator(":scope > text > title").last().textContent(),"装備");
+  for(const legacy of ["grid","centered","split"]){
+    await page.goto(origin+"/obs/"+game+"?v=2&owner=qa&layout="+legacy+"&names=1&weaponNames=1&lang=ja");
+    await page.locator('.studio-source [data-layout="compact"]').waitFor();
+    assert.equal(await page.locator(".compact-pair [data-equipment]").count(),7);
+    assert.equal(await page.locator("[data-card-key] > text").count(),0);
+    assert.equal(await page.locator(".obs-summary").count(),1);
+  }
   await page.goto(origin+"/obs/"+game+"?v=2&owner=qa&owner=other");
   await page.locator('[data-ui-state="error"]').waitFor({state:"attached"});
   await page.goto(origin+studioPath(game,"qa",{module:"limited",item:"not-in-roster"}));
   await page.locator(".obs-state").waitFor({state:"detached"});
   assert.equal(await page.locator(".studio-source").count(),0);
-  console.log(game,"105 + individual sources");
+  console.log(game,"91 + legacy & individual sources");
  }));
  const scene=await browser.newContext();
  let calls=0,wins=5,losses=1,triples=0,offline=false;

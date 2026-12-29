@@ -17,7 +17,7 @@ import { statPanels } from "../shared/columnStatPanels.js";
 import WwColumns, { WwColumnDefs, WwColumnPair } from "../games/ww/WwColumns.jsx";
 import ZzzColumns, { ZzzColumnDefs, ZzzColumnPair } from "../games/zzz/ZzzColumns.jsx";
 import OverlaySignature, { COMPACT_SIGNATURE_HEIGHT } from "../shared/OverlaySignature.jsx";
-import { GI_V3, compactStatLayout, giCompactLayout, giRateTone } from "./giCompactLayout.js";
+import { GI_PAIR_INSET, GI_V3, compactStatLayout, giCompactLayout, giRateTone } from "./giCompactLayout.js";
 import { Label, Star } from "../shared/OverlayParts.jsx";
 import { characterKey } from "../core/obsPresentation.js";
 import { getVisiblePulls } from "../core/obsPulls.js";
@@ -67,17 +67,17 @@ function balancedRows(entries,cols) {
   return result;
 }
 function rowWidth(row,gap){return row.reduce((n,e)=>n+e.width,0)+Math.max(0,row.length-1)*gap;}
-function GiV3Pair({weaponOnly=false,item,gear,count,copies}) {
+function GiV3Pair({tightGear=false,weaponOnly=false,item,gear,count,copies}) {
   const g=GI_V3;
   return <>
     {!weaponOnly&&<ResultArt count={count} className="obs-limited">
       <HydroCharacterCard width={g.portraitWidth} height={g.portraitHeight} {...{item,count}} widePortrait/>
     </ResultArt>}
     {gear&&<ResultArt count={copies} data-equipment={gear.id}>
-      <g transform={`translate(${g.gearX} ${g.gearY}) scale(${g.gearScale})`}>
+      <g transform={`translate(${g.gearX-(tightGear?GI_PAIR_INSET:0)} ${g.gearY-(tightGear?14:0)}) scale(${g.gearScale})`}>
         <HydroCharacterCard tier="weapon" width={100} height={110} item={gear}/>
       </g>
-      <GiWeaponBadge x={g.gearBadgeX} y={g.gearBadgeY} count={copies}/>
+      <GiWeaponBadge x={g.gearBadgeX-(tightGear?GI_PAIR_INSET:0)} y={g.gearBadgeY-(tightGear?14:0)} count={copies}/>
     </ResultArt>}
   </>;
 }
@@ -159,13 +159,24 @@ function ColumnStatFrame({game,id,h,split=undefined,rateY=undefined,t,width=GI_V
 
 const STRIP_HEIGHT=88;
 
-function StatStrip({game,id,t,fields,width,y,index,font=1}) {
+function StatStrip({game,id,t,fields,width,y,index,font=1,rows=1,inside=false,stableRate=false}) {
   const gi=game==="gi";
   const inset=gi?38:game==="hsr"?42:22;
+  if(rows>1){
+    const height=STRIP_HEIGHT*rows;
+    const count=Math.ceil(fields.length/rows);
+    return <g className="obs-summary obs-stat-strip">
+      {gi?<ColumnStatFrame {...{game,id,t,width}} h={height}/>:<StripFrame {...{game,id,width,index,height}}/>}
+      {Array.from({length:rows},(_,i)=><g key={i}>
+        {i>0&&<path d={`M${inset} ${i*STRIP_HEIGHT}h${width-inset*2}`} stroke={t.edge} opacity=".45"/>}
+        <StatStrip inside {...{game,id,t,width,index,font,stableRate}} y={i*STRIP_HEIGHT} fields={fields.slice(i*count,(i+1)*count)}/>
+      </g>)}
+    </g>;
+  }
   const pitch=(width-2*inset)/fields.length;
   const mid=STRIP_HEIGHT/2;
-  return <g className="obs-summary obs-stat-strip" transform={`translate(${PADDING} ${y})`}>
-    {gi ? <ColumnStatFrame {...{game,id,t,width}} h={STRIP_HEIGHT}/>
+  return <g className={inside?undefined:"obs-summary obs-stat-strip"} transform={`translate(${inside?0:PADDING} ${y})`}>
+    {inside ? null : gi ? <ColumnStatFrame {...{game,id,t,width}} h={STRIP_HEIGHT}/>
         : <StripFrame {...{game,id,width,index}} height={STRIP_HEIGHT}/>}
     {fields.map(({key,label,value,hidden},i)=>{
       const status=key==="status";
@@ -176,6 +187,11 @@ function StatStrip({game,id,t,fields,width,y,index,font=1}) {
       const ink=game==="ww"?"#d9d2c6":gi && key==="rate"?t.rate:color;
       const span=Math.min(160,pitch-16);
       const rate=key==="rate";
+      // Reserve the percent sign before measuring. Exo 2 can replace Arial
+      // mid-render, so use a common upper bound in narrow Studio panels.
+      const rateSize=stableRate && game==="hsr"
+        ? Math.min(35*font,span*.69/(1.1+.68*(String(value).length-1)))
+        : 35*font;
       const center=inset+(i+.5)*pitch;
       return <g key={key} visibility={hidden?"hidden":undefined} transform={`translate(${center} ${mid})`}>
         {i>0&&<StripDivider game={game} x={-pitch/2} y={0}/>}
@@ -183,7 +199,7 @@ function StatStrip({game,id,t,fields,width,y,index,font=1}) {
         <Label centerInk x={0} y={status?0:-18} size={(game==="zzz"?24:20)*font} max={span}
           style={{fill:ink}} data-obs-role="stat-label" data-obs-stat={key}>{label}</Label>
         {rate && <LuckMark game={game} x={-span*.37} y={14} size={Math.min(26,span*.26)}/>}
-        {!status&&<Label centerInk counter fitFont x={rate?span*.12:0} y={14} size={(rate?35:32)*font} max={rate?span*.69:span}
+        {!status&&<Label centerInk counter fitFont x={rate?span*.12:0} y={14} size={rate?rateSize:32*font} max={rate?span*.69:span}
           data-stat={key} style={{fill:color}}>{value}</Label>}
       </g>;
     })}

@@ -1,133 +1,47 @@
-<div align="center">
-
-<img src="docs/assets/banner.svg" alt="Character Counter — Gacha tracker and OBS overlays" width="100%" />
-
 # Character Counter
 
-**Gacha tracker & OBS overlays for streamers**
+Bộ đếm gacha cho người chơi và streamer. Ghi kết quả thủ công trên Dashboard và hiển thị trong OBS cho Genshin Impact, Honkai: Star Rail, Zenless Zone Zero và Wuthering Waves.
 
-Track your pulls. Update your counters. Share the moment live.
+[Ứng dụng](https://gacha-entering5824.onrender.com/) · [Hướng dẫn người dùng](docs/user-guide.md) · [Video demo](https://youtu.be/jO1WVv4kI30) · [Giấy phép](LICENSE)
 
-[![Live App](https://img.shields.io/badge/Live_App-Open-187B67?style=for-the-badge)](https://gacha-entering5824.onrender.com/)
-[![Video Demo](https://img.shields.io/badge/Video_Demo-YouTube-C4302B?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/jO1WVv4kI30)
+![Dashboard](docs/assets/dashboard.webp)
 
-[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev/)
-[![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![MongoDB](https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
-[![OBS](https://img.shields.io/badge/OBS-Browser_Source-302E31?logo=obsstudio&logoColor=white)](https://obsproject.com/)
-[![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
+## Chạy tại máy
 
-**English** · [Tiếng Việt](README.vi.md) · [Documentation](docs/installation.md)
+Dùng Node 22.20.0 và MongoDB replica set riêng. Làm theo [hướng dẫn thiết lập](docs/deployment.md) để chuẩn bị .env, ba collection bắt buộc và tài khoản thử trước khi chạy npm run dev. Vite mở ở cổng 5173, Express ở 8787. Kiểm tra /ready trên cổng API.
 
-</div>
+Chạy npm test để kiểm tra mã và build. npm start phục vụ bản đã build. Hệ thống dùng React, Vite, Express, MongoDB và Supabase Storage cho kho ảnh tùy cấu hình.
 
-## Overview
+## Tra cứu tài liệu
 
-Character Counter is a free, independent web application for gacha players and streamers. Instead of recording results in Notepad or separate counters, update character and equipment counts in one dashboard and display them on your livestream through OBS Browser Source.
+Bộ tài liệu mô tả mã nguồn trong workspace, gồm cả thay đổi chưa phát hành. Các ưu tiên và tiêu chí nghiệm thu là đề xuất để đánh giá sản phẩm.
 
-## Product showcase
+### Sản phẩm và nghiệp vụ
 
-### Dashboard
+- [BRD — Yêu cầu nghiệp vụ](docs/brd.md)
+- [PRD — Yêu cầu sản phẩm](docs/prd.md)
+- [SRS — Đặc tả yêu cầu phần mềm](docs/srs.md)
+- [Business Rules — Quy tắc nghiệp vụ](docs/business-rules.md)
+- [User Flow — Luồng người dùng](docs/user-flow.md)
+- [User Stories & Acceptance Criteria — Câu chuyện và tiêu chí nghiệm thu](docs/user-stories.md)
 
-[![Character Counter Dashboard](docs/assets/dashboard.webp)](docs/assets/dashboard.webp)
+### Thiết kế giao diện
 
-Character counters, equipment counts and gacha statistics in a single interface.
+- [UI/UX Design — Thiết kế trải nghiệm](docs/ui-ux.md)
+- [Design System — Hệ thống thiết kế](docs/design-system.md)
 
-### OBS overlays
+### Kỹ thuật và bảo mật
 
-<table>
-<tr>
-<td width="50%"><strong>Genshin Impact</strong><br/><a href="docs/assets/overlays/gi.webp"><img src="docs/assets/overlays/gi.webp" alt="Genshin Impact OBS overlay" width="100%" /></a></td>
-<td width="50%"><strong>Honkai: Star Rail</strong><br/><a href="docs/assets/overlays/hsr.webp"><img src="docs/assets/overlays/hsr.webp" alt="Honkai Star Rail OBS overlay" width="100%" /></a></td>
-</tr>
-<tr>
-<td><strong>Zenless Zone Zero</strong><br/><a href="docs/assets/overlays/zzz.webp"><img src="docs/assets/overlays/zzz.webp" alt="Zenless Zone Zero OBS overlay" width="100%" /></a></td>
-<td><strong>Wuthering Waves</strong><br/><a href="docs/assets/overlays/ww.webp"><img src="docs/assets/overlays/ww.webp" alt="Wuthering Waves OBS overlay" width="100%" /></a></td>
-</tr>
-</table>
+- [System Architecture — Kiến trúc hệ thống](docs/architecture.md)
+- [Database Design — ERD MongoDB](docs/database.md)
+- [API Specification — Giao thức HTTP](docs/api.md)
+- [Coding Convention — Quy ước phát triển](docs/coding-convention.md)
+- [Security Documentation — Bảo mật và dữ liệu cá nhân](SECURITY.md)
 
-Select any image for a full-size preview. Screenshots illustrate the interface; character rosters may change. [Watch the video demo](https://youtu.be/jO1WVv4kI30).
+### Kiểm thử, vận hành và sử dụng
 
-## Supported games
-
-| Game | Code | Equipment |
-| --- | :---: | --- |
-| Genshin Impact | `gi` | Weapon |
-| Honkai: Star Rail | `hsr` | Light Cone |
-| Zenless Zone Zero | `zzz` | W-Engine |
-| Wuthering Waves | `ww` | Weapon |
-
-## Key features
-
-- **Gacha dashboard:** track limited and standard characters, equipment, wins, losses, win rate and double/triple results.
-- **Live OBS overlay:** game-specific visuals synchronized with dashboard counters; copy the Browser Source URL from the app.
-- **Account-based tracking:** save counters by account and game, with public profiles for sharing statistics.
-- **Administration:** manage characters, equipment, rosters, images, accounts and permissions.
-- **Bilingual dashboard:** Vietnamese and English, with a unified OBS overlay route.
-
-## Using OBS
-
-1. Open the [live app](https://gacha-entering5824.onrender.com/), sign in and select a game.
-2. Configure your counters and copy the overlay URL from the dashboard.
-3. Add a **Browser** source in OBS Studio and paste the URL.
-4. Adjust the source dimensions to suit your stream layout.
-5. Update the dashboard as you pull; the overlay displays your results.
-
-The overlay uses shared English statistics labels regardless of dashboard language. Legacy `/en/obs/:game` URLs redirect while retaining query parameters. Use the URL generated by your own dashboard; avoid sharing account-specific URLs publicly.
-
-## Quick start
-
-For streaming without local installation, open [the hosted app](https://gacha-entering5824.onrender.com/).
-
-For self-hosting, install Node.js 22.12+ (CI uses Node 22), npm, Git and MongoDB.
-
-```bash
-git clone https://github.com/entering5824/character-counter.git
-cd character-counter
-npm ci
-```
-
-Before starting, follow the [installation guide](docs/installation.md) to configure environment variables, create collections and provision an account.
-
-```bash
-npm run dev
-```
-
-Frontend: `http://localhost:5173` · API: `http://localhost:8787`.
-
-## Technology stack
-
-| Layer | Technology |
-| --- | --- |
-| Frontend | React 19, Vite, React Router |
-| UI & Motion | Tailwind CSS, Motion |
-| Backend | Node.js, Express 5, Zod |
-| Database | MongoDB, native Node.js driver |
-| Image storage | Supabase Storage (optional) |
-| QA | ESLint, TypeScript checkJs, Playwright |
-| Deployment | Render / Node.js hosting |
-
-## Documentation
-
-| Guide | Contents |
-| --- | --- |
-| [Installation & deployment](docs/installation.md) | Local setup, environment, MongoDB and production |
-| [Architecture](docs/architecture.md) | Repository structure and runtime components |
-| [Testing](docs/testing.md) | Validation commands and CI |
-| [Contributing](CONTRIBUTING.md) | Contribution workflow |
-| [Security](SECURITY.md) | Responsible reporting and secret handling |
-| [Changelog](CHANGELOG.md) | Documented changes |
-
-## License & credits
-
-Source code is licensed under the [MIT License](LICENSE), copyright HxR_Entering. Character Counter is an independent community project, not affiliated with the supported game publishers. Game names, artwork and assets belong to their respective owners; the source-code license does not grant rights to third-party game assets.
-
----
-
-<div align="center">
-
-**Developed by [Entering](https://github.com/entering5824)**
-
-Built for the gacha community.
-
-</div>
+- [Test Plan & Test Cases — Kế hoạch và ca kiểm thử](docs/testing.md)
+- [Deployment Guide — Cài đặt và triển khai](docs/deployment.md)
+- [Operation & Maintenance — Vận hành và bảo trì](docs/operations.md)
+- [User Guide — Hướng dẫn người dùng](docs/user-guide.md)
+- [CHANGELOG — Lịch sử thay đổi](CHANGELOG.md)

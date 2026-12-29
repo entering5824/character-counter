@@ -40,7 +40,7 @@ function Dial({ id, count, silver=false }) {
 
 export const WwColumnPair = memo(WwColumnPairView);
 
-function WwColumnPairView({weaponOnly=false, id, item, gear, count, copies }) {
+function WwColumnPairView({tightGear=false,weaponOnly=false, id, item, gear, count, copies }) {
   const frame=gear
     ? "M369 43L397 15H732L765 49H1040L1069 78V152L1058 163V269L1069 280V363L1040 392H528L517 381H397L369 353V282L381 270V141L369 129Z"
     : "M369 43L397 15H738L766 43L699 391H397L369 363V282L381 270V141L369 129Z";
@@ -59,7 +59,7 @@ function WwColumnPairView({weaponOnly=false, id, item, gear, count, copies }) {
       <use href={"#"+id+"wave"} transform="translate(748 205) scale(.62 1)"/>
       <use href={"#"+id+"wave"} transform="translate(941 205) scale(.62 1)"/>
       <ArtWindow bounds={[711,91,338,240]} outline={weapon}>
-        <Art game="ww" item={gear} equipment box={[743,103,270,202]} fallbackBox={[758,94,238,239]}
+        <Art game="ww" item={gear} equipment box={[tightGear?728:743,103,270,202]} fallbackBox={[758,94,238,239]}
           preserveAspectRatio="xMidYMid meet" fallbackFill="#cec9bd"/>
       </ArtWindow>
       <Dial id={id} silver count={copies}/>

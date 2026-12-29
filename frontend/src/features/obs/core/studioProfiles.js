@@ -1,16 +1,20 @@
-import {normalize,presets,modules,locales,validStudioQuery} from "./studio.js";
+import {normalize,presetId,presets,modules,locales,validStudioQuery} from "./studio.js";
 
 export function readStudio(key){
   try{
     const raw=JSON.parse(localStorage.getItem(key)||"{}");
     const valid=[...presets,...modules];
+    const profiles={...raw.profiles};
+    for(const legacy of [raw.current,raw.lastPreset,"grid","centered","split"]){
+      if(presetId(legacy)==="compact" && profiles[legacy]) profiles.compact ??= profiles[legacy];
+    }
     return {
-      current:valid.includes(raw.current)?raw.current:"compact",
-      lastPreset:presets.includes(raw.current)?raw.current:presets.includes(raw.lastPreset)?raw.lastPreset:"compact",
+      current:modules.includes(raw.current)?raw.current:presetId(raw.current)||"compact",
+      lastPreset:presetId(raw.current)||presetId(raw.lastPreset)||"compact",
       lastModule:modules.includes(raw.current)?raw.current:modules.includes(raw.lastModule)?raw.lastModule:"summary",
       bg:["clear","light","dark","game"].includes(raw.bg)?raw.bg:"clear",
       lang:locales.includes(raw.lang)?raw.lang:"",
-      profiles:Object.fromEntries(valid.filter(k=>raw.profiles?.[k]).map(k=>[k,normalize(raw.profiles[k])])),
+      profiles:Object.fromEntries(valid.filter(k=>profiles[k]).map(k=>[k,normalize(profiles[k])])),
       scenes:Array.isArray(raw.scenes)?raw.scenes.filter(s=>typeof s?.name==="string"&&s.config):[],
     };
   }catch{return {current:"compact",profiles:{},scenes:[],bg:"clear",lastPreset:"compact",lastModule:"summary",lang:""};}

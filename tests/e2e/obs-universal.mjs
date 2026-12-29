@@ -238,7 +238,10 @@ try {
     assert.ok(sizes[2][1]>20);
   }
   const sizeSlider=chooser.locator('input[type=range]').first();
-  await chooser.locator(".studio-header button").first().focus();
+  const advanced=chooser.locator(".studio-settings summary");
+  assert.equal(await sizeSlider.isVisible(),false);
+  await advanced.focus();
+  await page.keyboard.press("Enter");
   for(let step=0;step<8;step++){
     if(await sizeSlider.evaluate(el=>el===document.activeElement))break;
     await page.keyboard.press("Tab");
@@ -249,14 +252,14 @@ try {
   assert.equal(await page.evaluate(()=>Reflect.get(window,"copiedUrl")),url);
   assert.equal(new URL(url).searchParams.get("owner"),scope.owner);
   assert.ok(!url.includes("mock"));
-  await chooser.locator(".studio-sim summary").click();
+  await chooser.locator(".studio-sim").waitFor();
   await chooser.getByRole("button",{name:"X2"}).click();
   assert.equal(await chooser.locator("input[readonly]").inputValue(),url);
   await chooser.locator(".studio-tools button").nth(1).click();
   const menu=chooser.locator(".studio-list button");
   await menu.last().click();
   const content=chooser.locator(".studio-settings details").first();
-  await content.locator("summary").click();
+  assert.equal(await content.evaluate(el=>el.hasAttribute("open")),true);
   const toggles=content.locator("input[type=checkbox]");
   await toggles.nth(0).uncheck();
   await toggles.nth(1).uncheck();
